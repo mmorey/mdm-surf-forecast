@@ -14,15 +14,16 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="pull" class="muted" role="status"></div>
 <main>
   <header class="top">
     <div>
       <h1 id="place">Swell report</h1>
       <p class="muted" id="updated">Loading buoy data…</p>
+      <p class="muted" id="checked"></p>
     </div>
     <a href="method.html">How it works</a>
   </header>
-  <div class="refresh"><span class="muted" id="checked" role="status"></span><button type="button" id="refresh">Refresh</button></div>
   <div class="notice" id="notice" role="status"></div>
   <div id="warnings" role="status"></div>
   <section>
@@ -679,25 +680,55 @@ $("time-now").addEventListener("click", () => { picked = null; showMoment(); $("
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(drawCharts, 100); });
 const REFRESH_MS = 10 * 60 * 1000;
-let loading = false, refreshed;
-async function refresh() {
-  if (loading) return;
-  loading = true;
+let loading = null, refreshed;
+const refresh = () => loading ??= update().finally(() => { loading = null; });
+async function update() {
   refreshed = Date.now();
-  $("refresh").textContent = "Refreshing…";
-  try {
-    await loadAll(data, show);
-    $("checked").textContent = `Last checked ${local(Date.now(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
-  } finally {
-    loading = false;
-    $("refresh").textContent = "Refresh";
-  }
+  await loadAll(data, show);
+  $("checked").textContent = `Last checked ${local(Date.now(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
 }
 refresh();
-$("refresh").addEventListener("click", refresh);
 setInterval(refresh, REFRESH_MS);
 // Phones pause timers while the page is in the background.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - refreshed > REFRESH_MS / 2) refresh(); });
+
+function pullToRefresh() {
+  const TRIGGER_PX = 64, HOLD_PX = 44, pull = $("pull");
+  let start = null, pulled = 0, busy = false;
+  const settle = height => { pull.classList.remove("pulling"); pull.style.height = `${height}px`; };
+  addEventListener("touchstart", e => {
+    pulled = 0;
+    const [{ clientX: x, clientY: y }] = e.touches;
+    start = !busy && scrollY <= 0 && e.touches.length === 1 && !e.target.closest("input") ? { x, y } : null;
+  }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (!start) return;
+    const down = e.touches[0].clientY - start.y, across = Math.abs(e.touches[0].clientX - start.x);
+    if (!pulled && down <= across) { start = null; return; }
+    if (e.cancelable) e.preventDefault();
+    pulled = Math.max(1, Math.min(down / 2, TRIGGER_PX * 1.5));
+    pull.classList.add("pulling");
+    pull.style.height = `${pulled}px`;
+    pull.textContent = pulled >= TRIGGER_PX ? "Release to refresh" : "Pull to refresh";
+  }, { passive: false });
+  addEventListener("touchend", async () => {
+    if (!start) return;
+    start = null;
+    if (pulled < TRIGGER_PX) return settle(0);
+    busy = true;
+    pull.textContent = "Refreshing…";
+    settle(HOLD_PX);
+    try {
+      await refresh();
+    } finally {
+      busy = false;
+      settle(0);
+    }
+  });
+  addEventListener("touchcancel", () => { start = null; if (!busy) settle(0); });
+}
+// Browsers have their own pull to refresh, but iPhone home screen apps do not.
+if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) pullToRefresh();
 </script>
 </body>
 </html>

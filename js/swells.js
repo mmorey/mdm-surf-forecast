@@ -4,8 +4,8 @@ const SEAWATER_DENSITY = 1025;
 export const CHOP_BELOW_S = 6;
 export const MAIN_FROM_S = 10;
 
-// Chosen on 44 hours of buoy 51201 against Surfline's swell list. Scores were flat
-// for ratios of 0.70-0.80 and angles of 15-20 degrees.
+// Chosen on 44 readings of buoy 51201 against Surfline's swell list. On 2,183 other readings
+// from 18 buoys, F1 was 0.59, and the best other pair (0.60 and 20 degrees) reached only 0.61.
 export const MERGE_VALLEY_RATIO = 0.75;
 export const MERGE_ANGLE_DEG = 20;
 

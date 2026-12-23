@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadAll, loadBuoy, loadForecast, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy } from "../js/parse.js";
 
 const SPECTRA = `Dataset {
@@ -40,7 +41,7 @@ test("buoy spectra skip bad readings and missing directions", () => {
 
 test("buoy request covers the last two days", async () => {
   const urls = [];
-  await loadBuoy(async url => { urls.push(url); return url.endsWith(".dds") ? "    Int32 waveTime[waveTime = 10275];" : SPECTRA; });
+  await loadBuoy(SHORES.north.buoy, async url => { urls.push(url); return url.endsWith(".dds") ? "    Int32 waveTime[waveTime = 10275];" : SPECTRA; });
   assert.match(urls[1], /waveTime\[10178:1:10274\],.*waveEnergyDensity\.waveEnergyDensity\[10178:1:10274\]/);
 });
 
@@ -65,7 +66,7 @@ test("forecast uses the previous run when the newest is missing", async () => {
     if (urls.length === 1) throw Object.assign(new Error("Not Found"), { status: 404 });
     return BULLETIN;
   };
-  assert.equal((await loadForecast(read, Date.UTC(2027, 0, 1, 3))).cycle, "2026-12-31T23:00Z");
+  assert.equal((await loadForecast(SHORES.north.buoy, read, Date.UTC(2027, 0, 1, 3))).cycle, "2026-12-31T23:00Z");
   assert.match(urls[0], /gfs\.20270101\/00\/.*t00z/);
   assert.match(urls[1], /gfs\.20261231\/18\/.*t18z/);
 });
@@ -93,6 +94,17 @@ test("wind forecast periods expand to hours", () => {
   assert.deepEqual(hours.at(-1), { time: "2026-12-23T12:00Z", speed: hours[2].speed, gust: null, direction: 70 });
 });
 
+test("model swells that would cross the island are left out", () => {
+  const swell = (metres, direction, period = 15) => ({ metres, period, direction });
+  const hours = [{ time: "", metres: 5, swells: [swell(3, 190), swell(4, 320)] }];
+  const south = readForecast({ cycle: "", hours }, SHORES.south.buoy.open_sea).hours[0];
+  assert.deepEqual([south.swells.map(s => s.direction), Math.round(south.height / 0.328084)], [[190], 30]);
+  const north = readForecast({ cycle: "", hours }, SHORES.north.buoy.open_sea).hours[0];
+  assert.deepEqual(north.swells.map(s => s.direction), [320]);
+  const chop = readForecast({ cycle: "", hours: [{ time: "", metres: 1, swells: [swell(1, 320, 5)] }] }, SHORES.south.buoy.open_sea).hours[0];
+  assert.equal(chop.swells.length, 1);
+});
+
 test("reads high and low tides", () => {
   assert.deepEqual(readTides({ predictions: [{ t: "2026-12-21 11:14", v: "1.854", type: "H" }, { t: "2026-12-22 03:12", v: "-0.270", type: "L" }] }).turns, [
     { time: "2026-12-21T11:14Z", height: 1.854, high: true }, { time: "2026-12-22T03:12Z", height: -0.27, high: false }]);
@@ -106,7 +118,7 @@ test("a failed source keeps its last value and reports the failure", async t => 
   t.mock.method(console, "warn", () => {});
   const sources = { buoy: async () => "new", wind_forecast: async () => { throw new Error("offline"); }, tide: async () => { throw new Error("offline"); } };
   let data;
-  await loadAll({ buoy: "old", wind_forecast: "old" }, latest => { data = latest; }, sources, []);
+  await loadAll(SHORES.north, { buoy: "old", wind_forecast: "old" }, latest => { data = latest; }, sources, []);
   assert.deepEqual([data.buoy, data.wind_forecast, data.tide], ["new", "old", null]);
   assert.deepEqual(data.errors, ["NOAA wind forecast data could not be updated.", "NOAA tide data could not be updated."]);
 });
@@ -114,7 +126,7 @@ test("a failed source keeps its last value and reports the failure", async t => 
 test("a slow source does not hold back the others", async () => {
   let answer, data;
   const sources = { wind: () => new Promise(resolve => { answer = resolve; }), tide: async () => "new" };
-  const loading = loadAll(null, latest => { data = { ...latest, pending: [...latest.pending] }; }, sources);
+  const loading = loadAll(SHORES.north, null, latest => { data = { ...latest, pending: [...latest.pending] }; }, sources);
   assert.deepEqual([data.tide, data.pending], [null, ["wind", "tide"]]);
   await new Promise(setImmediate);
   assert.deepEqual([data.wind, data.tide, data.pending], [null, "new", ["wind"]]);
@@ -125,7 +137,7 @@ test("a slow source does not hold back the others", async () => {
 
 test("a source that fails once is tried again", async () => {
   let tries = 0, data;
-  await loadAll(null, latest => { data = latest; }, { tide: async () => { if (!tries++) throw new Error("offline"); return "new"; } }, [0, 0]);
+  await loadAll(SHORES.north, null, latest => { data = latest; }, { tide: async () => { if (!tries++) throw new Error("offline"); return "new"; } }, [0, 0]);
   assert.deepEqual([tries, data.tide, data.errors], [2, "new", []]);
 });
 
@@ -163,14 +175,15 @@ $$
 `;
 
 test("surf forecast reads Oahu's north-facing shores", () => {
-  const surf = readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: SURF });
+  const surf = readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: SURF }, "North");
   assert.equal(surf.issued, "2026-12-23T06:12Z");
   assert.deepEqual(surf.periods, [{ day: "Tonight", half: "PM", low: 9, high: 12 }, { day: "Tonight", half: "AM", low: 9, high: 12 },
     { day: "Wednesday", half: "AM", low: 10, high: 14 }, { day: "Wednesday", half: "PM", low: 14, high: 18 }]);
   assert.deepEqual(surf.discussion, ["Another large, long-period swell arrives Friday.", "Trade winds continue."]);
+  assert.equal(readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: SURF }, "West").periods[3].high, 14);
   const holiday = SURF.replace("Wednesday", "Christmas Day");
-  assert.equal(readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: holiday }).periods[2].day, "Christmas Day");
-  assert.throws(() => readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: SURF.replace("Oahu-", "Maui-") }), /no table/);
+  assert.equal(readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: holiday }, "North").periods[2].day, "Christmas Day");
+  assert.throws(() => readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: SURF.replace("Oahu-", "Maui-") }, "North"), /no table/);
 });
 
 test("warnings come before advisories, and cancelled ones are dropped", () => {

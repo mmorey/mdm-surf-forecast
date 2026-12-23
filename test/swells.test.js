@@ -59,3 +59,13 @@ test("method page states the settings in use", async () => {
   for (const text of [`${swells.MERGE_VALLEY_RATIO * 100}% or more`, `within ${swells.MERGE_ANGLE_DEG}°`, `${swells.MAIN_FROM_S} seconds or longer`,
     `under ${swells.CHOP_BELOW_S} seconds`, `smaller than ${MIN_HEIGHT_FT} ft`]) assert.ok(page.includes(text), text);
 });
+
+test("narrow bands are averaged without losing energy or direction", () => {
+  const freqs = Array.from({ length: 100 }, (_, k) => 0.025 + 0.005 * k), directions = freqs.map((_, k) => k % 2 ? 350 : 10);
+  const density = freqs.map(f => 3 * Math.exp(-(((f - 0.17) / 0.03) ** 2)));
+  const standard = swells.toStandardBands({ freqs, density, directions });
+  const height = s => swells.heightFt(s.density.reduce((total, d, k) => total + d * swells.bandWidths(s.freqs)[k], 0));
+  assert.equal(standard.freqs.length, 64);
+  near(height(standard), height({ freqs, density }), 0.02);
+  assert.ok(swells.angleBetween(standard.directions[21], 0) < 6);
+});

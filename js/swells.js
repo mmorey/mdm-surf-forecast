@@ -19,6 +19,22 @@ export function bandWidths(freqs) {
   return lo.map((l, i) => hi[i] - l);
 }
 
+const overlap = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+
+// The 64 bands of the buoy that the joining settings were chosen on.
+const STANDARD_BANDS = [...Array.from({ length: 15 }, (_, k) => 0.025 + 0.005 * k), 0.10125, ...Array.from({ length: 48 }, (_, k) => 0.11 + 0.01 * k)];
+
+/** Newer buoys report 100 narrower bands, where noise makes false peaks. Average those onto the standard bands. */
+export function toStandardBands({ freqs, density, directions }) {
+  if (freqs.length <= STANDARD_BANDS.length) return { freqs, density, directions };
+  const widths = bandWidths(freqs), targets = bandWidths(STANDARD_BANDS);
+  const bands = STANDARD_BANDS.map((f, j) => {
+    const energy = freqs.map((g, k) => density[k] * overlap(f - targets[j] / 2, f + targets[j] / 2, g - widths[k] / 2, g + widths[k] / 2));
+    return { density: sum(energy) / targets[j], direction: meanDirection(energy, directions, 0, freqs.length) };
+  });
+  return { freqs: STANDARD_BANDS, density: bands.map(b => b.density), directions: bands.map(b => b.direction) };
+}
+
 export const angleBetween = (a, b) => Math.abs((((a - b + 180) % 360) + 360) % 360 - 180);
 
 export const heightFt = m0 => 4 * Math.sqrt(m0) * FEET;

@@ -8,7 +8,7 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="North Shore">
+<meta name="apple-mobile-web-app-title" content="Oahu Surf">
 <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="style.css">
@@ -16,38 +16,50 @@
 <body>
 <main class="prose">
   <header>
-    <p class="muted"><a href="./">Back to the swell report</a></p>
+    <p class="muted"><a href="./" id="back">Back to the swell report</a></p>
     <h1>How the swell report works</h1>
   </header>
 
   <section>
     <h2>Where the data comes from</h2>
-    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps runs the buoy. NOAA supplies the forecast, wind and tide, and USGS supplies the coastline photo.</p>
+    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps runs the buoys. NOAA supplies the forecast, wind and tide, and USGS supplies the coastline photo.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>What</th><th>Source</th><th>Updates</th></tr></thead>
         <tbody>
-          <tr><td>Wave energy at each period</td><td>CDIP station 106, also called NOAA buoy 51201: <a href="https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime/106p1_rt.nc.html">106p1_rt.nc</a></td><td>Every 30 minutes</td></tr>
+          <tr><td>Wave energy at each period</td><td>The CDIP buoy for each shore, from <a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/realtime/catalog.html">CDIP's live files</a></td><td>Every 30 minutes</td></tr>
           <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
-          <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for 51201 from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
-          <tr><td>Wind now</td><td>Kii weather station near Kahuku, from the <a href="https://api.weather.gov/stations/KFWH1/observations?limit=5">National Weather Service</a></td><td>Hourly</td></tr>
-          <tr><td>Wind now, west side</td><td>Hawaiian Electric weather station at Mokuleia, from the <a href="https://api.weather.gov/stations/039HE/observations?limit=5">National Weather Service</a></td><td>Every 10 minutes</td></tr>
-          <tr><td>Wind forecast</td><td>National Weather Service forecast for the <a href="https://api.weather.gov/gridpoints/HFO/145,160">map square at Waimea Bay</a></td><td>Several times a day</td></tr>
+          <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
+          <tr><td>Wind now</td><td>Two weather stations on land for each shore, from the National Weather Service</td><td>Every 6 minutes to every hour</td></tr>
+          <tr><td>Wind forecast</td><td>National Weather Service forecast for the map square at each beach</td><td>Several times a day</td></tr>
           <tr><td>Surf height at the beach</td><td>National Weather Service <a href="https://api.weather.gov/products/types/SRF/locations/HFO/latest">Surf Zone Forecast for Hawaii</a></td><td>Two or three times a day</td></tr>
-          <tr><td>Warnings</td><td>National Weather Service <a href="https://api.weather.gov/alerts/active?point=21.642,-158.066">active alerts for Waimea Bay</a></td><td>When they change</td></tr>
-          <tr><td>Tide</td><td>NOAA tide predictions for <a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612668">Haleiwa, station 1612668</a></td><td>Calculated ahead of time</td></tr>
+          <tr><td>Warnings</td><td>National Weather Service active alerts for the land at each beach</td><td>When they change</td></tr>
+          <tr><td>Tide</td><td>NOAA tide predictions for the nearest station on each shore</td><td>Calculated ahead of time</td></tr>
           <tr><td>Coastline photo</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos</td><td>Rarely</td></tr>
         </tbody>
       </table>
     </div>
     <p>Your browser loads everything straight from these sources and does the calculations itself. It checks for new data every 10 minutes, and when you pull down to refresh.</p>
-    <p>The buoy floats off Waimea Bay, Oahu. CDIP shows its own swell split on the <a href="https://cdip.ucsd.edu/m/products/partition/?stn=106p1">station 106 page</a>.</p>
-    <p>The buoy has no wind sensor, so the live wind comes from two stations on land: Kii, about 8 miles northeast of Waimea Bay, and Mokuleia, about 12 miles west. Wind at the beach can be different, because the land shelters some spots more than others. The map and the wind chart use Kii only. For the current time, the map shows the wind at Kii, and uses the forecast for Waimea Bay only when the Kii reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
+    <h3>Stations for each shore</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Shore</th><th>Buoy</th><th>Beach we compare with</th><th>Wind now</th><th>Tide</th></tr></thead>
+        <tbody>
+          <tr><td>North</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP 106</a>, NOAA 51201, off Waimea Bay</td><td>Waimea Bay, faces northwest</td><td><a href="https://api.weather.gov/stations/KFWH1/observations?limit=5">Kii</a>, 8 miles northeast, and <a href="https://api.weather.gov/stations/039HE/observations?limit=5">Mokuleia</a>, 12 miles west</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612668">Haleiwa</a>, 4 miles away</td></tr>
+          <tr><td>South</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=233p1">CDIP 233</a>, NOAA 51211, off the Pearl Harbor entrance</td><td>Waikiki, faces south-southwest</td><td><a href="https://api.weather.gov/stations/OOUH1/observations?limit=5">Honolulu Harbor</a>, 3 miles northwest, and <a href="https://api.weather.gov/stations/070HE/observations?limit=5">Portlock</a>, 7 miles east</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612340">Honolulu Harbor</a>, 3 miles away</td></tr>
+          <tr><td>West</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=238p1">CDIP 238</a>, NOAA 51212, off Barbers Point</td><td>Makaha, faces west-southwest</td><td><a href="https://api.weather.gov/stations/017HE/observations?limit=5">Waianae</a>, 3 miles southeast, and <a href="https://api.weather.gov/stations/MKRH1/observations?limit=5">Makua</a>, 4 miles north</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612482">Waianae</a>, 3 miles away</td></tr>
+          <tr><td>East</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=098p1">CDIP 098</a>, NOAA 51202, off Mokapu Point</td><td>Kailua, faces east-northeast</td><td><a href="https://api.weather.gov/stations/BELH1/observations?limit=5">Bellows</a>, 2 miles southeast, and <a href="https://api.weather.gov/stations/065HE/observations?limit=5">Makapuu</a>, 8 miles southeast</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612376">Waimanalo</a>, 5 miles away</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The buoy for the west side floats off Barbers Point, at the south end of that coast, about 12 miles from Makaha. It also picks up swells from the south that can miss Makaha.</p>
+    <p>The buoys have no wind sensor, so the live wind comes from stations on land. Wind at the beach can be different, because the land shelters some spots more than others. The map and the wind chart use the first wind station in the table. For the current time, the map shows the wind at that station, and uses the forecast for the beach only when the reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
   </section>
 
   <section>
     <h2>How we find each swell</h2>
     <p>A buoy does not report separate swells. It reports how much wave energy arrives at each period, from long, slow swell to short chop. We split that curve into swells.</p>
+    <p>The south and west buoys are newer and report 100 narrow bands. The other two report 64. Narrow bands are noisier and would show false swells, so we first average them onto the same 64 bands. Every buoy then follows the same rule.</p>
     <svg class="diagram" viewBox="0 0 360 224" role="img" aria-label="Example curve with three peaks. A deep valley separates two swells. A shallow valley does not, so the two peaks beside it count as one swell.">
       <path d="M16 188C42 186 50 150 64 118C74 92 85 92 94 106C101 114 106 112 114 98C127 76 139 90 151 130C162 164 172 172 186 172L186 190L16 190Z" fill="var(--wind)" fill-opacity="0.12"/>
       <path d="M186 172C212 172 225 45 246 45C270 45 284 184 339 188L339 190L186 190Z" fill="var(--main)" fill-opacity="0.12"/>
@@ -95,15 +107,16 @@
   <section>
     <h2>How the forecast differs</h2>
     <p>NOAA's wave model splits its own forecast into swells, so our method is not used there. We convert the heights to feet and turn the directions around, because the model lists where waves are going and buoys list where they come from.</p>
+    <p>The model is too coarse to see Oahu, so it also lists groundswell that the island blocks, such as a northwest groundswell at the south shore. We leave out a groundswell when it would have to cross the island to reach the buoy, with 30° of allowance because waves bend around land. We checked this over 8 days in December 2026. For the south shore buoy, the typical groundswell error dropped from 1.2 ft to 0.3 ft. The other shores hardly changed. We keep shorter waves, because local wind makes them on every side of the island. For the south shore, the forecast for all waves was still about 1.3 ft too high on average.</p>
     <p>In the chart, the buoy's groundswell line counts all energy at 10 seconds or longer. The forecast line adds up the model's swells of 10 seconds or longer. The two lines may not meet exactly where the forecast starts.</p>
     <p>On the map, each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. The purple arrow points the way the wind blows.</p>
-    <p>The slider under the map shows buoy readings for the past and the model for the future. Every time uses the same wedge scale, so a swell grows and fades as you move the slider. Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from Kii, and future wind is the forecast for Waimea Bay.</p>
+    <p>The slider under the map shows buoy readings for the past and the model for the future. Every time uses the same wedge scale, so a swell grows and fades as you move the slider. Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach.</p>
     <p>The arrows under the chart show one swell only: the groundswell with the most energy at that time. When a different swell becomes the strongest, the direction can jump.</p>
   </section>
 
   <section>
     <h2>Offshore and onshore wind</h2>
-    <p>Waimea Bay faces northwest, so we compare the wind with that direction:</p>
+    <p>We compare the wind with the direction that the beach faces. Waimea Bay faces northwest, so there:</p>
     <ul>
       <li><strong>Offshore:</strong> from the southeast. It blows from the land to the sea and usually makes waves cleaner.</li>
       <li><strong>Cross-offshore:</strong> from the east or south.</li>
@@ -111,12 +124,13 @@
       <li><strong>Cross-onshore:</strong> from the north or west.</li>
       <li><strong>Onshore:</strong> from the northwest. It blows from the sea to the land and usually makes waves messy.</li>
     </ul>
-    <p>Each compass direction here covers 45°. The labels for the live wind use the direction at each station and the way the beach at Waimea Bay faces. The wind at the bay can differ.</p>
+    <p>The other shores turn these directions to match their own beach. A beach on the same shore can face another way.</p>
+    <p>Each compass direction here covers 45°. The labels for the live wind use the direction at each station and the way the beach in the table faces. The wind at the beach can differ.</p>
   </section>
 
   <section>
     <h2>How we show the tide</h2>
-    <p>NOAA predicts the time and height of each high and low tide at Haleiwa, about 4 miles from Waimea Bay. We draw a smooth curve between them, so the heights in between are estimates.</p>
+    <p>NOAA predicts the time and height of each high and low tide at the tide station for each shore. We draw a smooth curve between them, so the heights in between are estimates.</p>
     <p>Heights are in feet above the average of the lower daily low tides, which is the zero point on NOAA tide tables. A negative height is lower than that average.</p>
     <p>These are predictions, not measurements. They leave out large surf and wind, which can raise the water at the beach.</p>
   </section>
@@ -124,8 +138,8 @@
   <section>
     <h2>Surf height and warnings</h2>
     <p>Swell height and surf height are different numbers. Swell height is for open water at the buoy. Surf height is the face of a breaking wave, from trough to crest, and it is often much larger.</p>
-    <p>Forecasters at the National Weather Service in Honolulu write the surf height forecast. It is one range for all north-facing shores of Oahu, so a single beach can be smaller or larger. They say that waves larger than the range arrive from time to time. We show their numbers without any change.</p>
-    <p>The warnings at the top of the report include every active alert for the land around Waimea Bay, so some can be about floods or wind.</p>
+    <p>Forecasters at the National Weather Service in Honolulu write the surf height forecast. There is one range for all the north-facing shores of Oahu, and one each for south, west and east, so a single beach can be smaller or larger. They say that waves larger than the range arrive from time to time. We show their numbers without any change.</p>
+    <p>The warnings at the top of the report include every active alert for the land around the beach in the table, so some can be about floods or wind.</p>
   </section>
 
   <section>
@@ -135,10 +149,11 @@
       <li>Two swells with the same period from different directions show up as one swell.</li>
       <li>One broad swell with peaks on both sides of a group limit (6 or 10 seconds) shows up as two swells.</li>
       <li>A small change in energy can split or join swells from one hour to the next.</li>
-      <li>We chose the joining settings by comparing 44 readings from this buoy with Surfline's swell list, over one day in December 2026. Our method matched 83% of Surfline's swells of 1 ft or more. Surfline's list is also an estimate, and none of its data appears in the report.</li>
+      <li>We chose the joining settings by comparing 44 readings from the North Shore buoy with Surfline's swell list, over one day in December 2026. Our method matched 83% of Surfline's swells of 1 ft or more. Surfline's list is also an estimate, and none of its data appears in the report. We use the same settings for the other three buoys, and we have not compared those with Surfline.</li>
       <li>The report can miss a warning if a source does not load. Check the <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a> for surf warnings before you go out.</li>
     </ul>
   </section>
 </main>
+<script>document.getElementById("back").search = location.search;</script>
 </body>
 </html>

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>North Shore, Oahu surf report</title>
+<title>Oahu surf report</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="North Shore">
+<meta name="apple-mobile-web-app-title" content="Oahu Surf">
 <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="style.css">
@@ -21,8 +21,9 @@
       <h1 id="place">Swell report</h1>
       <p class="muted" id="checked">Loading…</p>
     </div>
-    <a href="method.html">How it works</a>
+    <a href="method.html" id="method">How it works</a>
   </header>
+  <nav class="shores" id="shores" aria-label="Shore"></nav>
   <div class="notice" id="notice" role="status"></div>
   <div id="warnings" role="status"></div>
   <section>
@@ -72,14 +73,14 @@
   </section>
   <section>
     <h2>Wind: last 2 days and next 7 days</h2>
-    <p class="muted">Measured at Kii, then the forecast for Waimea Bay</p>
+    <p class="muted" id="wind-note"></p>
     <div class="legend" id="wind-legend"></div>
     <div class="plot" id="wind-timeline" tabindex="0" role="img" aria-label="Wind speed and gusts, with wind direction. The forecast table has the same wind forecast."></div>
     <p class="muted">Degrees show where the wind comes from. Arrows point the way it blows.</p>
   </section>
   <section>
     <h2>Tide: last 2 days and next 7 days</h2>
-    <p class="muted">Predicted height at Haleiwa. 0 ft is the average of the lower daily low tides.</p>
+    <p class="muted"><span id="tide-note"></span> 0 ft is the average of the lower daily low tides.</p>
     <div class="plot" id="tide-timeline" tabindex="0" role="img" aria-label="Predicted tide height. The forecast table has the same predictions."></div>
   </section>
   <section>
@@ -95,11 +96,15 @@
   <footer class="muted">
     <p>Swell heights are for open water at the buoy. Only "Surf height at the beach" shows breaking wave size.</p>
     <p>Groundswell is 10 seconds or longer. Wind swell is 6 to 10 seconds. Chop is under 6 seconds.</p>
-    <p>Data: <a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP station 106</a> (NOAA buoy 51201) and the NOAA GFS wave model. Wind: Kii and Mokuleia weather stations and the National Weather Service. Tide: NOAA predictions for Haleiwa. Surf height and warnings: National Weather Service in Honolulu. Map photo: USGS The National Map. The swell split is our own estimate.</p>
+    <p>Data: <a id="buoy-link"></a> and the NOAA GFS wave model. <span id="land-sources"></span> Surf height and warnings: National Weather Service in Honolulu. Map photo: USGS The National Map. The swell split is our own estimate.</p>
   </footer>
 </main>
 <script type="module">
+import { SHORES } from "./js/shores.js";
 import { loadAll } from "./js/sources.js";
+
+const wanted = new URLSearchParams(location.search).get("shore");
+const shore = Object.hasOwn(SHORES, wanted) ? SHORES[wanted] : SHORES.north;
 
 const FORECAST_OFFICE = "https://www.weather.gov/hfo/";
 const HALVES = { Tonight: { PM: "before midnight", AM: "after midnight" }, other: { AM: "morning", PM: "afternoon" } };
@@ -123,7 +128,8 @@ const degrees = d => `${Math.round(d) % 360}°`;
 const compass = d => d == null ? "direction unknown" : `${point(d)} ${degrees(d)}`;
 const swellName = s => s.direction == null ? `${KINDS[s.kind]}, direction unknown` : `${point(s.direction)} ${KINDS[s.kind]}`;
 const ARROW = "M0 12L8 -9L0 -4L-8 -9Z";
-let zone, data;
+const zone = shore.timezone;
+let data;
 const missing = (...sources) => sources.some(name => data.pending.has(name)) ? "Loading…" : "No data available.";
 
 function el(tag, attrs = {}, ...children) {
@@ -172,7 +178,7 @@ function showSurf(surf) {
     $("surf-note").textContent = "";
     return $("surf").replaceChildren(el("p", {}, missing("surf_heights")));
   }
-  $("surf-note").textContent = `All north-facing shores of Oahu, from trough to crest. Issued ${dayAndTime(surf.issued)}.`;
+  $("surf-note").textContent = `All ${shore.facing.toLowerCase()}-facing shores of Oahu, from trough to crest. Issued ${dayAndTime(surf.issued)}.`;
   $("surf").replaceChildren(...surf.periods.map(({ day, half, low, high }) => el("div", {},
     el("strong", {}, low === high ? `${low} ft` : `${low} to ${high} ft`), el("p", { class: "muted" }, `${day}, ${(HALVES[day] ?? HALVES.other)[half]}`))));
   $("surf-outlook").lastElementChild.replaceChildren(...surf.discussion.map(p => el("p", {}, p)));
@@ -367,10 +373,10 @@ function showWindTimeline({ station, wind, wind_forecast }, span) {
   const past = inSpan(wind?.history);
   drawTimeline($("wind-timeline"), {
     sources: ["wind", "wind_forecast"],
-    past, next: after(inSpan(wind_forecast?.hours), past), span, unit: "mph", lines: WIND_LINES, pastLabel: station.wind_station.name,
+    past, next: after(inSpan(wind_forecast?.hours), past), span, unit: "mph", lines: WIND_LINES, pastLabel: "Measured",
     direction: h => h.direction, color: "var(--air)",
     describe: h => [...Object.entries(WIND_LINES).filter(([k]) => h[k] != null).map(([k, { label, color }]) => ({ value: mph(h[k]), label: label.toLowerCase(), color, at: h[k] })),
-      ...(h.direction != null ? [{ value: compass(h.direction), label: shoreWind(h.direction, station.beach_faces) }] : [])],
+      ...(h.direction != null ? [{ value: compass(h.direction), label: shoreWind(h.direction, station.beach.faces) }] : [])],
   });
 }
 
@@ -395,11 +401,11 @@ const turnText = h => `${h.high ? "high" : "low"} ${heightAndTime(h)}`;
 function showTide({ station, tide }) {
   const now = tideAt(timed(tide?.turns), Date.now());
   if (!now) return $("tide").replaceChildren(el("p", { class: "swell" }, missing("tide")));
-  const { name, miles } = station.tide_station;
+  const { name, miles } = station.tide;
   const row = (icon, title, label) => el("div", { class: "swell" }, icon, el("div", {}, el("strong", {}, title), el("p", { class: "muted" }, label)));
   const [first, second] = now.next;
   $("tide").replaceChildren(
-    row(arrow(now.rising ? 180 : 0, "tide"), describeTide(now), `Estimate from predictions for ${name}, ${miles} miles from Waimea Bay`),
+    row(arrow(now.rising ? 180 : 0, "tide"), describeTide(now), `Estimate from predictions for ${name}, ${miles} miles from ${station.beach.name}`),
     row(arrow(null), heightAndTime(first), `Next ${first.high ? "high" : "low"} tide${second ? `, then ${turnText(second)}` : ""}`));
 }
 
@@ -421,12 +427,13 @@ function showTideTimeline({ tide }, span) {
 
 function showWind(data) {
   const { station } = data;
-  $("wind").replaceChildren(...[["wind", station.wind_station], ["mokuleia_wind", station.mokuleia]].map(([source, { name, from_bay }]) => {
+  $("wind").replaceChildren(...WINDS.map((source, i) => {
+    const { name, from_beach } = station.winds[i];
     const h = data[source]?.history.at(-1);
     if (!h) return el("div", { class: "swell" }, arrow(null), el("div", {}, el("p", {}, name), el("p", { class: "muted" }, missing(source))));
     return el("div", { class: "swell" }, arrow(h.direction, "air"),
-      el("div", {}, el("p", {}, name), el("strong", {}, mph(h.speed)), h.direction == null ? "" : el("p", {}, capital(shoreWind(h.direction, station.beach_faces))),
-        el("p", { class: "muted" }, `${from_bay} of Waimea Bay, ${local(h.time, { hour: "numeric", minute: "2-digit" })}`)),
+      el("div", {}, el("p", {}, name), el("strong", {}, mph(h.speed)), h.direction == null ? "" : el("p", {}, capital(shoreWind(h.direction, station.beach.faces))),
+        el("p", { class: "muted" }, `${from_beach} of ${station.beach.name}, ${local(h.time, { hour: "numeric", minute: "2-digit" })}`)),
       el("div", { class: "side" }, el("div", {}, h.direction == null ? "" : compass(h.direction)), el("div", {}, h.gust == null ? "" : `Gusts ${mph(h.gust)}`)));
   }));
 }
@@ -434,7 +441,7 @@ function showWind(data) {
 function showForecast({ station, forecast: { cycle, hours }, wind_forecast: wind, tide }) {
   const turns = timed(tide?.turns);
   const windAt = new Map((wind?.hours ?? []).map(h => [h.time, h]));
-  const describeWind = h => h ? `${mph(h.speed)}${h.direction == null ? "" : ` ${point(h.direction)}, ${shoreWind(h.direction, station.beach_faces)}`}` : wind ? "No data" : missing("wind_forecast");
+  const describeWind = h => h ? `${mph(h.speed)}${h.direction == null ? "" : ` ${point(h.direction)}, ${shoreWind(h.direction, station.beach.faces)}`}` : wind ? "No data" : missing("wind_forecast");
   $("cycle").textContent = `NOAA wave model run from ${local(cycle, { weekday: "short", hour: "numeric" })}`;
   const describe = s => s ? `${ft(s.height)} at ${sec(s.period)}, ${compass(s.direction)}` : "None";
   let day;
@@ -448,17 +455,10 @@ function showForecast({ station, forecast: { cycle, hours }, wind_forecast: wind
   }));
 }
 
-const COAST = {
-  // Web Mercator metres: west, south, east, north.
-  box: [-17621900, 2454200, -17579600, 2482900],
-  // The aerial photo has blank patches offshore. This outline, as shares of the photo, keeps the part with real imagery.
-  photographed: [[-0.033, 0.727], [0.000, 0.717], [0.066, 0.685], [0.165, 0.668], [0.256, 0.645], [0.339, 0.645], [0.372, 0.660], [0.442, 0.651], [0.462, 0.614], [0.504, 0.562], [0.545, 0.507], [0.578, 0.422], [0.619, 0.334], [0.661, 0.266], [0.700, 0.213], [0.747, 0.181], [0.797, 0.142], [0.859, 0.129], [0.896, 0.142], [0.927, 0.172], [0.968, 0.245], [1.000, 0.303], [1.040, 0.361], [1.040, 1.068], [0.136, 1.068], [0.111, 0.999], [0.083, 0.936], [0.000, 0.826], [-0.033, 0.787]],
-  places: [["Kaena Point", -158.281, 21.575], ["Haleiwa", -158.105, 21.595], ["Waimea Bay", -158.066, 21.642], ["Sunset Beach", -158.041, 21.679], ["Kahuku Point", -157.982, 21.711]],
-  onPhones: ["Haleiwa", "Waimea Bay"],
-  buoy: [-158.118, 21.671],
-};
-const photo = svg("image", { mask: "url(#coast-mask)", preserveAspectRatio: "none",
-  href: `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=${COAST.box}&bboxSR=3857&imageSR=3857&size=1600,1086&format=jpg&f=image` });
+const COAST = shore.map;
+const photo = svg("image", { mask: "url(#coast-mask)", preserveAspectRatio: "none" });
+const photoUrl = ([west, south, east, north]) => "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?" + new URLSearchParams({
+  bbox: [west, south, east, north].map(Math.round), bboxSR: 3857, imageSR: 3857, size: [1600, Math.round(1600 * (north - south) / (east - west))], format: "jpg", f: "image" });
 photo.addEventListener("error", () => { $("map-note").prepend("The coastline photo could not be loaded. "); });
 
 function mapArrow(x, y, direction, length, thickness, color) {
@@ -476,10 +476,11 @@ function spreadAngles(angles, gap) {
   return out;
 }
 
+const WINDS = ["wind", "second_wind"];
 const isStale = wind => Date.now() - Date.parse(wind.history.at(-1).time) > 3 * 36e5;
 
 function windNow({ station, wind, wind_forecast }) {
-  if (wind && !isStale(wind)) return { ...wind.history.at(-1), source: `at ${station.wind_station.name}` };
+  if (wind && !isStale(wind)) return { ...wind.history.at(-1), source: `at ${station.winds[0].name}` };
   if (data.pending.has("wind")) return null;
   return forecastWind(wind_forecast, Date.now());
 }
@@ -491,7 +492,7 @@ function forecastWind(wind_forecast, t) {
 
 function windAt({ station, wind, wind_forecast }, t) {
   const reading = nearest(timed(wind?.history), t);
-  if (reading && Math.abs(reading.t - t) <= 1.5 * 36e5 && t <= Date.now()) return { ...reading, source: `at ${station.wind_station.name}` };
+  if (reading && Math.abs(reading.t - t) <= 1.5 * 36e5 && t <= Date.now()) return { ...reading, source: `at ${station.winds[0].name}` };
   return forecastWind(wind_forecast, t);
 }
 
@@ -546,9 +547,13 @@ function mapBase() {
   const host = $("map"), width = Math.max(host.clientWidth, 280), narrow = width < 600;
   if (base?.width === width) return base;
   const [west, south, east, north] = COAST.box;
-  const photoHeight = width * (north - south) / (east - west), top = narrow ? 50 : 0, height = photoHeight + top;
+  const photoHeight = width * (north - south) / (east - west), radius = narrow ? 98 : 185;
+  const mercator = lat => 6378137 * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+  const buoyDepth = (north - mercator(shore.buoy.at[1])) / (north - south) * photoHeight, reach = radius + 56;
+  const top = Math.max(0, reach - buoyDepth), height = top + Math.max(photoHeight, buoyDepth + reach);
   const at = (lon, lat) => [(lon * 111319.49 - west) / (east - west) * width,
-    top + (north - 6378137 * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) / (north - south) * photoHeight];
+    top + (north - mercator(lat)) / (north - south) * photoHeight];
+  const scale = (east - west) / width;
   const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, height, role: "img" });
 
   const mask = svg("mask", { id: "coast-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width, height });
@@ -557,16 +562,16 @@ function mapBase() {
   fade.append(svg("feGaussianBlur", { stdDeviation: width / 190 }));
   const defs = svg("defs");
   defs.append(fade, mask);
-  for (const [k, v] of Object.entries({ x: 0, y: top, width, height: photoHeight })) photo.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ x: 0, y: 0, width, height, href: photoUrl([west, north - (height - top) * scale, east, north + top * scale]) })) photo.setAttribute(k, v);
   root.append(defs, svg("rect", { width, height, fill: "var(--ocean)" }), photo);
 
-  const [cx, cy] = at(...COAST.buoy), radius = narrow ? 98 : 185;
+  const [cx, cy] = at(...shore.buoy.at);
   const polar = (angle, distance) => [cx + Math.sin(angle * Math.PI / 180) * distance, cy - Math.cos(angle * Math.PI / 180) * distance];
   root.append(svg("circle", { cx, cy, r: radius, fill: "#0b1a30", "fill-opacity": 0.35, stroke: "#fff", "stroke-width": 2 }));
-  for (const [name, lon, lat] of COAST.places.filter(([name]) => !narrow || COAST.onPhones.includes(name))) {
+  for (const [name, lon, lat, side] of COAST.places.filter(([name]) => !narrow || COAST.onPhones.includes(name))) {
     const [x, y] = at(lon, lat);
     root.append(svg("circle", { cx: x, cy: y, r: 3, fill: "#fff" }));
-    root.append(svg("text", { x: x + 8, y: y + (name === "Kahuku Point" ? 18 : 4) }, name));
+    root.append(svg("text", { x: side === "left" ? x - 8 : x + 8, y: y + (side === "below" ? 18 : 4), "text-anchor": side === "left" ? "end" : "start" }, name));
   }
   const faint = { fill: "none", stroke: "#fff", "stroke-opacity": 0.35, "stroke-dasharray": "3 4" };
   for (const share of [0.25, 0.5, 0.75]) root.append(svg("circle", { cx, cy, r: radius * share, ...faint }));
@@ -597,11 +602,11 @@ function showMap(swells, strongest, breeze) {
     layer.append(svg("path", { d: `M${cx} ${cy}L${x1} ${y1}A${reach} ${reach} 0 0 1 ${x2} ${y2}Z`, fill: `var(--${s.kind})`, "fill-opacity": 0.9,
       stroke: "#fff", "stroke-width": 1.5, "stroke-linejoin": "round" }));
   }
-  // Angles run from south through west, so the North Shore's usual swells never straddle the ends.
-  const turned = s => (s.direction + 180) % 360;
+  // Angles start behind the beach, so swells from the sea never straddle the ends.
+  const behind = shore.beach.faces + 180, turned = s => (s.direction - behind + 720) % 360;
   const around = [...swells].sort((a, b) => turned(a) - turned(b));
   spreadAngles(around.map(turned), narrow ? 21 : 12).forEach((angle, i) => {
-    const [x, y] = polar(angle + 180, radius * 0.86);
+    const [x, y] = polar(angle + behind, radius * 0.86);
     write(x, y + 4, sec(around[i].period), { "text-anchor": "middle", class: "period" });
   });
   layer.append(svg("circle", { cx, cy, r: 5, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 }));
@@ -622,14 +627,14 @@ function showMap(swells, strongest, breeze) {
     const [x, y] = polar(from, radius + size / 2 + 2);
     if (breeze.direction != null) layer.append(mapArrow(x, y, from, size, narrow ? 5 : 8, "var(--air)"));
     const across = Math.sin(from * Math.PI / 180), up = Math.cos(from * Math.PI / 180), reach = Math.abs(up) * size / 2;
-    const beside = Math.abs(across) < 0.5;
-    const labelX = Math.min(width - 32, Math.max(32, beside ? x + size / 2 + 34 : x + across * 34));
+    const beside = Math.abs(across) < 0.5, half = Math.max(32, breeze.source.length * 3.4);
+    const labelX = Math.min(width - half, Math.max(half, beside ? x + size / 2 + half + 2 : x + across * 34));
     const labelY = beside ? y : up >= 0 ? y - reach - 25 : y + reach + 24;
     write(labelX, labelY, mph(breeze.speed), { "text-anchor": "middle", class: "big" });
     write(labelX, labelY + 15, breeze.source, { "text-anchor": "middle" });
     spoken.push(`wind ${mph(breeze.speed)}${breeze.direction == null ? "" : ` from ${compass(breeze.direction)}`}, ${breeze.source}`);
   }
-  root.setAttribute("aria-label", `Map of the North Shore. ${spoken.join(". ")}.`);
+  root.setAttribute("aria-label", `Map of the ${shore.name}. ${spoken.join(". ")}.`);
   return narrow;
 }
 
@@ -646,18 +651,16 @@ function drawCharts() {
 function show(latest) {
   data = latest;
   const problems = [...data.errors], { station, buoy, forecast } = data;
-  zone = station.timezone;
-  $("place").textContent = station.name;
   if (buoy) {
-    $("updated").textContent = `Waimea Bay buoy ${station.id}, ${local(buoy.time, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+    $("updated").textContent = `${station.buoy.name} ${station.buoy.ndbc}, ${local(buoy.time, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
     if (Date.now() - Date.parse(buoy.time) > 3 * 36e5) problems.push("The latest buoy reading is more than 3 hours old.");
     showSwells(buoy);
   } else {
     $("updated").textContent = "";
     $("swells").replaceChildren(el("p", { class: "swell" }, missing("buoy")));
   }
-  for (const [source, { name }] of [["wind", station.wind_station], ["mokuleia_wind", station.mokuleia]])
-    if (data[source] && isStale(data[source])) problems.push(`The latest wind reading at ${name} is more than 3 hours old.`);
+  for (const [i, source] of WINDS.entries())
+    if (data[source] && isStale(data[source])) problems.push(`The latest wind reading at ${station.winds[i].name} is more than 3 hours old.`);
   showWarnings(data.surf_warnings);
   showSurf(data.surf_heights);
   if (data.surf_heights && Date.now() - Date.parse(data.surf_heights.issued) > 24 * 36e5) problems.push("The surf height forecast is more than 24 hours old.");
@@ -670,6 +673,16 @@ function show(latest) {
   $("notice").textContent = problems.join(" ");
 }
 
+document.title = `${shore.name} surf report`;
+$("place").textContent = shore.name;
+$("shores").append(...Object.values(SHORES).map(({ key, facing }) => el("a", { href: key === "north" ? "./" : `?shore=${key}`, ...(key === shore.key ? { "aria-current": "page" } : {}) }, facing)));
+$("method").search = location.search;
+$("wind-note").textContent = `Measured at ${shore.winds[0].name}, then the forecast for ${shore.beach.name}`;
+$("tide-note").textContent = `Predicted height at ${shore.tide.name}.`;
+$("buoy-link").textContent = `CDIP station ${shore.buoy.cdip}`;
+$("buoy-link").href = `https://cdip.ucsd.edu/m/products/?stn=${shore.buoy.cdip}p1`;
+$("buoy-link").after(` (NOAA buoy ${shore.buoy.ndbc})`);
+$("land-sources").textContent = `Wind: ${shore.winds.map(w => w.name).join(" and ")} weather stations and the National Weather Service. Tide: NOAA predictions for ${shore.tide.name}.`;
 const MAP_KEYS = { main: { label: "Groundswell", color: "var(--main)" }, wind: { label: "Wind swell", color: "var(--wind)" }, air: { label: "Wind", color: "var(--air)" } };
 for (const [id, lines] of [["map-legend", MAP_KEYS], ["legend", LINES], ["wind-legend", WIND_LINES]])
   $(id).append(...Object.values(lines).map(({ label, color }) => el("span", {}, el("span", { class: "key", style: `background:${color}` }), label)));
@@ -682,7 +695,7 @@ let loading = null, refreshed;
 const refresh = () => loading ??= update().finally(() => { loading = null; });
 async function update() {
   refreshed = Date.now();
-  await loadAll(data, show);
+  await loadAll(shore, data, show);
   $("checked").textContent = `Last checked ${local(Date.now(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
 }
 refresh();

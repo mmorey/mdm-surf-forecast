@@ -100,6 +100,7 @@ const compass = d => d == null ? "direction unknown" : `${point(d)} ${degrees(d)
 const swellName = s => s.direction == null ? `${KINDS[s.kind]}, direction unknown` : `${point(s.direction)} ${KINDS[s.kind]}`;
 const ARROW = "M0 12L8 -9L0 -4L-8 -9Z";
 let zone, data;
+const missing = (...sources) => sources.some(name => data.pending.has(name)) ? "Loading…" : "No data available.";
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -227,9 +228,9 @@ function arrowHours(dayWidth) {
   return fits(24) ? noon : h => noon(h) && Number(local(h.time, { day: "numeric" })) % 2 === 0;
 }
 
-function drawTimeline(host, { past, next, span: [t0, t1], unit, lines, pastLabel, nextLabel = "Forecast", phaseInTooltip = true, direction, color, describe }) {
+function drawTimeline(host, { past, next, span: [t0, t1], unit, lines, pastLabel, nextLabel = "Forecast", phaseInTooltip = true, direction, color, describe, sources }) {
   const all = [...past, ...next];
-  if (all.length < 2) return;
+  if (all.length < 2) return host.replaceChildren(el("p", { class: "muted" }, missing(...sources)));
   const values = all.flatMap(h => Object.keys(lines).map(k => h[k] ?? 0));
   const f = frame(host, direction ? 344 : 260, Math.max(...values), unit, direction ? 72 : 28, Math.min(0, ...values));
   const x = t => f.m.l + (t - t0) / (t1 - t0) * (f.width - f.m.l - f.m.r);
@@ -275,6 +276,7 @@ function chartSpan({ buoy, forecast, wind, wind_forecast }) {
 function showTimeline({ buoy, forecast }, span) {
   const past = timed(buoy?.history);
   drawTimeline($("timeline"), {
+    sources: ["buoy", "forecast"],
     past, next: after(timed(forecast?.hours), past), span, unit: "Feet", lines: LINES, pastLabel: "Buoy",
     direction: h => h.strongest?.direction, color: "var(--main)",
     describe: h => [...Object.entries(LINES).map(([k, { label, color }]) => ({ value: ft(h[k]), label: label.toLowerCase(), color, at: h[k] })),
@@ -286,6 +288,7 @@ function showWindTimeline({ station, wind, wind_forecast }, span) {
   const inSpan = rows => timed(rows).filter(h => h.t >= span[0] && h.t <= span[1]);
   const past = inSpan(wind?.history);
   drawTimeline($("wind-timeline"), {
+    sources: ["wind", "wind_forecast"],
     past, next: after(inSpan(wind_forecast?.hours), past), span, unit: "mph", lines: WIND_LINES, pastLabel: station.wind_station.name,
     direction: h => h.direction, color: "var(--air)",
     describe: h => [...Object.entries(WIND_LINES).filter(([k]) => h[k] != null).map(([k, { label, color }]) => ({ value: mph(h[k]), label: label.toLowerCase(), color, at: h[k] })),
@@ -307,13 +310,13 @@ function tideAt(turns, t) {
   const share = (1 - Math.cos(Math.PI * (t - a.t) / (b.t - a.t))) / 2;
   return { t, height: a.height + (b.height - a.height) * share, rising: b.high, next: turns.slice(i, i + 2) };
 }
-const describeTide = h => h ? `${ft(h.height)}, ${h.rising ? "rising" : "falling"}` : "No data";
+const describeTide = h => h ? `${ft(h.height)}, ${h.rising ? "rising" : "falling"}` : missing("tide");
 const heightAndTime = h => `${ft(h.height)} at ${local(h.t, { hour: "numeric", minute: "2-digit" })}`;
 const turnText = h => `${h.high ? "high" : "low"} ${heightAndTime(h)}`;
 
 function showTide({ station, tide }) {
   const now = tideAt(timed(tide?.turns), Date.now());
-  if (!now) return $("tide").replaceChildren(el("p", { class: "swell" }, "No tide data available."));
+  if (!now) return $("tide").replaceChildren(el("p", { class: "swell" }, missing("tide")));
   const { name, miles } = station.tide_station;
   const row = (icon, title, label) => el("div", { class: "swell" }, icon, el("div", {}, el("strong", {}, title), el("p", { class: "muted" }, label)));
   const [first, second] = now.next;
@@ -331,6 +334,7 @@ function showTideTimeline({ tide }, span) {
   points.sort((a, b) => a.t - b.t);
   const color = "var(--tide)", now = Date.now(), here = [tideAt(turns, now)].filter(Boolean);
   drawTimeline($("tide-timeline"), {
+    sources: ["tide"],
     past: [...points.filter(h => h.t < now), ...here], next: [...here, ...points.filter(h => h.t > now)], span, unit: "Feet",
     lines: { height: { color } }, pastLabel: "Earlier", nextLabel: "From now", phaseInTooltip: false,
     describe: h => [{ value: ft(h.height), label: h.turn ? (h.high ? "high tide" : "low tide") + `, ${local(h.t, { hour: "numeric", minute: "2-digit" })}` : (h.rising ? "rising" : "falling"), color, at: h.height }],
@@ -346,15 +350,16 @@ function showWind({ station, wind, wind_forecast }) {
     const latest = wind.history.at(-1), { name, miles } = station.wind_station;
     rows.push(row(latest, `Measured at ${name}, ${miles} miles from Waimea Bay, ${local(latest.time, { hour: "numeric", minute: "2-digit" })}`));
   }
+  else if (data.pending.has("wind")) rows.push(el("div", { class: "swell" }, arrow(null), el("div", {}, el("strong", {}, "Loading…"), el("p", { class: "muted" }, `Live wind at ${station.wind_station.name}`))));
   const now = timed(wind_forecast?.hours).findLast(h => h.t <= Date.now());
   if (now) rows.push(row(now, "Forecast for Waimea Bay, this hour"));
-  $("wind").replaceChildren(...(rows.length ? rows : [el("p", { class: "swell" }, "No wind data available.")]));
+  $("wind").replaceChildren(...(rows.length ? rows : [el("p", { class: "swell" }, missing("wind_forecast"))]));
 }
 
-function showForecast({ cycle, hours }, wind, tide, beachFaces) {
+function showForecast({ station, forecast: { cycle, hours }, wind_forecast: wind, tide }) {
   const turns = timed(tide?.turns);
   const windAt = new Map((wind?.hours ?? []).map(h => [h.time, h]));
-  const describeWind = h => h ? `${mph(h.speed)}${h.direction == null ? "" : ` ${point(h.direction)}, ${shoreWind(h.direction, beachFaces)}`}` : "No data";
+  const describeWind = h => h ? `${mph(h.speed)}${h.direction == null ? "" : ` ${point(h.direction)}, ${shoreWind(h.direction, station.beach_faces)}`}` : wind ? "No data" : missing("wind_forecast");
   $("cycle").textContent = `NOAA wave model run from ${local(cycle, { weekday: "short", hour: "numeric" })}`;
   const describe = s => s ? `${ft(s.height)} at ${sec(s.period)}, ${compass(s.direction)}` : "None";
   let day;
@@ -498,8 +503,8 @@ function drawCharts() {
   showTideTimeline(data, span);
 }
 
-async function refresh() {
-  data = await loadAll(data);
+function show(latest) {
+  data = latest;
   const problems = [...data.errors], { station, buoy, forecast } = data;
   zone = station.timezone;
   $("place").textContent = station.name;
@@ -507,12 +512,16 @@ async function refresh() {
     $("updated").textContent = `Waimea Bay buoy ${station.id}, ${local(buoy.time, { weekday: "long", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
     if (Date.now() - Date.parse(buoy.time) > 3 * 36e5) problems.push("The latest buoy reading is more than 3 hours old.");
     showSwells(buoy);
-  } else $("updated").textContent = "No buoy reading available";
+  } else {
+    $("updated").textContent = data.pending.has("buoy") ? "Loading buoy data…" : "No buoy reading available";
+    $("swells").replaceChildren(el("p", { class: "swell" }, missing("buoy")));
+  }
   if (data.wind && Date.now() - Date.parse(data.wind.history.at(-1).time) > 3 * 36e5) problems.push("The latest wind reading is more than 3 hours old.");
   showWind(data);
   showTide(data);
   if (forecast && Date.now() - Date.parse(forecast.cycle) > 24 * 36e5) problems.push("The swell forecast is more than 24 hours old.");
-  if (forecast) showForecast(forecast, data.wind_forecast, data.tide, station.beach_faces);
+  if (forecast) showForecast(data);
+  else $("cycle").textContent = missing("forecast");
   drawCharts();
   $("notice").textContent = problems.join(" ");
 }
@@ -522,6 +531,7 @@ for (const [id, lines] of [["map-legend", MAP_KEYS], ["legend", LINES], ["wind-l
   $(id).append(...Object.values(lines).map(({ label, color }) => el("span", {}, el("span", { class: "key", style: `background:${color}` }), label)));
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(drawCharts, 100); });
+const refresh = () => loadAll(data, show);
 refresh();
 setInterval(refresh, 10 * 60 * 1000);
 </script>

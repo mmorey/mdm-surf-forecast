@@ -74,7 +74,20 @@ test("error reply is not read as tides", () => {
 test("a failed source keeps its last value and reports the failure", async t => {
   t.mock.method(console, "warn", () => {});
   const sources = { buoy: async () => "new", wind_forecast: async () => { throw new Error("offline"); }, tide: async () => { throw new Error("offline"); } };
-  const data = await loadAll({ buoy: "old", wind_forecast: "old" }, sources);
+  let data;
+  await loadAll({ buoy: "old", wind_forecast: "old" }, latest => { data = latest; }, sources);
   assert.deepEqual([data.buoy, data.wind_forecast, data.tide], ["new", "old", null]);
   assert.deepEqual(data.errors, ["NOAA wind forecast data could not be updated.", "NOAA tide data could not be updated."]);
+});
+
+test("a slow source does not hold back the others", async () => {
+  let answer, data;
+  const sources = { wind: () => new Promise(resolve => { answer = resolve; }), tide: async () => "new" };
+  const loading = loadAll(null, latest => { data = { ...latest, pending: [...latest.pending] }; }, sources);
+  assert.deepEqual([data.tide, data.pending], [null, ["wind", "tide"]]);
+  await new Promise(setImmediate);
+  assert.deepEqual([data.wind, data.tide, data.pending], [null, "new", ["wind"]]);
+  answer("late");
+  await loading;
+  assert.deepEqual([data.wind, data.pending], ["late", []]);
 });

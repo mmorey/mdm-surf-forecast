@@ -17,7 +17,7 @@ export const stamp = time => `${new Date(time).toISOString().slice(0, 16)}Z`;
 const mph = kmh => kmh == null ? null : kmh * MPH_PER_KMH;
 
 async function fetchJson(url) {
-  const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(20000) });
+  const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(45000) });
   if (!response.ok) throw new Error(`${response.status} from ${url}`);
   return response.json();
 }
@@ -87,17 +87,23 @@ export const SOURCES = {
   tide: async () => readTides(await fetchJson(tideUrl())),
 };
 
-/** Load every source. A source that fails keeps its value from `last`. */
-export async function loadAll(last, sources = SOURCES) {
-  const names = Object.keys(sources), errors = [];
-  const results = await Promise.allSettled(names.map(name => sources[name]()));
-  const data = { station: STATION };
-  results.forEach(({ value, reason }, i) => {
-    if (reason) {
-      console.warn(names[i], reason);
-      errors.push(`NOAA ${names[i].replace("_", " ")} data could not be updated.`);
+/**
+ * Load every source, and call `show` with the data so far at the start and after each source answers.
+ * A source that fails keeps its value from `last`.
+ */
+export async function loadAll(last, show, sources = SOURCES) {
+  const names = Object.keys(sources), pending = new Set(names), errors = [];
+  const data = { station: STATION, pending, errors };
+  for (const name of names) data[name] = last?.[name] ?? null;
+  show(data);
+  await Promise.all(names.map(async name => {
+    try {
+      data[name] = await sources[name]();
+    } catch (reason) {
+      console.warn(name, reason);
+      errors.push(`NOAA ${name.replace("_", " ")} data could not be updated.`);
     }
-    data[names[i]] = value ?? last?.[names[i]] ?? null;
-  });
-  return { ...data, errors };
+    pending.delete(name);
+    show(data);
+  }));
 }

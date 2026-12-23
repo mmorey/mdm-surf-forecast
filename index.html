@@ -19,8 +19,7 @@
   <header class="top">
     <div>
       <h1 id="place">Swell report</h1>
-      <p class="muted" id="updated">Loading buoy data…</p>
-      <p class="muted" id="checked"></p>
+      <p class="muted" id="checked">Loading…</p>
     </div>
     <a href="method.html">How it works</a>
   </header>
@@ -47,6 +46,7 @@
   <div class="now">
     <section>
       <h2>In the water now</h2>
+      <p class="muted" id="updated"></p>
       <div id="swells"></div>
     </section>
     <section>
@@ -652,11 +652,11 @@ function show(latest) {
   zone = station.timezone;
   $("place").textContent = station.name;
   if (buoy) {
-    $("updated").textContent = `Waimea Bay buoy ${station.id}, ${local(buoy.time, { weekday: "long", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+    $("updated").textContent = `Waimea Bay buoy ${station.id}, ${local(buoy.time, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
     if (Date.now() - Date.parse(buoy.time) > 3 * 36e5) problems.push("The latest buoy reading is more than 3 hours old.");
     showSwells(buoy);
   } else {
-    $("updated").textContent = data.pending.has("buoy") ? "Loading buoy data…" : "No buoy reading available";
+    $("updated").textContent = "";
     $("swells").replaceChildren(el("p", { class: "swell" }, missing("buoy")));
   }
   if (data.wind && isStale(data.wind)) problems.push("The latest wind reading is more than 3 hours old.");

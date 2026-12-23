@@ -52,6 +52,11 @@ test("bulletin crosses month and flips direction", () => {
   assert.deepEqual(readForecast({ cycle: "", hours }).hours[0].swells.map(s => s.kind), ["main", "wind"]);
 });
 
+test("bulletin run hour can be padded with a space", () => {
+  const { cycle, hours } = parseBulletin(" Cycle    : 20261223  6 UTC\n | 23  6 | 1.67  4   |   1.13 10.6 180 |\n");
+  assert.deepEqual([cycle, hours[0].time], ["2026-12-23T06:00Z", "2026-12-23T06:00Z"]);
+});
+
 test("forecast uses the previous run when the newest is missing", async () => {
   const urls = [];
   const read = async url => {

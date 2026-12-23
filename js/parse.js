@@ -24,7 +24,7 @@ export function parseBuoy(text) {
 }
 
 export function parseBulletin(text) {
-  const [, year, month, day, hour] = text.match(/Cycle\s*:\s*(\d{4})(\d\d)(\d\d) (\d\d)/);
+  const [, year, month, day, hour] = text.match(/Cycle\s*:\s*(\d{4})(\d\d)(\d\d) +(\d+)/);
   const cycle = Date.UTC(year, month - 1, day, hour), hours = [];
   let t = cycle;
   for (const line of text.split("\n")) {

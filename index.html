@@ -20,7 +20,7 @@
     <h2>Swell and wind now</h2>
     <div class="legend" id="map-legend"></div>
     <div class="map" id="map"></div>
-    <p class="muted" id="map-note">Each wedge points to where a swell comes from. A longer wedge is a taller swell, and its label is the period. Purple arrows point the way the wind blows. Photo: USGS The National Map.</p>
+    <p class="muted" id="map-note">Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. Purple arrows point the way the wind blows. Photo: USGS The National Map.</p>
   </section>
   <div class="now">
     <section>
@@ -435,9 +435,10 @@ function showMap({ station, buoy, wind, wind_forecast }) {
   }
 
   const swells = (buoy?.swells ?? []).filter(s => s.kind !== "chop" && s.direction != null).slice(0, 5);
-  const tallest = Math.max(...swells.map(s => s.height));
-  for (const s of [...swells].sort((a, b) => b.height - a.height)) {
-    const reach = radius * 0.74 * s.height / tallest;
+  const strongest = Math.max(...swells.map(s => s.energy));
+  for (const s of [...swells].sort((a, b) => b.energy - a.energy)) {
+    // A wedge's area grows with the square of its length, so the root makes the area show the energy.
+    const reach = radius * 0.74 * Math.sqrt(s.energy / strongest);
     const [x1, y1] = polar(s.direction - 6, reach), [x2, y2] = polar(s.direction + 6, reach);
     root.append(svg("path", { d: `M${cx} ${cy}L${x1} ${y1}A${reach} ${reach} 0 0 1 ${x2} ${y2}Z`, fill: `var(--${s.kind})`, "fill-opacity": 0.9,
       stroke: "#fff", "stroke-width": 1.5, "stroke-linejoin": "round" }));

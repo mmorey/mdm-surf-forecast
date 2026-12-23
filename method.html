@@ -22,6 +22,36 @@
 
   <section>
     <h2>Where the data comes from</h2>
+    <svg class="diagram" viewBox="0 0 360 216" role="img" aria-label="Four data sources feed your browser, which finds the swells and draws the report.">
+      <rect x="1" y="2" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
+      <text x="12" y="22" class="ink" font-weight="600">CDIP buoy</text>
+      <text x="12" y="39">Wave energy</text>
+      <line x1="147" x2="187" y1="25" y2="84" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M187 84L179.7 79.6L185.7 75.6Z" fill="var(--ink-2)"/>
+      <rect x="1" y="56" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
+      <text x="12" y="76" class="ink" font-weight="600">NOAA wave model</text>
+      <text x="12" y="93">Swell forecast</text>
+      <line x1="147" x2="187" y1="79" y2="98" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M187 98L178.5 97.9L181.6 91.4Z" fill="var(--ink-2)"/>
+      <rect x="1" y="110" width="142" height="46" rx="8" fill="var(--air)" fill-opacity="0.12" stroke="var(--air)"/>
+      <text x="12" y="130" class="ink" font-weight="600">Weather Service</text>
+      <text x="12" y="147">Wind, surf, warnings</text>
+      <line x1="147" x2="187" y1="133" y2="116" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M187 116L181.3 122.3L178.5 115.7Z" fill="var(--ink-2)"/>
+      <rect x="1" y="164" width="142" height="46" rx="8" fill="var(--tide)" fill-opacity="0.12" stroke="var(--tide)"/>
+      <text x="12" y="184" class="ink" font-weight="600">NOAA tides</text>
+      <text x="12" y="201">High and low times</text>
+      <line x1="147" x2="187" y1="187" y2="130" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M187 130L185.5 138.4L179.6 134.2Z" fill="var(--ink-2)"/>
+      <rect x="192" y="62" width="92" height="90" rx="8" fill="none" stroke="var(--ink-2)"/>
+      <text x="238" y="92" text-anchor="middle" class="ink" font-weight="600">Your browser</text>
+      <text x="238" y="112" text-anchor="middle">finds the</text>
+      <text x="238" y="128" text-anchor="middle">swells</text>
+      <line x1="288" x2="304" y1="107" y2="107" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M304 107L296.3 110.6L296.3 103.4Z" fill="var(--ink-2)"/>
+      <rect x="308" y="82" width="51" height="50" rx="8" fill="none" stroke="var(--ink-2)"/>
+      <text x="333.5" y="111" text-anchor="middle" class="ink" font-weight="600">Report</text>
+    </svg>
     <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps runs the buoys. NOAA supplies the forecast, wind and tide, and USGS supplies the coastline photo.</p>
     <div class="scroll">
       <table>
@@ -59,6 +89,21 @@
   <section>
     <h2>How we find each swell</h2>
     <p>A buoy does not report separate swells. It reports how much wave energy arrives at each period, from long, slow swell to short chop. We split that curve into swells.</p>
+    <p>The buoy only feels the total: every swell and all the chop lifting it at the same time. This is one minute of an example sea, drawn from the heights and periods in the worked example below.</p>
+    <svg class="diagram" viewBox="0 0 360 236" role="img" aria-label="Three regular waves, a groundswell, a wind swell and chop, add up to one irregular surface.">
+      <text x="1" y="19" class="ink">Groundswell, 17 s</text>
+      <path d="M1 32.5L3 31.1L5 29.8L7 28.5L9 27.4L10.9 26.5L12.9 25.6L14.9 25L16.9 24.5L18.9 24.2L20.9 24.1L22.9 24.2L24.9 24.4L26.9 24.8L28.8 25.5L30.8 26.2L32.8 27.2L34.8 28.2L36.8 29.4L38.8 30.7L40.8 32.1L42.8 33.5L44.8 35L46.7 36.5L48.7 38L50.7 39.5L52.7 40.9L54.7 42.2L56.7 43.4L58.7 44.5L60.7 45.5L62.7 46.3L64.6 47L66.6 47.5L68.6 47.8L70.6 47.9L72.6 47.9L74.6 47.6L76.6 47.2L78.6 46.6L80.6 45.8L82.5 44.9L84.5 43.8L86.5 42.6L88.5 41.3L90.5 40L92.5 38.5L94.5 37.1L96.5 35.6L98.5 34.1L100.4 32.6L102.4 31.2L104.4 29.9L106.4 28.7L108.4 27.5L110.4 26.6L112.4 25.7L114.4 25L116.4 24.5L118.3 24.2L120.3 24.1L122.3 24.1L124.3 24.4L126.3 24.8L128.3 25.4L130.3 26.1L132.3 27.1L134.3 28.1L136.2 29.3L138.2 30.6L140.2 32L142.2 33.4L144.2 34.9L146.2 36.4L148.2 37.8L150.2 39.3L152.2 40.7L154.1 42L156.1 43.3L158.1 44.4L160.1 45.4L162.1 46.2L164.1 46.9L166.1 47.4L168.1 47.8L170.1 47.9L172 47.9L174 47.6L176 47.2L178 46.6L180 45.9L182 45L184 43.9L186 42.8L188 41.5L189.9 40.1L191.9 38.7L193.9 37.2L195.9 35.7L197.9 34.2L199.9 32.8L201.9 31.4L203.9 30L205.9 28.8L207.8 27.6L209.8 26.6L211.8 25.8L213.8 25.1L215.8 24.6L217.8 24.2L219.8 24.1L221.8 24.1L223.8 24.3L225.7 24.7L227.7 25.3L229.7 26.1L231.7 27L233.7 28L235.7 29.2L237.7 30.5L239.7 31.8L241.7 33.2L243.6 34.7L245.6 36.2L247.6 37.7L249.6 39.2L251.6 40.6L253.6 41.9L255.6 43.2L257.6 44.3L259.6 45.3L261.5 46.2L263.5 46.9L265.5 47.4L267.5 47.7L269.5 47.9L271.5 47.9L273.5 47.7L275.5 47.3L277.5 46.7L279.4 46L281.4 45.1L283.4 44L285.4 42.9L287.4 41.6L289.4 40.3L291.4 38.8L293.4 37.4L295.4 35.9L297.3 34.4L299.3 32.9L301.3 31.5L303.3 30.1L305.3 28.9L307.3 27.8L309.3 26.7L311.3 25.9L313.3 25.2L315.2 24.6L317.2 24.3L319.2 24.1L321.2 24.1L323.2 24.3L325.2 24.7L327.2 25.3L329.2 26L331.2 26.9L333.1 27.9L335.1 29.1L337.1 30.3L339.1 31.7L341.1 33.1L343.1 34.6L345.1 36.1L347.1 37.6L349.1 39L351 40.4L353 41.8L355 43L357 44.2L359 45.2" fill="none" stroke="var(--main)" stroke-width="2"/>
+      <text x="1" y="69" class="ink">Wind swell, 9 s</text>
+      <path d="M1 81L3 80.5L5 80.4L7 80.5L9 80.9L10.9 81.6L12.9 82.5L14.9 83.6L16.9 84.9L18.9 86.2L20.9 87.5L22.9 88.7L24.9 89.7L26.9 90.6L28.8 91.2L30.8 91.6L32.8 91.6L34.8 91.4L36.8 90.9L38.8 90.1L40.8 89.1L42.8 87.9L44.8 86.7L46.7 85.4L48.7 84.1L50.7 83L52.7 81.9L54.7 81.2L56.7 80.6L58.7 80.4L60.7 80.4L62.7 80.8L64.6 81.4L66.6 82.2L68.6 83.3L70.6 84.5L72.6 85.8L74.6 87.1L76.6 88.3L78.6 89.4L80.6 90.4L82.5 91.1L84.5 91.5L86.5 91.6L88.5 91.5L90.5 91.1L92.5 90.3L94.5 89.4L96.5 88.3L98.5 87.1L100.4 85.8L102.4 84.5L104.4 83.3L106.4 82.2L108.4 81.4L110.4 80.8L112.4 80.4L114.4 80.4L116.4 80.6L118.3 81.2L120.3 82L122.3 83L124.3 84.1L126.3 85.4L128.3 86.7L130.3 87.9L132.3 89.1L134.3 90.1L136.2 90.9L138.2 91.4L140.2 91.6L142.2 91.6L144.2 91.2L146.2 90.6L148.2 89.7L150.2 88.6L152.2 87.4L154.1 86.2L156.1 84.9L158.1 83.6L160.1 82.5L162.1 81.6L164.1 80.9L166.1 80.5L168.1 80.4L170.1 80.5L172 81L174 81.7L176 82.6L178 83.8L180 85L182 86.3L184 87.6L186 88.8L188 89.8L189.9 90.7L191.9 91.3L193.9 91.6L195.9 91.6L197.9 91.3L199.9 90.8L201.9 90L203.9 89L205.9 87.8L207.8 86.5L209.8 85.2L211.8 84L213.8 82.8L215.8 81.9L217.8 81.1L219.8 80.6L221.8 80.4L223.8 80.4L225.7 80.8L227.7 81.5L229.7 82.3L231.7 83.4L233.7 84.6L235.7 85.9L237.7 87.2L239.7 88.4L241.7 89.5L243.6 90.4L245.6 91.1L247.6 91.5L249.6 91.6L251.6 91.5L253.6 91L255.6 90.3L257.6 89.3L259.6 88.2L261.5 86.9L263.5 85.6L265.5 84.4L267.5 83.2L269.5 82.1L271.5 81.3L273.5 80.7L275.5 80.4L277.5 80.4L279.4 80.7L281.4 81.2L283.4 82L285.4 83.1L287.4 84.2L289.4 85.5L291.4 86.8L293.4 88.1L295.4 89.2L297.3 90.2L299.3 90.9L301.3 91.4L303.3 91.6L305.3 91.5L307.3 91.2L309.3 90.5L311.3 89.6L313.3 88.5L315.2 87.3L317.2 86L319.2 84.7L321.2 83.5L323.2 82.4L325.2 81.5L327.2 80.9L329.2 80.5L331.2 80.4L333.1 80.6L335.1 81L337.1 81.8L339.1 82.7L341.1 83.9L343.1 85.1L345.1 86.4L347.1 87.7L349.1 88.9L351 89.9L353 90.7L355 91.3L357 91.6L359 91.6" fill="none" stroke="var(--wind)" stroke-width="2"/>
+      <text x="1" y="113" class="ink">Chop, 5 s</text>
+      <path d="M1 126L3 127.1L5 128.7L7 130.5L9 132.3L10.9 133.6L12.9 134.4L14.9 134.3L16.9 133.6L18.9 132.2L20.9 130.4L22.9 128.6L24.9 127L26.9 125.9L28.8 125.6L30.8 126L32.8 127.1L34.8 128.7L36.8 130.5L38.8 132.3L40.8 133.6L42.8 134.4L44.8 134.3L46.7 133.6L48.7 132.2L50.7 130.4L52.7 128.6L54.7 127L56.7 125.9L58.7 125.6L60.7 126L62.7 127.1L64.6 128.7L66.6 130.5L68.6 132.3L70.6 133.6L72.6 134.4L74.6 134.3L76.6 133.6L78.6 132.2L80.6 130.4L82.5 128.6L84.5 127L86.5 125.9L88.5 125.6L90.5 126L92.5 127.1L94.5 128.7L96.5 130.5L98.5 132.3L100.4 133.6L102.4 134.4L104.4 134.3L106.4 133.6L108.4 132.2L110.4 130.4L112.4 128.6L114.4 127L116.4 125.9L118.3 125.6L120.3 126L122.3 127.1L124.3 128.7L126.3 130.5L128.3 132.3L130.3 133.6L132.3 134.4L134.3 134.3L136.2 133.6L138.2 132.2L140.2 130.4L142.2 128.6L144.2 127L146.2 125.9L148.2 125.6L150.2 126L152.2 127.1L154.1 128.7L156.1 130.5L158.1 132.3L160.1 133.6L162.1 134.4L164.1 134.3L166.1 133.6L168.1 132.2L170.1 130.4L172 128.6L174 127L176 125.9L178 125.6L180 126L182 127.1L184 128.7L186 130.5L188 132.3L189.9 133.6L191.9 134.4L193.9 134.3L195.9 133.6L197.9 132.2L199.9 130.4L201.9 128.6L203.9 127L205.9 125.9L207.8 125.6L209.8 126L211.8 127.1L213.8 128.7L215.8 130.5L217.8 132.3L219.8 133.6L221.8 134.4L223.8 134.3L225.7 133.6L227.7 132.2L229.7 130.4L231.7 128.6L233.7 127L235.7 125.9L237.7 125.6L239.7 126L241.7 127.1L243.6 128.7L245.6 130.5L247.6 132.3L249.6 133.6L251.6 134.4L253.6 134.3L255.6 133.6L257.6 132.2L259.6 130.4L261.5 128.6L263.5 127L265.5 125.9L267.5 125.6L269.5 126L271.5 127.1L273.5 128.7L275.5 130.5L277.5 132.3L279.4 133.6L281.4 134.4L283.4 134.3L285.4 133.6L287.4 132.2L289.4 130.4L291.4 128.6L293.4 127L295.4 125.9L297.3 125.6L299.3 126L301.3 127.1L303.3 128.7L305.3 130.5L307.3 132.3L309.3 133.6L311.3 134.4L313.3 134.3L315.2 133.6L317.2 132.2L319.2 130.4L321.2 128.6L323.2 127L325.2 125.9L327.2 125.6L329.2 126L331.2 127.1L333.1 128.7L335.1 130.5L337.1 132.3L339.1 133.6L341.1 134.4L343.1 134.3L345.1 133.6L347.1 132.2L349.1 130.4L351 128.6L353 127L355 125.9L357 125.6L359 126" fill="none" stroke="var(--chop)" stroke-width="2"/>
+      <line x1="1" x2="359" y1="150" y2="150" stroke="var(--axis)"/>
+      <text x="1" y="166" class="ink">Added together: what the buoy feels</text>
+      <path d="M1 187.4L3 186.7L5 186.8L7 187.5L9 188.6L10.9 189.7L12.9 190.5L14.9 191L16.9 191L18.9 190.6L20.9 190L22.9 189.4L24.9 189.1L26.9 189.4L28.8 190.2L30.8 191.8L32.8 193.9L34.8 196.3L36.8 198.8L38.8 201.1L40.8 202.8L42.8 203.8L44.8 204L46.7 203.5L48.7 202.3L50.7 200.8L52.7 199.4L54.7 198.3L56.7 197.9L58.7 198.4L60.7 199.9L62.7 202.1L64.6 205L66.6 208.2L68.6 211.3L70.6 214L72.6 216L74.6 217L76.6 217.1L78.6 216.2L80.6 214.6L82.5 212.5L84.5 210.3L86.5 208.2L88.5 206.4L90.5 205L92.5 203.9L94.5 203.1L96.5 202.4L98.5 201.4L100.4 200L102.4 198.1L104.4 195.5L106.4 192.5L108.4 189.1L110.4 185.7L112.4 182.7L114.4 180.4L116.4 179.1L118.3 178.9L120.3 180L122.3 182.2L124.3 185.2L126.3 188.7L128.3 192.3L130.3 195.7L132.3 198.5L134.3 200.6L136.2 201.7L138.2 202.2L140.2 202L142.2 201.5L144.2 201.1L146.2 200.9L148.2 201.1L150.2 201.9L152.2 203.2L154.1 204.9L156.1 206.7L158.1 208.3L160.1 209.6L162.1 210.2L164.1 210.2L166.1 209.5L168.1 208.3L170.1 206.9L172 205.4L174 204.3L176 203.8L178 204L180 204.9L182 206.3L184 208.2L186 210L188 211.6L189.9 212.4L191.9 212.3L193.9 211.1L195.9 208.9L197.9 205.8L199.9 202L201.9 197.9L203.9 194L205.9 190.5L207.8 187.7L209.8 185.9L211.8 184.8L213.8 184.6L215.8 185L217.8 185.6L219.8 186.3L221.8 186.8L223.8 187.1L225.7 187.1L227.7 187L229.7 186.8L231.7 187L233.7 187.6L235.7 189L237.7 191.2L239.7 194.2L241.7 197.8L243.6 201.8L245.6 205.8L247.6 209.5L249.6 212.4L251.6 214.4L253.6 215.3L255.6 215L257.6 213.8L259.6 211.9L261.5 209.7L263.5 207.5L265.5 205.7L267.5 204.5L269.5 204L271.5 204.2L273.5 205.1L275.5 206.2L277.5 207.4L279.4 208.3L281.4 208.7L283.4 208.4L285.4 207.5L287.4 206L289.4 204.2L291.4 202.2L293.4 200.4L295.4 199L297.3 198.1L299.3 197.8L301.3 198L303.3 198.5L305.3 199L307.3 199.2L309.3 198.9L311.3 197.9L313.3 196L315.2 193.5L317.2 190.5L319.2 187.3L321.2 184.2L323.2 181.7L325.2 180.1L327.2 179.7L329.2 180.4L331.2 182.3L333.1 185.1L335.1 188.6L337.1 192.4L339.1 196.1L341.1 199.3L343.1 202L345.1 204.1L347.1 205.4L349.1 206.3L351 206.9L353 207.5L355 208.3L357 209.3L359 210.8" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <text x="1" y="234">0 s</text>
+      <text x="359" y="234" text-anchor="end">60 s</text>
+    </svg>
+    <p class="muted">Simplified: real waves are less regular.</p>
     <p>The south and west buoys are newer and report 100 narrow bands. The other two report 64. Narrow bands are noisier and would show false swells, so we first average them onto the same 64 bands. Every buoy then follows the same rule.</p>
     <svg class="diagram" viewBox="0 0 360 224" role="img" aria-label="Example curve with three peaks. A deep valley separates two swells. A shallow valley does not, so the two peaks beside it count as one swell.">
       <path d="M16 188C42 186 50 150 64 118C74 92 85 92 94 106C101 114 106 112 114 98C127 76 139 90 151 130C162 164 172 172 186 172L186 190L16 190Z" fill="var(--wind)" fill-opacity="0.12"/>
@@ -91,6 +136,36 @@
       </li>
     </ol>
     <p>The starting idea, to cut the curve at its valleys, comes from the open-source <a href="https://github.com/mpiannucci/surfpy">surfpy</a> project. We added the joining step and the direction step.</p>
+    <p>This is the direction step. Both swells have similar periods, so the curve has no valley between them. Only the directions show that there are two.</p>
+    <svg class="diagram" viewBox="0 0 360 206" role="img" aria-label="One hump of energy. The arrows under its left half come from the south and those under its right half from the northwest, so the hump is cut in the middle.">
+      <text x="20" y="14" class="ink" font-weight="600">One hump, two directions</text>
+      <path d="M20 130L20 128.7L25.3 128.3L30.7 127.8L36 127.2L41.3 126.4L46.7 125.4L52 124.2L57.3 122.7L62.7 121.1L68 119.1L73.3 116.7L78.7 114.1L84 111.1L89.3 107.7L94.7 104L100 100L105.3 95.6L110.7 91L116 86.1L121.3 81.2L126.7 76.1L132 71.1L137.3 66.2L142.7 61.6L148 57.3L153.3 53.5L158.7 50.2L164 47.5L169.3 45.6L174.7 44.4L180 44L180 130Z" fill="var(--wind)" fill-opacity="0.12"/>
+      <path d="M20 128.7L25.3 128.3L30.7 127.8L36 127.2L41.3 126.4L46.7 125.4L52 124.2L57.3 122.7L62.7 121.1L68 119.1L73.3 116.7L78.7 114.1L84 111.1L89.3 107.7L94.7 104L100 100L105.3 95.6L110.7 91L116 86.1L121.3 81.2L126.7 76.1L132 71.1L137.3 66.2L142.7 61.6L148 57.3L153.3 53.5L158.7 50.2L164 47.5L169.3 45.6L174.7 44.4L180 44" fill="none" stroke="var(--wind)" stroke-width="2"/>
+      <path d="M180 130L180 44L185.3 44.4L190.7 45.6L196 47.5L201.3 50.2L206.7 53.5L212 57.3L217.3 61.6L222.7 66.2L228 71.1L233.3 76.1L238.7 81.2L244 86.1L249.3 91L254.7 95.6L260 100L265.3 104L270.7 107.7L276 111.1L281.3 114.1L286.7 116.7L292 119.1L297.3 121.1L302.7 122.7L308 124.2L313.3 125.4L318.7 126.4L324 127.2L329.3 127.8L334.7 128.3L340 128.7L340 130Z" fill="var(--main)" fill-opacity="0.12"/>
+      <path d="M180 44L185.3 44.4L190.7 45.6L196 47.5L201.3 50.2L206.7 53.5L212 57.3L217.3 61.6L222.7 66.2L228 71.1L233.3 76.1L238.7 81.2L244 86.1L249.3 91L254.7 95.6L260 100L265.3 104L270.7 107.7L276 111.1L281.3 114.1L286.7 116.7L292 119.1L297.3 121.1L302.7 122.7L308 124.2L313.3 125.4L318.7 126.4L324 127.2L329.3 127.8L334.7 128.3L340 128.7" fill="none" stroke="var(--main)" stroke-width="2"/>
+      <line x1="20" x2="340" y1="130" y2="130" stroke="var(--axis)"/>
+      <line x1="180" x2="180" y1="26" y2="130" stroke="var(--ink-2)" stroke-dasharray="3 4"/>
+      <text x="188" y="36">Cut here</text>
+      <line x1="50" x2="50" y1="165" y2="143" stroke="var(--wind)" stroke-width="2"/>
+      <path d="M50 143L53.6 150.7L46.4 150.7Z" fill="var(--wind)"/>
+      <line x1="85" x2="85" y1="165" y2="143" stroke="var(--wind)" stroke-width="2"/>
+      <path d="M85 143L88.6 150.7L81.4 150.7Z" fill="var(--wind)"/>
+      <line x1="120" x2="120" y1="165" y2="143" stroke="var(--wind)" stroke-width="2"/>
+      <path d="M120 143L123.6 150.7L116.4 150.7Z" fill="var(--wind)"/>
+      <line x1="155" x2="155" y1="165" y2="143" stroke="var(--wind)" stroke-width="2"/>
+      <path d="M155 143L158.6 150.7L151.4 150.7Z" fill="var(--wind)"/>
+      <line x1="197.2" x2="212.8" y1="146.2" y2="161.8" stroke="var(--main)" stroke-width="2"/>
+      <path d="M212.8 161.8L204.8 158.9L209.9 153.8Z" fill="var(--main)"/>
+      <line x1="232.2" x2="247.8" y1="146.2" y2="161.8" stroke="var(--main)" stroke-width="2"/>
+      <path d="M247.8 161.8L239.8 158.9L244.9 153.8Z" fill="var(--main)"/>
+      <line x1="267.2" x2="282.8" y1="146.2" y2="161.8" stroke="var(--main)" stroke-width="2"/>
+      <path d="M282.8 161.8L274.8 158.9L279.9 153.8Z" fill="var(--main)"/>
+      <line x1="302.2" x2="317.8" y1="146.2" y2="161.8" stroke="var(--main)" stroke-width="2"/>
+      <path d="M317.8 161.8L309.8 158.9L314.9 153.8Z" fill="var(--main)"/>
+      <text x="102" y="190" text-anchor="middle" class="ink">From the south</text>
+      <text x="258" y="190" text-anchor="middle" class="ink">From the northwest</text>
+    </svg>
+    <p class="muted">Simplified example, not a real reading.</p>
   </section>
 
   <section>
@@ -105,10 +180,220 @@
     <p>Heights do not add up directly, because it is energy that adds. A 3 ft swell and a 4 ft swell together make 5 ft: √(3² + 4²).</p>
   </section>
 
+  <section id="example">
+    <h2>A worked example</h2>
+    <p>This is a real reading from the Waimea Bay buoy, taken on Wednesday, December 23, 2026 at 1:00 PM HST. The numbers come from the same code that runs the report.</p>
+    <svg class="diagram" viewBox="0 0 360 218" role="img" aria-label="Energy by period for the example reading. A tall groundswell peak at 16.7 seconds with a shoulder at 13.3 seconds, a low wind swell peak at 9.1 seconds, and chop below 6 seconds. Dashed lines mark the two cuts.">
+      <line x1="24" x2="350" y1="180" y2="180" stroke="var(--axis)"/>
+      <text x="19" y="184" text-anchor="end">0</text>
+      <line x1="24" x2="350" y1="119.2" y2="119.2" stroke="var(--grid)"/>
+      <text x="19" y="123.2" text-anchor="end">10</text>
+      <line x1="24" x2="350" y1="58.3" y2="58.3" stroke="var(--grid)"/>
+      <text x="19" y="62.3" text-anchor="end">20</text>
+      <text x="1" y="14">Energy density, m²/Hz</text>
+      <path d="M350 180L350 178.8L331.9 176.4L315.7 173.4L301 130.7L287.7 50L275.4 53.8L264 143.5L253.3 133.6L243.4 169.7L234.1 173L225.3 174.4L225.3 180Z" fill="var(--main)" fill-opacity="0.12"/>
+      <path d="M350 178.8L331.9 176.4L315.7 173.4L301 130.7L287.7 50L275.4 53.8L264 143.5L253.3 133.6L243.4 169.7L234.1 173L225.3 174.4" fill="none" stroke="var(--main)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M225.3 180L225.3 174.4L217 172.1L207.2 171.9L194.5 170L181.1 172.2L168.8 174.2L157.4 176.2L146.8 177.8L136.9 177.6L127.5 177.9L118.7 178L118.7 180Z" fill="var(--wind)" fill-opacity="0.12"/>
+      <path d="M225.3 174.4L217 172.1L207.2 171.9L194.5 170L181.1 172.2L168.8 174.2L157.4 176.2L146.8 177.8L136.9 177.6L127.5 177.9L118.7 178" fill="none" stroke="var(--wind)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M118.7 180L118.7 178L110.4 177.7L102.5 177.3L95 177.5L87.9 177.9L81.1 177.8L74.5 178.3L68.2 177.8L62.2 179L56.4 178.8L50.8 179.2L45.4 179.3L40.2 179.2L35.2 179.4L30.3 179.4L25.5 179.7L25.5 180Z" fill="var(--chop)" fill-opacity="0.12"/>
+      <path d="M118.7 178L110.4 177.7L102.5 177.3L95 177.5L87.9 177.9L81.1 177.8L74.5 178.3L68.2 177.8L62.2 179L56.4 178.8L50.8 179.2L45.4 179.3L40.2 179.2L35.2 179.4L30.3 179.4L25.5 179.7" fill="none" stroke="var(--chop)" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="225.3" x2="225.3" y1="44" y2="180" stroke="var(--ink-2)" stroke-dasharray="3 4"/>
+      <line x1="118.7" x2="118.7" y1="44" y2="180" stroke="var(--ink-2)" stroke-dasharray="3 4"/>
+      <circle cx="287.7" cy="50" r="4" fill="var(--main)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="287.7" y="42" text-anchor="middle" class="ink" font-weight="600">16.7 s</text>
+      <circle cx="253.3" cy="133.6" r="4" fill="var(--main)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="248.3" y="123.6" text-anchor="middle" class="ink" font-weight="600">13.3 s</text>
+      <circle cx="194.5" cy="170" r="4" fill="var(--wind)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="194.5" y="160" text-anchor="middle" class="ink" font-weight="600">9.1 s</text>
+      <text x="71.4" y="38" text-anchor="middle" class="ink">Chop</text>
+      <text x="172" y="38" text-anchor="middle" class="ink">Wind swell</text>
+      <text x="287" y="28" text-anchor="middle" class="ink">Groundswell</text>
+      <text x="24" y="197" text-anchor="middle">3 s</text>
+      <text x="68.2" y="197" text-anchor="middle">4 s</text>
+      <text x="130.6" y="197" text-anchor="middle">6 s</text>
+      <text x="174.8" y="197" text-anchor="middle">8 s</text>
+      <text x="209.1" y="197" text-anchor="middle">10 s</text>
+      <text x="260.9" y="197" text-anchor="middle">14 s</text>
+      <text x="315.7" y="197" text-anchor="middle">20 s</text>
+      <text x="350" y="214" text-anchor="end">Longer period</text>
+    </svg>
+    <h3>1. Find the peaks</h3>
+    <p>The curve has 17 peaks. Most are tiny ripples in the chop. The three with labels matter most, along with a small one at 6.3 seconds.</p>
+    <h3>2. Join or cut</h3>
+    <p>For each pair of neighbors, we divide the energy density at the valley by the density at the smaller peak.</p>
+    <svg class="diagram" viewBox="0 0 360 206" role="img" aria-label="Two panels. Between 16.7 and 13.3 seconds the valley is 79 percent of the smaller peak, above the 75 percent line, so the peaks join. Between 13.3 and 9.1 seconds the valley is 56 percent, below the line, so they stay apart.">
+      <text x="0" y="14" class="ink" font-weight="600">16.7 s and 13.3 s</text>
+      <rect x="1" y="163.7" width="16.2" height="4.3" fill="var(--main)" fill-opacity="0.45"/>
+      <rect x="19.2" y="162.6" width="16.2" height="5.4" fill="var(--main)" fill-opacity="0.45"/>
+      <rect x="37.4" y="160.1" width="16.2" height="7.9" fill="var(--main)" fill-opacity="0.45"/>
+      <rect x="55.7" y="132.4" width="16.2" height="35.6" fill="var(--main)" fill-opacity="0.45"/>
+      <rect x="73.9" y="140" width="16.2" height="28" fill="var(--main)" fill-opacity="1"/>
+      <rect x="92.1" y="71.2" width="16.2" height="96.8" fill="var(--main)" fill-opacity="0.45"/>
+      <rect x="110.3" y="68.3" width="16.2" height="99.7" fill="var(--main)" fill-opacity="0.45"/>
+      <rect x="128.6" y="130.2" width="16.2" height="37.8" fill="var(--main)" fill-opacity="0.45"/>
+      <rect x="146.8" y="162.9" width="16.2" height="5.1" fill="var(--main)" fill-opacity="0.45"/>
+      <line x1="0" x2="164" y1="168" y2="168" stroke="var(--axis)"/>
+      <line x1="0" x2="164" y1="141.3" y2="141.3" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width="1.5"/>
+      <text x="0" y="32" class="ink">Valley 79% of small peak</text>
+      <text x="0" y="48">Above the line: join</text>
+      <text x="63.8" y="184" text-anchor="middle">13.3 s</text>
+      <text x="118.4" y="184" text-anchor="middle">16.7 s</text>
+      <text x="194" y="14" class="ink" font-weight="600">13.3 s and 9.1 s</text>
+      <rect x="195" y="152.1" width="12.9" height="15.9" fill="var(--wind)" fill-opacity="0.45"/>
+      <rect x="209.9" y="141.2" width="12.9" height="26.8" fill="var(--wind)" fill-opacity="0.45"/>
+      <rect x="224.8" y="127.1" width="12.9" height="40.9" fill="var(--wind)" fill-opacity="0.45"/>
+      <rect x="239.7" y="112.8" width="12.9" height="55.2" fill="var(--wind)" fill-opacity="0.45"/>
+      <rect x="254.6" y="97.5" width="12.9" height="70.5" fill="var(--wind)" fill-opacity="0.45"/>
+      <rect x="269.5" y="110.6" width="12.9" height="57.4" fill="var(--wind)" fill-opacity="0.45"/>
+      <rect x="284.5" y="111.7" width="12.9" height="56.3" fill="var(--wind)" fill-opacity="0.45"/>
+      <rect x="299.4" y="128.3" width="12.9" height="39.7" fill="var(--wind)" fill-opacity="1"/>
+      <rect x="314.3" y="118.6" width="12.9" height="49.4" fill="var(--main)" fill-opacity="0.45"/>
+      <rect x="329.2" y="95.4" width="12.9" height="72.6" fill="var(--main)" fill-opacity="0.45"/>
+      <rect x="344.1" y="56" width="12.9" height="112" fill="var(--main)" fill-opacity="0.45"/>
+      <line x1="194" x2="358" y1="168" y2="168" stroke="var(--axis)"/>
+      <line x1="194" x2="358" y1="115.1" y2="115.1" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width="1.5"/>
+      <text x="194" y="32" class="ink">Valley 56% of small peak</text>
+      <text x="194" y="48">Below the line: cut</text>
+      <text x="261.1" y="184" text-anchor="middle">9.1 s</text>
+      <text x="358" y="184" text-anchor="end">13.3 s</text>
+      <text x="0" y="203">Dashed line: 75% of the smaller peak. Solid bar: the valley.</text>
+    </svg>
+    <ul>
+      <li><strong>16.7 s and 13.3 s:</strong> 6.00 ÷ 7.63 = 79%. The directions are 7° apart and both are groundswell, so we join them.</li>
+      <li><strong>13.3 s and 9.1 s:</strong> 0.92 ÷ 1.64 = 56%. The directions are 69° apart and the groups differ, so we cut here.</li>
+      <li><strong>9.1 s and 6.3 s:</strong> 93%, 5° apart, both wind swell. We join them.</li>
+      <li><strong>6.3 s and 5.0 s:</strong> 81% and 4° apart, but one is wind swell and one is chop. We cut here.</li>
+    </ul>
+    <h3>3. Add up the groundswell's energy</h3>
+    <p>The buoy measures 13 bands in the groundswell. The energy in a band is its density times its width, which is the area of its bar.</p>
+    <svg class="diagram" viewBox="0 0 360 208" role="img" aria-label="Thirteen bars, one for each groundswell band. The two tallest, at 16.7 and 15.4 seconds, hold 61 percent of the energy. All bars are 0.005 hertz wide and their total area is 0.3435 square metres.">
+      <text x="1" y="14">Energy density of each band, m²/Hz</text>
+      <rect x="6" y="164.8" width="24.9" height="7.2" rx="2" fill="var(--main)"/>
+      <text x="18.5" y="159.8" text-anchor="middle" class="ink small">1.1</text>
+      <text x="18.5" y="188" text-anchor="middle">11.8</text>
+      <rect x="32.9" y="161.4" width="24.9" height="10.6" rx="2" fill="var(--main)"/>
+      <text x="45.4" y="156.4" text-anchor="middle" class="ink small">1.7</text>
+      <rect x="59.8" y="124.1" width="24.9" height="47.9" rx="2" fill="var(--main)"/>
+      <text x="72.3" y="119.1" text-anchor="middle" class="ink small">7.6</text>
+      <text x="72.3" y="188" text-anchor="middle">13.3</text>
+      <rect x="86.8" y="134.3" width="24.9" height="37.7" rx="2" fill="var(--main)"/>
+      <text x="99.2" y="129.3" text-anchor="middle" class="ink small">6.0</text>
+      <rect x="113.7" y="41.9" width="24.9" height="130.1" rx="2" fill="var(--main)"/>
+      <text x="126.2" y="36.9" text-anchor="middle" class="ink small">20.7</text>
+      <text x="126.2" y="188" text-anchor="middle">15.4</text>
+      <rect x="140.6" y="37.9" width="24.9" height="134.1" rx="2" fill="var(--main)"/>
+      <text x="153.1" y="32.9" text-anchor="middle" class="ink small">21.4</text>
+      <rect x="167.5" y="121.2" width="24.9" height="50.8" rx="2" fill="var(--main)"/>
+      <text x="180" y="116.2" text-anchor="middle" class="ink small">8.1</text>
+      <text x="180" y="188" text-anchor="middle">18.2</text>
+      <rect x="194.5" y="165.2" width="24.9" height="6.8" rx="2" fill="var(--main)"/>
+      <text x="206.9" y="160.2" text-anchor="middle" class="ink small">1.1</text>
+      <rect x="221.4" y="168.3" width="24.9" height="3.7" rx="2" fill="var(--main)"/>
+      <text x="233.8" y="163.3" text-anchor="middle" class="ink small">0.6</text>
+      <text x="233.8" y="188" text-anchor="middle">22.2</text>
+      <rect x="248.3" y="170.8" width="24.9" height="1.2" rx="2" fill="var(--main)"/>
+      <text x="260.8" y="165.8" text-anchor="middle" class="ink small">0.2</text>
+      <rect x="275.2" y="171.4" width="24.9" height="0.6" rx="2" fill="var(--main)"/>
+      <text x="287.7" y="166.4" text-anchor="middle" class="ink small">0.1</text>
+      <text x="287.7" y="188" text-anchor="middle">28.6</text>
+      <rect x="302.2" y="171.8" width="24.9" height="0.2" rx="2" fill="var(--main)"/>
+      <text x="314.6" y="166.8" text-anchor="middle" class="ink small">0.0</text>
+      <rect x="329.1" y="171.9" width="24.9" height="0.1" rx="2" fill="var(--main)"/>
+      <text x="341.5" y="166.9" text-anchor="middle" class="ink small">0.0</text>
+      <text x="341.5" y="188" text-anchor="middle">40</text>
+      <line x1="5" x2="355" y1="172" y2="172" stroke="var(--axis)"/>
+      <text x="5" y="205">Period in seconds. Every bar is 0.005 Hz wide.</text>
+    </svg>
+    <details>
+      <summary>Show the math for all 13 bands</summary>
+      <table class="tight">
+        <thead><tr><th>Period</th><th>Density (m²/Hz)</th><th>× 0.005 Hz = energy (m²)</th></tr></thead>
+        <tbody>
+          <tr><td>40.0&nbsp;s</td><td>0.012</td><td>0.0001</td></tr>
+          <tr><td>33.3&nbsp;s</td><td>0.033</td><td>0.0002</td></tr>
+          <tr><td>28.6&nbsp;s</td><td>0.088</td><td>0.0004</td></tr>
+          <tr><td>25.0&nbsp;s</td><td>0.193</td><td>0.0010</td></tr>
+          <tr><td>22.2&nbsp;s</td><td>0.587</td><td>0.0029</td></tr>
+          <tr><td>20.0&nbsp;s</td><td>1.091</td><td>0.0055</td></tr>
+          <tr><td>18.2&nbsp;s</td><td>8.103</td><td>0.0405</td></tr>
+          <tr class="total"><td>16.7&nbsp;s</td><td>21.374</td><td>0.1069</td></tr>
+          <tr class="total"><td>15.4&nbsp;s</td><td>20.743</td><td>0.1037</td></tr>
+          <tr><td>14.3&nbsp;s</td><td>6.003</td><td>0.0300</td></tr>
+          <tr><td>13.3&nbsp;s</td><td>7.631</td><td>0.0382</td></tr>
+          <tr><td>12.5&nbsp;s</td><td>1.686</td><td>0.0084</td></tr>
+          <tr><td>11.8&nbsp;s</td><td>1.147</td><td>0.0057</td></tr>
+          <tr class="total"><td>Total</td><td>68.690</td><td>0.3435</td></tr>
+        </tbody>
+      </table>
+    </details>
+    <p>The total is 68.69 × 0.005 = <strong>0.3435 m²</strong>. Bands at shorter periods are up to 0.01 Hz wide, so each one there uses its own width.</p>
+    <h3>4. Turn energy into height</h3>
+    <ol>
+      <li>√0.3435 = 0.586 m. This is how far the water surface typically is from its average level.</li>
+      <li>4 × 0.586 = 2.34 m. Four times that distance is the standard definition of wave height at a buoy. It is close to the average of the highest third of the waves.</li>
+      <li>2.344 × 3.281 = <strong>7.7 ft</strong>.</li>
+    </ol>
+    <h3>5. Period, direction and energy</h3>
+    <ul>
+      <li><strong>Period:</strong> the strongest band is 16.7 s, so the report shows 17 s.</li>
+      <li><strong>Direction:</strong> the average over the 13 bands, weighted by energy, is 317°, which is northwest.</li>
+      <li><strong>Energy:</strong> the wavelength is 1.56 × 16.67² = 434 m. Then ⅛ × 1,025 × 9.81 × 2.344² × 434 is about 3,000 kJ.</li>
+    </ul>
+    <h3>The result</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Swell</th><th>Height</th><th>Period</th><th>From</th><th>Energy</th></tr></thead>
+        <tbody>
+          <tr><td>Groundswell</td><td>7.7 ft</td><td>17&nbsp;s</td><td>317° NW</td><td>2,996 kJ</td></tr>
+          <tr><td>Wind swell</td><td>3.6 ft</td><td>9&nbsp;s</td><td>32° NNE</td><td>199 kJ</td></tr>
+          <tr><td>Chop</td><td>2.9 ft</td><td>under 6 s</td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>To combine them, we add the squares of the heights, because energy follows height squared: √(7.7² + 3.6² + 2.9²) = <strong>9.0 ft</strong>. In this picture, the three squares on the left have the same total area as the one on the right.</p>
+    <svg class="diagram" viewBox="0 0 360 142" role="img" aria-label="Squares whose sides are the wave heights. The squares for 7.7, 3.6 and 2.9 feet have the same total area as one square for 9.0 feet.">
+      <rect x="1" y="26.8" width="89.2" height="89.2" fill="var(--main)" fill-opacity="0.25" stroke="var(--main)" stroke-width="1.5"/>
+      <text x="45.6" y="76.4" text-anchor="middle" class="ink" font-weight="600">7.7 ft</text>
+      <text x="45.6" y="134" text-anchor="middle">Groundswell</text>
+      <text x="103.2" y="101" text-anchor="middle" class="ink" font-weight="600">+</text>
+      <rect x="116.2" y="73.8" width="42.2" height="42.2" fill="var(--wind)" fill-opacity="0.25" stroke="var(--wind)" stroke-width="1.5"/>
+      <text x="137.3" y="99.9" text-anchor="middle" class="ink" font-weight="600">3.6 ft</text>
+      <text x="137.3" y="134" text-anchor="middle">Wind</text>
+      <text x="171.4" y="101" text-anchor="middle" class="ink" font-weight="600">+</text>
+      <rect x="184.4" y="82.7" width="33.3" height="33.3" fill="var(--chop)" fill-opacity="0.25" stroke="var(--chop)" stroke-width="1.5"/>
+      <text x="201.1" y="104.4" text-anchor="middle" class="ink" font-weight="600">2.9</text>
+      <text x="201.1" y="134" text-anchor="middle">Chop</text>
+      <text x="230.7" y="101" text-anchor="middle" class="ink" font-weight="600">=</text>
+      <rect x="243.7" y="11.8" width="104.2" height="104.2" fill="var(--ink)" fill-opacity="0.08" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="295.8" y="68.9" text-anchor="middle" class="ink" font-weight="600">9.0 ft</text>
+      <text x="295.8" y="134" text-anchor="middle">Everything</text>
+    </svg>
+  </section>
+
   <section>
     <h2>How the forecast differs</h2>
     <p>NOAA's wave model splits its own forecast into swells, so our method is not used there. We convert the heights to feet and turn the directions around, because the model lists where waves are going and buoys list where they come from.</p>
     <p>The model is too coarse to see Oahu, so it also lists groundswell that the island blocks, such as a northwest groundswell at the south shore. We leave out a groundswell when it would have to cross the island to reach the buoy, with 30° of allowance because waves bend around land. We checked this over 8 days in December 2026. For the south shore buoy, the typical groundswell error dropped from 1.2 ft to 0.3 ft. The other shores hardly changed. We keep shorter waves, because local wind makes them on every side of the island. For the south shore, the forecast for all waves was still about 1.3 ft too high on average.</p>
+    <svg class="diagram" viewBox="0 0 360 244" role="img" aria-label="Map view of the south shore buoy. Swell from the open sea to the south counts. A northwest groundswell is left out because Oahu is in the way.">
+      <path d="M180 122L263.2 133.7A84 84 0 0 1 96 122Z" fill="var(--main)" fill-opacity="0.3"/>
+      <path d="M180 122L257.9 90.5A84 84 0 0 1 263.2 133.7Z" fill="var(--main)" fill-opacity="0.12"/>
+      <path d="M180 122L96 122A84 84 0 0 1 107.3 80Z" fill="var(--main)" fill-opacity="0.12"/>
+      <path d="M180 122L107.3 80A84 84 0 0 1 257.9 90.5Z" fill="var(--ink-2)" fill-opacity="0.25"/>
+      <circle cx="180" cy="122" r="84" fill="none" stroke="var(--axis)"/>
+      <line x1="160.6" x2="177.2" y1="232.3" y2="137.8" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M177.2 137.8L179.4 146L172.3 144.7Z" fill="var(--main)"/>
+      <line x1="105.1" x2="119.8" y1="38.8" y2="55.1" stroke="var(--ink-2)" stroke-width="2.5"/>
+      <path d="M119.8 55.1L112 51.8L117.3 47Z" fill="var(--ink-2)"/>
+      <circle cx="180" cy="122" r="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+      <text x="188" y="82" text-anchor="middle" class="ink" font-weight="600">Oahu</text>
+      <text x="214" y="168" text-anchor="middle" class="ink">Open sea</text>
+      <text x="1" y="24" class="ink">Northwest groundswell:</text>
+      <text x="1" y="40" class="ink">left out</text>
+      <text x="150" y="238" text-anchor="end" class="ink">South swell: counted</text>
+      <text x="270" y="130" class="ink">30° allowance</text>
+      <text x="270" y="146">on each side</text>
+      <text x="192" y="139">Buoy</text>
+    </svg>
     <p>In the chart, the buoy's groundswell line counts all energy at 10 seconds or longer. The forecast line adds up the model's swells of 10 seconds or longer. The two lines may not meet exactly where the forecast starts.</p>
     <p>On the map, each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. The purple arrow points the way the wind blows.</p>
     <p>The slider under the map shows buoy readings for the past and the model for the future. Every time uses the same wedge scale, so a swell grows and fades as you move the slider. Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach.</p>
@@ -118,6 +403,36 @@
   <section>
     <h2>Offshore and onshore wind</h2>
     <p>We compare the wind with the direction that the beach faces. Waimea Bay faces northwest, so there:</p>
+    <svg class="diagram" viewBox="0 0 360 262" role="img" aria-label="Compass for Waimea Bay, which faces northwest. Wind from the northwest is onshore, wind from the southeast is offshore, and the directions between are cross-shore.">
+      <path d="M180 128L83.9 88.2A104 104 0 0 1 140.2 31.9Z" fill="var(--wind)" fill-opacity="0.45" stroke="var(--surface)" stroke-width="2"/>
+      <text x="131.5" y="83.5" text-anchor="middle" class="ink" font-weight="600">Onshore</text>
+      <path d="M180 128L140.2 31.9A104 104 0 0 1 219.8 31.9Z" fill="var(--wind)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <text x="180" y="57.4" text-anchor="middle" class="ink">Cross-</text>
+      <text x="180" y="72.4" text-anchor="middle" class="ink">onshore</text>
+      <path d="M180 128L83.9 167.8A104 104 0 0 1 83.9 88.2Z" fill="var(--wind)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <text x="111.4" y="126" text-anchor="middle" class="ink">Cross-</text>
+      <text x="111.4" y="141" text-anchor="middle" class="ink">onshore</text>
+      <path d="M180 128L219.8 31.9A104 104 0 0 1 276.1 88.2Z" fill="var(--ink-2)" fill-opacity="0.15" stroke="var(--surface)" stroke-width="2"/>
+      <text x="228.5" y="77.5" text-anchor="middle" class="ink">Cross-</text>
+      <text x="228.5" y="92.5" text-anchor="middle" class="ink">shore</text>
+      <path d="M180 128L140.2 224.1A104 104 0 0 1 83.9 167.8Z" fill="var(--ink-2)" fill-opacity="0.15" stroke="var(--surface)" stroke-width="2"/>
+      <text x="131.5" y="174.5" text-anchor="middle" class="ink">Cross-</text>
+      <text x="131.5" y="189.5" text-anchor="middle" class="ink">shore</text>
+      <path d="M180 128L276.1 88.2A104 104 0 0 1 276.1 167.8Z" fill="var(--tide)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <text x="248.6" y="126" text-anchor="middle" class="ink">Cross-</text>
+      <text x="248.6" y="141" text-anchor="middle" class="ink">offshore</text>
+      <path d="M180 128L219.8 224.1A104 104 0 0 1 140.2 224.1Z" fill="var(--tide)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <text x="180" y="194.6" text-anchor="middle" class="ink">Cross-</text>
+      <text x="180" y="209.6" text-anchor="middle" class="ink">offshore</text>
+      <path d="M180 128L276.1 167.8A104 104 0 0 1 219.8 224.1Z" fill="var(--tide)" fill-opacity="0.45" stroke="var(--surface)" stroke-width="2"/>
+      <text x="228.5" y="180.5" text-anchor="middle" class="ink" font-weight="600">Offshore</text>
+      <text x="180" y="15.5" text-anchor="middle">N</text>
+      <text x="297" y="132.5" text-anchor="middle">E</text>
+      <text x="180" y="249.5" text-anchor="middle">S</text>
+      <text x="63" y="132.5" text-anchor="middle">W</text>
+      <text x="60" y="24" text-anchor="middle" class="ink">Sea</text>
+      <text x="306" y="240" text-anchor="middle" class="ink">Land</text>
+    </svg>
     <ul>
       <li><strong>Offshore:</strong> from the southeast. It blows from the land to the sea and usually makes waves cleaner.</li>
       <li><strong>Cross-offshore:</strong> from the east or south.</li>
@@ -132,6 +447,20 @@
   <section>
     <h2>How we show the tide</h2>
     <p>NOAA predicts the time and height of each high and low tide at the tide station for each shore. We draw a smooth curve between them, so the heights in between are estimates.</p>
+    <svg class="diagram" viewBox="0 0 360 142" role="img" aria-label="NOAA gives the time and height of each high and low tide, shown as dots. A smooth curve joins them.">
+      <line x1="8" x2="352" y1="104" y2="104" stroke="var(--axis)"/>
+      <path d="M20 98L23.8 97.8L27.5 97.1L31.3 96.1L35 94.6L38.8 92.7L42.5 90.5L46.3 88L50 85.3L53.8 82.3L57.5 79.1L61.3 75.8L65 72.5L68.8 69.2L72.5 65.9L76.3 62.7L80 59.8L83.8 57L87.5 54.5L91.3 52.3L95 50.4L98.8 48.9L102.5 47.9L106.3 47.2L110 47L110 47L114 47.2L117.9 47.7L121.9 48.6L125.8 49.8L129.8 51.3L133.8 53.2L137.7 55.2L141.7 57.5L145.6 60L149.6 62.6L153.5 65.3L157.5 68L161.5 70.7L165.4 73.4L169.4 76L173.3 78.5L177.3 80.8L181.3 82.8L185.2 84.7L189.2 86.2L193.1 87.4L197.1 88.3L201 88.8L205 89L205 89L210.2 88.8L215.4 88.1L220.6 86.9L225.8 85.4L231 83.4L236.3 81.1L241.5 78.4L246.7 75.5L251.9 72.3L257.1 69L262.3 65.5L267.5 62L272.7 58.5L277.9 55L283.1 51.7L288.3 48.5L293.5 45.6L298.8 42.9L304 40.6L309.2 38.6L314.4 37.1L319.6 35.9L324.8 35.2L330 35" fill="none" stroke="var(--tide)" stroke-width="2"/>
+      <circle cx="20" cy="98" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="20" y="86" text-anchor="middle" class="ink" font-weight="600">Low</text>
+      <circle cx="110" cy="47" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="110" y="35" text-anchor="middle" class="ink" font-weight="600">High</text>
+      <circle cx="205" cy="89" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="205" y="77" text-anchor="middle" class="ink" font-weight="600">Low</text>
+      <circle cx="330" cy="35" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="330" y="23" text-anchor="middle" class="ink" font-weight="600">High</text>
+      <text x="8" y="120">Dots: predicted by NOAA. Line: our estimate.</text>
+      <text x="8" y="136">Zero: average of the lower daily low tides.</text>
+    </svg>
     <p>Heights are in feet above the average of the lower daily low tides, which is the zero point on NOAA tide tables. A negative height is lower than that average.</p>
     <p>These are predictions, not measurements. They leave out large surf and wind, which can raise the water at the beach.</p>
   </section>

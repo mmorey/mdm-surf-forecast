@@ -69,6 +69,11 @@ a { color: inherit; }
 .prose code { font-size: 14px; overflow-wrap: anywhere; }
 .prose td, .prose th { white-space: normal; vertical-align: top; }
 .diagram { max-width: 480px; }
+.prose h3 { font-size: 15px; margin-top: 22px; }
+.tight .total td { font-weight: 600; }
+.tight { margin-top: 12px; }
+.tight td { padding-block: 4px; }
+.diagram .ink { fill: var(--ink); }
 .top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .top a { white-space: nowrap; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 40px; }

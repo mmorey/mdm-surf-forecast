@@ -76,3 +76,16 @@ test("narrow bands are averaged without losing energy or direction", () => {
   near(height(standard), height({ freqs, density }), 0.02);
   assert.ok(swells.angleBetween(standard.directions[21], 0) < 6);
 });
+
+test("method page example matches the code", async () => {
+  const page = await readFile(new URL("../method.html", import.meta.url), "utf8");
+  const { freqs, density, directions } = JSON.parse(await readFile(new URL("fixtures/waimea-2026-12-23T23.json", import.meta.url), "utf8"));
+  const found = swells.split(freqs, density, directions);
+  for (const swell of found.filter(s => s.kind !== "chop")) {
+    const cells = [`${swell.height.toFixed(1)} ft`, `${swell.period.toFixed(0)} s`, `${swell.direction.toFixed(0)}°`, `${Math.round(swell.energy).toLocaleString("en-US")} kJ`];
+    assert.match(page.replaceAll("&nbsp;", " "), new RegExp(cells.join(".*")));
+  }
+  const chop = swells.combine(found.filter(s => s.kind === "chop").map(s => s.height));
+  assert.ok(page.includes(`<td>Chop</td><td>${chop.toFixed(1)} ft</td>`));
+  assert.ok(page.includes(`<strong>${swells.combine(found.map(s => s.height)).toFixed(1)} ft</strong>`));
+});

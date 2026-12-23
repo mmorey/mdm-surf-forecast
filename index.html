@@ -23,6 +23,7 @@
     <a href="method.html">How it works</a>
   </header>
   <div class="notice" id="notice" role="status"></div>
+  <div id="warnings" role="status"></div>
   <section>
     <h2>Swell and wind</h2>
     <div class="legend" id="map-legend"></div>
@@ -34,6 +35,12 @@
       <svg id="time-days" height="20" aria-hidden="true"></svg>
     </div>
     <p class="muted" id="map-note">Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. Move the slider to see the last 2 days and the next 7 days. The purple arrow points the way the wind blows.</p>
+  </section>
+  <section>
+    <h2>Surf height at the beach</h2>
+    <p class="muted" id="surf-note"></p>
+    <div class="surf" id="surf"></div>
+    <details id="surf-outlook" hidden><summary>Forecaster's outlook</summary><div></div></details>
   </section>
   <div class="now">
     <section>
@@ -84,14 +91,16 @@
     </div>
   </section>
   <footer class="muted">
-    <p>Heights are open-water swell at the buoy, not breaking wave size at the beach.</p>
+    <p>Swell heights are for open water at the buoy. Only "Surf height at the beach" shows breaking wave size.</p>
     <p>Groundswell is 10 seconds or longer. Wind swell is 6 to 10 seconds. Chop is under 6 seconds.</p>
-    <p>Data: <a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP station 106</a> (NOAA buoy 51201) and the NOAA GFS wave model. Wind: Kii weather station and the National Weather Service. Tide: NOAA predictions for Haleiwa. Map photo: USGS The National Map. The swell split is our own estimate.</p>
+    <p>Data: <a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP station 106</a> (NOAA buoy 51201) and the NOAA GFS wave model. Wind: Kii weather station and the National Weather Service. Tide: NOAA predictions for Haleiwa. Surf height and warnings: National Weather Service in Honolulu. Map photo: USGS The National Map. The swell split is our own estimate.</p>
   </footer>
 </main>
 <script type="module">
 import { loadAll } from "./js/sources.js";
 
+const FORECAST_OFFICE = "https://www.weather.gov/hfo/";
+const HALVES = { Tonight: { PM: "before midnight", AM: "after midnight" }, other: { AM: "morning", PM: "afternoon" } };
 const KINDS = { main: "groundswell", wind: "wind swell" };
 const LINES = {
   height: { label: "All waves", color: "var(--ink-2)" },
@@ -134,6 +143,37 @@ function arrow(direction, kind) {
   const icon = svg("svg", { viewBox: "-16 -16 32 32", class: "arrow", "aria-hidden": "true" });
   if (direction != null) icon.append(svg("path", { d: ARROW, fill: `var(--${kind})`, transform: `rotate(${direction})` }));
   return icon;
+}
+
+const dayAndTime = t => `${local(t, { weekday: "short" })} ${local(t, { hour: "numeric", minute: "2-digit" }).replace(":00", "")}`;
+
+let shownWarnings;
+function showWarnings(warnings) {
+  const box = $("warnings"), current = (warnings?.list ?? []).filter(w => !w.ends || Date.parse(w.ends) > Date.now());
+  const unknown = !warnings && !data.pending.has("surf_warnings");
+  // Drawing the same warnings again would close one that the reader has open.
+  const key = JSON.stringify([unknown, current.map(w => [w, Date.parse(w.starts) > Date.now()])]);
+  if (key === shownWarnings) return;
+  shownWarnings = key;
+  if (unknown) return box.replaceChildren(el("p", { class: "warning" }, "Surf warnings could not be loaded. Check the ", el("a", { href: FORECAST_OFFICE }, "National Weather Service"), "."));
+  box.replaceChildren(...current.map(({ event, starts, ends, text }) => {
+    const from = starts && Date.parse(starts) > Date.now() ? ` from ${dayAndTime(starts)}` : "", until = ends ? ` until ${dayAndTime(ends)}` : "";
+    return el("details", { class: event.endsWith("Warning") ? "warning severe" : "warning" },
+      el("summary", {}, el("strong", {}, event), from + until), ...text.map(p => el("p", {}, p)),
+      el("p", {}, el("a", { href: FORECAST_OFFICE }, "National Weather Service in Honolulu")));
+  }));
+}
+
+function showSurf(surf) {
+  $("surf-outlook").hidden = !surf?.discussion.length;
+  if (!surf) {
+    $("surf-note").textContent = "";
+    return $("surf").replaceChildren(el("p", {}, missing("surf_heights")));
+  }
+  $("surf-note").textContent = `All north-facing shores of Oahu, from trough to crest. Issued ${dayAndTime(surf.issued)}.`;
+  $("surf").replaceChildren(...surf.periods.map(({ day, half, low, high }) => el("div", {},
+    el("strong", {}, low === high ? `${low} ft` : `${low} to ${high} ft`), el("p", { class: "muted" }, `${day}, ${(HALVES[day] ?? HALVES.other)[half]}`))));
+  $("surf-outlook").lastElementChild.replaceChildren(...surf.discussion.map(p => el("p", {}, p)));
 }
 
 function showSwells({ swells, chop, height }) {
@@ -618,6 +658,9 @@ function show(latest) {
     $("swells").replaceChildren(el("p", { class: "swell" }, missing("buoy")));
   }
   if (data.wind && isStale(data.wind)) problems.push("The latest wind reading is more than 3 hours old.");
+  showWarnings(data.surf_warnings);
+  showSurf(data.surf_heights);
+  if (data.surf_heights && Date.now() - Date.parse(data.surf_heights.issued) > 24 * 36e5) problems.push("The surf height forecast is more than 24 hours old.");
   showWind(data);
   showTide(data);
   if (forecast && Date.now() - Date.parse(forecast.cycle) > 24 * 36e5) problems.push("The swell forecast is more than 24 hours old.");

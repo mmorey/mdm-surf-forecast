@@ -32,6 +32,8 @@
           <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for 51201 from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
           <tr><td>Wind now</td><td>Kii weather station near Kahuku, from the <a href="https://api.weather.gov/stations/KFWH1/observations?limit=5">National Weather Service</a></td><td>Hourly</td></tr>
           <tr><td>Wind forecast</td><td>National Weather Service forecast for the <a href="https://api.weather.gov/gridpoints/HFO/145,160">map square at Waimea Bay</a></td><td>Several times a day</td></tr>
+          <tr><td>Surf height at the beach</td><td>National Weather Service <a href="https://api.weather.gov/products/types/SRF/locations/HFO/latest">Surf Zone Forecast for Hawaii</a></td><td>Two or three times a day</td></tr>
+          <tr><td>Warnings</td><td>National Weather Service <a href="https://api.weather.gov/alerts/active?point=21.642,-158.066">active alerts for Waimea Bay</a></td><td>When they change</td></tr>
           <tr><td>Tide</td><td>NOAA tide predictions for <a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612668">Haleiwa, station 1612668</a></td><td>Calculated ahead of time</td></tr>
           <tr><td>Coastline photo</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos</td><td>Rarely</td></tr>
         </tbody>
@@ -119,14 +121,21 @@
   </section>
 
   <section>
+    <h2>Surf height and warnings</h2>
+    <p>Swell height and surf height are different numbers. Swell height is for open water at the buoy. Surf height is the face of a breaking wave, from trough to crest, and it is often much larger.</p>
+    <p>Forecasters at the National Weather Service in Honolulu write the surf height forecast. It is one range for all north-facing shores of Oahu, so a single beach can be smaller or larger. They say that waves larger than the range arrive from time to time. We show their numbers without any change.</p>
+    <p>The warnings at the top of the report include every active alert for the land around Waimea Bay, so some can be about floods or wind.</p>
+  </section>
+
+  <section>
     <h2>What to keep in mind</h2>
     <ul>
-      <li>Heights are for open water at the buoy. Waves at the beach can be larger or smaller, depending on the reef, the swell direction and the tide.</li>
+      <li>Swell heights are for open water at the buoy. Waves at the beach can be larger or smaller, depending on the reef, the swell direction and the tide.</li>
       <li>Two swells with the same period from different directions show up as one swell.</li>
       <li>One broad swell with peaks on both sides of a group limit (6 or 10 seconds) shows up as two swells.</li>
       <li>A small change in energy can split or join swells from one hour to the next.</li>
       <li>We chose the joining settings by comparing 44 readings from this buoy with Surfline's swell list, over one day in December 2026. Our method matched 83% of Surfline's swells of 1 ft or more. Surfline's list is also an estimate, and none of its data appears in the report.</li>
-      <li>This is not a safety forecast. Check the <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a> for surf warnings before you go out.</li>
+      <li>The report can miss a warning if a source does not load. Check the <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a> for surf warnings before you go out.</li>
     </ul>
   </section>
 </main>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadAll, loadBuoy, loadForecast, readForecast, readObservations, readTides, readWindForecast } from "../js/sources.js";
+import { loadAll, loadBuoy, loadForecast, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { parseBulletin, parseBuoy } from "../js/parse.js";
 
 const SPECTRA = `Dataset {
@@ -127,4 +127,56 @@ test("a source that fails once is tried again", async () => {
   let tries = 0, data;
   await loadAll(null, latest => { data = latest; }, { tide: async () => { if (!tries++) throw new Error("offline"); return "new"; } }, [0, 0]);
   assert.deepEqual([tries, data.tide, data.errors], [2, "new", []]);
+});
+
+const SURF = `.DISCUSSION...
+Another large, long-
+period swell arrives
+Friday.
+
+Trade winds continue.
+
+HIZ003-029-
+Kauai-
+                       Today                     Thursday
+
+Shores                  Surf                       Surf     
+                     AM     PM                  AM     PM 
+__________________________________________________________________
+
+North Facing       12-16  12-16               15-20  15-20 
+$$
+HIZ006-007-
+Oahu-
+807 PM HST Tue Dec 22 2026
+
+__________________________________________________________________
+                      Tonight                    Wednesday
+
+Shores                  Surf                       Surf     
+                     PM     AM                  AM     PM 
+__________________________________________________________________
+
+North Facing        9-12   9-12               10-14  14-18 
+West Facing          7-9    7-9                 8-12  12-14 
+$$
+`;
+
+test("surf forecast reads Oahu's north-facing shores", () => {
+  const surf = readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: SURF });
+  assert.equal(surf.issued, "2026-12-23T06:12Z");
+  assert.deepEqual(surf.periods, [{ day: "Tonight", half: "PM", low: 9, high: 12 }, { day: "Tonight", half: "AM", low: 9, high: 12 },
+    { day: "Wednesday", half: "AM", low: 10, high: 14 }, { day: "Wednesday", half: "PM", low: 14, high: 18 }]);
+  assert.deepEqual(surf.discussion, ["Another large, long-period swell arrives Friday.", "Trade winds continue."]);
+  const holiday = SURF.replace("Wednesday", "Christmas Day");
+  assert.equal(readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: holiday }).periods[2].day, "Christmas Day");
+  assert.throws(() => readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: SURF.replace("Oahu-", "Maui-") }), /no table/);
+});
+
+test("warnings come before advisories, and cancelled ones are dropped", () => {
+  const row = (event, extra = {}) => ({ properties: { event, status: "Actual", messageType: "Alert", onset: "2026-12-23T06:00:00-10:00", ends: null,
+    description: "...HEADLINE...\n\n* WHAT...Surf of\n20 feet.", instruction: "Stay out.", ...extra } });
+  const { list } = readWarnings({ features: [row("Coastal Flood Statement"), row("High Surf Advisory"), row("High Surf Warning"), row("High Surf Watch", { messageType: "Cancel" })] });
+  assert.deepEqual(list.map(w => w.event), ["High Surf Warning", "High Surf Advisory", "Coastal Flood Statement"]);
+  assert.deepEqual(list[0], { event: "High Surf Warning", starts: "2026-12-23T16:00Z", ends: null, text: ["What: Surf of 20 feet.", "Stay out."] });
 });

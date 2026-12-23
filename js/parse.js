@@ -43,3 +43,25 @@ export function parseBulletin(text) {
   if (!hours.length) throw new Error("forecast bulletin has no rows");
   return { cycle: stamp(cycle), hours };
 }
+
+const paragraphs = text => text.trim().split(/\n\s*\n/).map(p => p.replace(/(\w)- *\n/g, "$1-").replace(/\s+/g, " ").trim()).filter(Boolean);
+
+/** Read the surf heights for Oahu's north-facing shores from the text of a Surf Zone Forecast. */
+export function parseSurfForecast(text) {
+  const oahu = text.split("$$").find(zone => /^Oahu-/m.test(zone));
+  const table = oahu?.match(/^ +([A-Z][\w' ]*?) {2,}([A-Z][\w' ]*?) *\n\s*\nShores[^]*?\n +([AP]M) +([AP]M) +([AP]M) +([AP]M) *\n[^]*?^North Facing +(\S+) +(\S+) +(\S+) +(\S+)/m);
+  if (!table) throw new Error("surf forecast has no table for north-facing shores of Oahu");
+  const periods = [0, 1, 2, 3].map(i => {
+    const [low, high = low] = table[7 + i].split("-").map(Number);
+    if (!Number.isFinite(low) || !Number.isFinite(high)) throw new Error(`surf forecast height is not a number: ${table[7 + i]}`);
+    return { day: table[1 + (i >> 1)], half: table[3 + i], low, high };
+  });
+  const [, discussion = ""] = text.match(/^\.DISCUSSION\.\.\.([^]*?)^[A-Z]{2}Z\d{3}/m) ?? [];
+  return { periods, discussion: paragraphs(discussion) };
+}
+
+export function parseWarning({ event, onset, ends, description, instruction }) {
+  const text = paragraphs(`${description ?? ""}\n\n${instruction ?? ""}`).filter(p => !p.startsWith("..."))
+    .map(p => p.replace(/^\./, "").replace(/^\* ([A-Z])([A-Z ]*)\.\.\./, (_, first, rest) => `${first}${rest.toLowerCase()}: `));
+  return { event, starts: onset ? stamp(onset) : null, ends: ends ? stamp(ends) : null, text };
+}

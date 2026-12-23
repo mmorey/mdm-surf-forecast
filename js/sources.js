@@ -1,9 +1,9 @@
-import { parseBulletin, parseBuoy, stamp } from "./parse.js";
+import { parseBulletin, parseBuoy, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import * as swells from "./swells.js";
 
 export const STATION = {
   id: "51201", cdip: "106p1", name: "North Shore, Oahu", timezone: "Pacific/Honolulu", beach_faces: 315,
-  wind_station: { id: "KFWH1", name: "Kii", miles: 8 }, wind_grid: "HFO/145,160",
+  wind_station: { id: "KFWH1", name: "Kii", miles: 8 }, wind_grid: "HFO/145,160", point: "21.642,-158.066",
   tide_station: { id: "1612668", name: "Haleiwa", miles: 4 },
 };
 
@@ -102,6 +102,15 @@ export function readTides({ predictions }) {
   return { turns: predictions.map(p => ({ time: `${p.t.replace(" ", "T")}Z`, height: Number(p.v), high: p.type === "H" })) };
 }
 
+const URGENCY = ["Warning", "Watch", "Advisory"];
+const rankOf = ({ event }) => URGENCY.findIndex(word => event.endsWith(word)) + 1 || URGENCY.length + 1;
+
+export function readWarnings({ features }) {
+  return { list: features.map(f => f.properties).filter(p => p.status === "Actual" && p.messageType !== "Cancel").map(parseWarning).sort((a, b) => rankOf(a) - rankOf(b)) };
+}
+
+export const readSurf = ({ issuanceTime, productText }) => ({ issued: stamp(issuanceTime), ...parseSurfForecast(productText) });
+
 function tideUrl() {
   const day = offset => new Date(Date.now() + offset * 24 * HOUR).toISOString().slice(0, 10).replaceAll("-", "");
   return "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?" + new URLSearchParams({ product: "predictions", interval: "hilo",
@@ -114,6 +123,8 @@ export const SOURCES = {
   wind: async () => readObservations(await fetchJson(`https://api.weather.gov/stations/${STATION.wind_station.id}/observations?limit=100`)),
   wind_forecast: async () => readWindForecast(await fetchJson(`https://api.weather.gov/gridpoints/${STATION.wind_grid}`)),
   tide: async () => readTides(await fetchJson(tideUrl())),
+  surf_warnings: async () => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${STATION.point}`)),
+  surf_heights: async () => readSurf(await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest")),
 };
 
 /** Phones cut connections when a page goes to the background, so one failure is not worth reporting. */

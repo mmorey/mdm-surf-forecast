@@ -32,7 +32,7 @@
     </div>
     <p>Your browser loads everything straight from these sources and does the calculations itself. It checks for new data every 10 minutes.</p>
     <p>The buoy floats off Waimea Bay, Oahu. CDIP shows its own swell split on the <a href="https://cdip.ucsd.edu/m/products/partition/?stn=106p1">station 106 page</a>.</p>
-    <p>The buoy has no wind sensor, so the live wind comes from a station on land about 8 miles away. Wind at the beach can be different, because the land shelters some spots more than others. The map shows the wind at Kii, and uses the forecast for Waimea Bay only when the Kii reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
+    <p>The buoy has no wind sensor, so the live wind comes from a station on land about 8 miles away. Wind at the beach can be different, because the land shelters some spots more than others. For the current time, the map shows the wind at Kii, and uses the forecast for Waimea Bay only when the Kii reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
   </section>
 
   <section>
@@ -86,6 +86,7 @@
     <h2>How the forecast differs</h2>
     <p>NOAA's wave model splits its own forecast into swells, so our method is not used there. We convert the heights to feet and turn the directions around, because the model lists where waves are going and buoys list where they come from.</p>
     <p>In the chart, the buoy's groundswell line counts all energy at 10 seconds or longer. The forecast line adds up the model's swells of 10 seconds or longer. The two lines may not meet exactly where the forecast starts.</p>
+    <p>The slider under the map shows buoy readings for the past and the model for the future. Every time uses the same wedge scale, so a swell grows and fades as you move the slider. Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from Kii, and future wind is the forecast for Waimea Bay.</p>
     <p>The arrows under the chart show one swell only: the groundswell with the most energy at that time. When a different swell becomes the strongest, the direction can jump.</p>
   </section>
 

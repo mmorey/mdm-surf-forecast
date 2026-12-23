@@ -17,10 +17,16 @@
   </header>
   <div class="notice" id="notice" role="status"></div>
   <section>
-    <h2>Swell and wind now</h2>
+    <h2>Swell and wind</h2>
     <div class="legend" id="map-legend"></div>
     <div class="map" id="map"></div>
-    <p class="muted" id="map-note">Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. The purple arrow points the way the wind blows. Photo: USGS The National Map.</p>
+    <div class="time" id="time" hidden>
+      <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
+      <p class="muted" id="time-swells"></p>
+      <input type="range" id="time-slider" step="1800000" aria-label="Time shown on the map">
+      <svg id="time-days" height="20" aria-hidden="true"></svg>
+    </div>
+    <p class="muted" id="map-note">Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. Move the slider to see the last 2 days and the next 7 days. The purple arrow points the way the wind blows. Photo: USGS The National Map.</p>
   </section>
   <div class="now">
     <section>
@@ -426,21 +432,78 @@ function spreadAngles(angles, gap) {
 
 const isStale = wind => Date.now() - Date.parse(wind.history.at(-1).time) > 3 * 36e5;
 
-function mapWind({ station, wind, wind_forecast }) {
+function windNow({ station, wind, wind_forecast }) {
   if (wind && !isStale(wind)) return { ...wind.history.at(-1), source: `at ${station.wind_station.name}` };
   if (data.pending.has("wind")) return null;
-  const now = timed(wind_forecast?.hours).findLast(h => h.t <= Date.now());
-  return now ? { ...now, source: "forecast" } : null;
+  return forecastWind(wind_forecast, Date.now());
 }
 
-function showMap({ station, buoy, wind, wind_forecast }) {
+function forecastWind(wind_forecast, t) {
+  const hour = timed(wind_forecast?.hours).findLast(h => h.t <= t);
+  return hour ? { ...hour, source: "forecast" } : null;
+}
+
+function windAt({ station, wind, wind_forecast }, t) {
+  const reading = nearest(timed(wind?.history), t);
+  if (reading && Math.abs(reading.t - t) <= 1.5 * 36e5 && t <= Date.now()) return { ...reading, source: `at ${station.wind_station.name}` };
+  return forecastWind(wind_forecast, t);
+}
+
+const nearest = (rows, t) => rows.reduce((best, h) => !best || Math.abs(h.t - t) < Math.abs(best.t - t) ? h : best, null);
+const onMap = swells => swells.filter(s => s.kind !== "chop" && s.direction != null).slice(0, 5);
+
+let picked = null;
+function moments({ buoy, forecast }) {
+  const past = timed(buoy?.history).map(h => ({ ...h, source: "measured" }));
+  return [...past, ...after(timed(forecast?.hours), past).map(h => ({ ...h, source: "forecast" }))];
+}
+
+function showMoment() {
+  const all = moments(data), latest = data.buoy ? Date.parse(data.buoy.time) : null;
+  let moment = picked == null ? null : nearest(all, picked);
+  if (moment?.t === latest) moment = null;
+  const swells = onMap(moment ? moment.swells : data.buoy?.swells ?? []);
+  // One scale for every time lets a swell grow and fade as the slider moves.
+  const strongest = Math.max(...all.flatMap(h => onMap(h.swells)).map(s => s.energy));
+  const narrow = showMap(swells, strongest, moment ? windAt(data, moment.t) : windNow(data));
+
+  $("time").hidden = all.length < 2;
+  if (all.length < 2) return;
+  const slider = $("time-slider"), [t0, t1] = [all[0].t, all.at(-1).t], now = latest ?? Date.now();
+  slider.min = t0;
+  slider.max = t1;
+  slider.value = picked ?? now;
+  const day = t => `${local(t, { weekday: "short" })} ${local(t, { day: "numeric" })}, ${local(t, { hour: "numeric", minute: "2-digit" })}`;
+  const label = moment ? `${day(moment.t)}, ${moment.source}` : `Now${latest ? `, ${day(latest)}` : ""}`;
+  $("time-label").textContent = label;
+  slider.setAttribute("aria-valuetext", label);
+  $("time-now").style.visibility = moment ? "visible" : "hidden";
+  $("time-swells").textContent = !narrow ? "" : swells.slice(0, 2).map(s => `${ft(s.height)} at ${sec(s.period)} ${point(s.direction)}`).join(", ") || "No swell of 6 seconds or longer";
+  showDays(t0, t1, now);
+}
+
+function showDays(t0, t1, now) {
+  const root = $("time-days"), width = root.clientWidth, thumb = 24;
+  const x = t => thumb / 2 + (t - t0) / (t1 - t0) * (width - thumb), dayWidth = x(t0 + 864e5) - x(t0);
+  root.setAttribute("viewBox", `0 0 ${width} 20`);
+  root.replaceChildren();
+  for (let t = Math.ceil(t0 / 36e5) * 36e5; t <= t1; t += 36e5) if (hourOf(t) === 0) {
+    root.append(svg("line", { x1: x(t), x2: x(t), y1: 0, y2: 5, stroke: "var(--axis)" }));
+    if (x(t) + dayWidth <= width) root.append(svg("text", { x: x(t) + dayWidth / 2, y: 16, "text-anchor": "middle" },
+      local(t, dayWidth < 60 ? { weekday: "narrow" } : { weekday: "short", day: "numeric" })));
+  }
+  root.append(svg("path", { d: `M${x(now)} 0L${x(now) - 5} 8H${x(now) + 5}Z`, fill: "var(--ink)" }));
+}
+
+let base;
+function mapBase() {
   const host = $("map"), width = Math.max(host.clientWidth, 280), narrow = width < 600;
+  if (base?.width === width) return base;
   const [west, south, east, north] = COAST.box;
   const photoHeight = width * (north - south) / (east - west), top = narrow ? 50 : 0, height = photoHeight + top;
   const at = (lon, lat) => [(lon * 111319.49 - west) / (east - west) * width,
     top + (north - 6378137 * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) / (north - south) * photoHeight];
   const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, height, role: "img" });
-  const write = (x, y, text, attrs) => root.append(svg("text", { x, y, ...attrs }, text));
 
   const mask = svg("mask", { id: "coast-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width, height });
   mask.append(svg("polygon", { points: COAST.photographed.map(([x, y]) => `${x * width},${top + y * photoHeight}`).join(" "), fill: "#fff", filter: "url(#coast-fade)" }));
@@ -453,32 +516,39 @@ function showMap({ station, buoy, wind, wind_forecast }) {
 
   const [cx, cy] = at(...COAST.buoy), radius = narrow ? 98 : 185;
   const polar = (angle, distance) => [cx + Math.sin(angle * Math.PI / 180) * distance, cy - Math.cos(angle * Math.PI / 180) * distance];
-  const spoken = [];
-  const breeze = mapWind({ station, wind, wind_forecast });
-
   root.append(svg("circle", { cx, cy, r: radius, fill: "#0b1a30", "fill-opacity": 0.35, stroke: "#fff", "stroke-width": 2 }));
   for (const [name, lon, lat] of COAST.places.filter(([name]) => !narrow || COAST.onPhones.includes(name))) {
     const [x, y] = at(lon, lat);
     root.append(svg("circle", { cx: x, cy: y, r: 3, fill: "#fff" }));
-    write(x + 8, y + (name === "Kahuku Point" ? 18 : 4), name);
+    root.append(svg("text", { x: x + 8, y: y + (name === "Kahuku Point" ? 18 : 4) }, name));
   }
   const faint = { fill: "none", stroke: "#fff", "stroke-opacity": 0.35, "stroke-dasharray": "3 4" };
   for (const share of [0.25, 0.5, 0.75]) root.append(svg("circle", { cx, cy, r: radius * share, ...faint }));
   for (let angle = 0; angle < 360; angle += 45) {
     const [x, y] = polar(angle, radius);
     root.append(svg("line", { x1: cx, y1: cy, x2: x, y2: y, ...faint }));
+  }
+  const layer = svg("g");
+  root.append(layer);
+  host.replaceChildren(root);
+  return base = { root, layer, width, narrow, cx, cy, radius, polar };
+}
+
+function showMap(swells, strongest, breeze) {
+  const { root, layer, width, narrow, cx, cy, radius, polar } = mapBase(), spoken = [];
+  const write = (x, y, text, attrs) => layer.append(svg("text", { x, y, ...attrs }, text));
+  layer.replaceChildren();
+  for (let angle = 0; angle < 360; angle += 45) {
     if (breeze?.direction != null && Math.abs((angle - breeze.direction + 540) % 360 - 180) < 14) continue;
     const [lx, ly] = polar(angle, radius + 15);
     write(lx, ly + 4, `${angle}°`, { "text-anchor": "middle" });
   }
 
-  const swells = (buoy?.swells ?? []).filter(s => s.kind !== "chop" && s.direction != null).slice(0, 5);
-  const strongest = Math.max(...swells.map(s => s.energy));
   for (const s of [...swells].sort((a, b) => b.energy - a.energy)) {
     // A wedge's area grows with the square of its length, so the root makes the area show the energy.
     const reach = radius * 0.74 * Math.sqrt(s.energy / strongest);
     const [x1, y1] = polar(s.direction - 6, reach), [x2, y2] = polar(s.direction + 6, reach);
-    root.append(svg("path", { d: `M${cx} ${cy}L${x1} ${y1}A${reach} ${reach} 0 0 1 ${x2} ${y2}Z`, fill: `var(--${s.kind})`, "fill-opacity": 0.9,
+    layer.append(svg("path", { d: `M${cx} ${cy}L${x1} ${y1}A${reach} ${reach} 0 0 1 ${x2} ${y2}Z`, fill: `var(--${s.kind})`, "fill-opacity": 0.9,
       stroke: "#fff", "stroke-width": 1.5, "stroke-linejoin": "round" }));
   }
   // Angles run from south through west, so the North Shore's usual swells never straddle the ends.
@@ -488,14 +558,14 @@ function showMap({ station, buoy, wind, wind_forecast }) {
     const [x, y] = polar(angle + 180, radius * 0.86);
     write(x, y + 4, sec(around[i].period), { "text-anchor": "middle", class: "period" });
   });
-  root.append(svg("circle", { cx, cy, r: 5, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 }));
+  layer.append(svg("circle", { cx, cy, r: 5, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 }));
   write(cx, cy + 21, "Buoy", { "text-anchor": "middle" });
 
   swells.forEach((s, i) => {
     spoken.push(`${ft(s.height)} ${swellName(s)} at ${sec(s.period)}`);
     if (narrow) return;
     const y = 34 + i * 24;
-    root.append(svg("rect", { x: 16, y: y - 10, width: 10, height: 10, rx: 2, fill: `var(--${s.kind})`, stroke: "#fff" }));
+    layer.append(svg("rect", { x: 16, y: y - 10, width: 10, height: 10, rx: 2, fill: `var(--${s.kind})`, stroke: "#fff" }));
     write(34, y, ft(s.height), { class: "period" });
     write(82, y, sec(s.period), { class: "period" });
     write(122, y, compass(s.direction));
@@ -504,7 +574,7 @@ function showMap({ station, buoy, wind, wind_forecast }) {
   if (breeze) {
     const from = breeze.direction ?? 90, size = narrow ? 28 : 44;
     const [x, y] = polar(from, radius + size / 2 + 2);
-    if (breeze.direction != null) root.append(mapArrow(x, y, from, size, narrow ? 5 : 8, "var(--air)"));
+    if (breeze.direction != null) layer.append(mapArrow(x, y, from, size, narrow ? 5 : 8, "var(--air)"));
     const across = Math.sin(from * Math.PI / 180), up = Math.cos(from * Math.PI / 180), reach = Math.abs(up) * size / 2;
     const beside = Math.abs(across) < 0.5;
     const labelX = Math.min(width - 32, Math.max(32, beside ? x + size / 2 + 34 : x + across * 34));
@@ -514,11 +584,11 @@ function showMap({ station, buoy, wind, wind_forecast }) {
     spoken.push(`wind ${mph(breeze.speed)}${breeze.direction == null ? "" : ` from ${compass(breeze.direction)}`}, ${breeze.source}`);
   }
   root.setAttribute("aria-label", `Map of the North Shore. ${spoken.join(". ")}.`);
-  host.replaceChildren(root);
+  return narrow;
 }
 
 function drawCharts() {
-  if (data) showMap(data);
+  if (data) showMoment();
   if (data?.buoy) showSpectrum(data.buoy);
   if (!data) return;
   const span = chartSpan(data);
@@ -553,6 +623,8 @@ function show(latest) {
 const MAP_KEYS = { main: { label: "Groundswell", color: "var(--main)" }, wind: { label: "Wind swell", color: "var(--wind)" }, air: { label: "Wind", color: "var(--air)" } };
 for (const [id, lines] of [["map-legend", MAP_KEYS], ["legend", LINES], ["wind-legend", WIND_LINES]])
   $(id).append(...Object.values(lines).map(({ label, color }) => el("span", {}, el("span", { class: "key", style: `background:${color}` }), label)));
+$("time-slider").addEventListener("input", e => { picked = Number(e.target.value); showMoment(); });
+$("time-now").addEventListener("click", () => { picked = null; showMoment(); $("time-slider").focus(); });
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(drawCharts, 100); });
 const REFRESH_MS = 10 * 60 * 1000;

@@ -50,6 +50,7 @@ test("bulletin crosses month and flips direction", () => {
   assert.deepEqual(hours[0].swells.map(s => s.direction), [0, 53]);
   assert.equal(hours[1].swells[0].direction, 320);
   assert.deepEqual(readForecast({ cycle: "", hours }).hours[0].swells.map(s => s.kind), ["main", "wind"]);
+  assert.ok(readForecast({ cycle: "", hours }).hours.every(h => h.swells.every(s => s.energy > 0)));
 });
 
 test("bulletin run hour can be padded with a space", () => {

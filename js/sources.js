@@ -46,20 +46,25 @@ export async function loadForecast(read = fetchText, now = Date.now()) {
   throw new Error("no recent forecast bulletin found");
 }
 
+const worthShowing = found => found.filter(s => s.height >= MIN_HEIGHT_FT);
+
 export function readBuoy({ records }) {
   let found;
   const history = records.map(({ time, freqs, density, directions }) => {
     found = swells.split(freqs, density, directions);
-    return { time, height: swells.combine(found.map(s => s.height)), main: swells.longPeriodHeight(freqs, density), strongest: swells.strongestMain(found) };
+    return { time, height: swells.combine(found.map(s => s.height)), main: swells.longPeriodHeight(freqs, density), strongest: swells.strongestMain(found), swells: worthShowing(found) };
   });
   const { time, height } = history.at(-1), { freqs, density } = records.at(-1);
-  return { time, height, swells: found.filter(s => s.height >= MIN_HEIGHT_FT), chop: swells.kindHeight(found, "chop"),
+  return { time, height, swells: worthShowing(found), chop: swells.kindHeight(found, "chop"),
     spectrum: freqs.map((f, k) => ({ period: 1 / f, density: density[k] })), history };
 }
 
 export function readForecast({ cycle, hours }) {
   return { cycle, hours: hours.map(hour => {
-    const found = hour.swells.map(s => ({ height: s.metres * swells.FEET, period: s.period, direction: s.direction, kind: swells.kind(s.period) }));
+    const found = hour.swells.map(({ metres, period, direction }) => {
+      const height = metres * swells.FEET;
+      return { height, period, energy: swells.energyKj(height, period), direction, kind: swells.kind(period) };
+    });
     return { time: hour.time, height: hour.metres * swells.FEET, swells: swells.rank(found), main: swells.kindHeight(found, "main"), strongest: swells.strongestMain(found) };
   }) };
 }

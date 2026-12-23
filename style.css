@@ -51,7 +51,7 @@ tbody th { font-size: 15px; color: var(--ink); font-weight: 600; }
 footer { padding: 8px 20px; }
 footer p + p { margin-top: 8px; }
 a { color: inherit; }
-@media (max-width: 760px) { .now { grid-template-columns: minmax(0, 1fr); gap: 0; } main { padding: 20px 12px 40px; } section { padding: 16px; } }
+@media (max-width: 760px) { .now { grid-template-columns: minmax(0, 1fr); gap: 0; } main { padding: 20px 12px 40px; } section { padding: 16px; } #map-note { display: none; } }
 .prose { max-width: 760px; }
 .prose section > * + * { margin-top: 12px; }
 .prose ol, .prose ul { padding-left: 22px; }

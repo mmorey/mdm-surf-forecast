@@ -33,7 +33,7 @@
       <input type="range" id="time-slider" step="1800000" aria-label="Time shown on the map">
       <svg id="time-days" height="20" aria-hidden="true"></svg>
     </div>
-    <p class="muted" id="map-note">Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. Move the slider to see the last 2 days and the next 7 days. The purple arrow points the way the wind blows. Photo: USGS The National Map.</p>
+    <p class="muted" id="map-note">Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. Move the slider to see the last 2 days and the next 7 days. The purple arrow points the way the wind blows.</p>
   </section>
   <div class="now">
     <section>
@@ -86,7 +86,7 @@
   <footer class="muted">
     <p>Heights are open-water swell at the buoy, not breaking wave size at the beach.</p>
     <p>Groundswell is 10 seconds or longer. Wind swell is 6 to 10 seconds. Chop is under 6 seconds.</p>
-    <p>Data: <a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP station 106</a> (NOAA buoy 51201) and the NOAA GFS wave model. Wind: Kii weather station and the National Weather Service. Tide: NOAA predictions for Haleiwa. The swell split is our own estimate.</p>
+    <p>Data: <a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP station 106</a> (NOAA buoy 51201) and the NOAA GFS wave model. Wind: Kii weather station and the National Weather Service. Tide: NOAA predictions for Haleiwa. Map photo: USGS The National Map. The swell split is our own estimate.</p>
   </footer>
 </main>
 <script type="module">
@@ -420,7 +420,7 @@ const COAST = {
 };
 const photo = svg("image", { mask: "url(#coast-mask)", preserveAspectRatio: "none",
   href: `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export?bbox=${COAST.box}&bboxSR=3857&imageSR=3857&size=1600,1086&format=jpg&f=image` });
-photo.addEventListener("error", () => { $("map-note").textContent = "The coastline photo could not be loaded. Each wedge points to where a swell comes from. The purple arrow points the way the wind blows."; });
+photo.addEventListener("error", () => { $("map-note").prepend("The coastline photo could not be loaded. "); });
 
 function mapArrow(x, y, direction, length, thickness, color) {
   const w = thickness / 2, head = thickness * 1.3 + 4, tip = length / 2, neck = tip - head * 1.3;

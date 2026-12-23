@@ -308,7 +308,8 @@ function tideAt(turns, t) {
   return { t, height: a.height + (b.height - a.height) * share, rising: b.high, next: turns.slice(i, i + 2) };
 }
 const describeTide = h => h ? `${ft(h.height)}, ${h.rising ? "rising" : "falling"}` : "No data";
-const turnText = h => `${h.high ? "high" : "low"} ${ft(h.height)} at ${local(h.t, { hour: "numeric", minute: "2-digit" })}`;
+const heightAndTime = h => `${ft(h.height)} at ${local(h.t, { hour: "numeric", minute: "2-digit" })}`;
+const turnText = h => `${h.high ? "high" : "low"} ${heightAndTime(h)}`;
 
 function showTide({ station, tide }) {
   const now = tideAt(timed(tide?.turns), Date.now());
@@ -318,7 +319,7 @@ function showTide({ station, tide }) {
   const [first, second] = now.next;
   $("tide").replaceChildren(
     row(arrow(now.rising ? 180 : 0, "tide"), describeTide(now), `Estimate from predictions for ${name}, ${miles} miles from Waimea Bay`),
-    row(arrow(null), `Next ${turnText(first)}`, second ? `Then ${turnText(second)}` : ""));
+    row(arrow(null), heightAndTime(first), `Next ${first.high ? "high" : "low"} tide${second ? `, then ${turnText(second)}` : ""}`));
 }
 
 function showTideTimeline({ tide }, span) {

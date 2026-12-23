@@ -531,9 +531,22 @@ for (const [id, lines] of [["map-legend", MAP_KEYS], ["legend", LINES], ["wind-l
   $(id).append(...Object.values(lines).map(({ label, color }) => el("span", {}, el("span", { class: "key", style: `background:${color}` }), label)));
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(drawCharts, 100); });
-const refresh = () => loadAll(data, show);
+const REFRESH_MS = 10 * 60 * 1000;
+let loading = false, refreshed;
+async function refresh() {
+  if (loading) return;
+  loading = true;
+  refreshed = Date.now();
+  try {
+    await loadAll(data, show);
+  } finally {
+    loading = false;
+  }
+}
 refresh();
-setInterval(refresh, 10 * 60 * 1000);
+setInterval(refresh, REFRESH_MS);
+// Phones pause timers while the page is in the background.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - refreshed > REFRESH_MS / 2) refresh(); });
 </script>
 </body>
 </html>

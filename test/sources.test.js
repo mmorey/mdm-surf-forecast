@@ -105,7 +105,7 @@ test("a failed source keeps its last value and reports the failure", async t => 
   t.mock.method(console, "warn", () => {});
   const sources = { buoy: async () => "new", wind_forecast: async () => { throw new Error("offline"); }, tide: async () => { throw new Error("offline"); } };
   let data;
-  await loadAll({ buoy: "old", wind_forecast: "old" }, latest => { data = latest; }, sources);
+  await loadAll({ buoy: "old", wind_forecast: "old" }, latest => { data = latest; }, sources, []);
   assert.deepEqual([data.buoy, data.wind_forecast, data.tide], ["new", "old", null]);
   assert.deepEqual(data.errors, ["NOAA wind forecast data could not be updated.", "NOAA tide data could not be updated."]);
 });
@@ -120,4 +120,10 @@ test("a slow source does not hold back the others", async () => {
   answer("late");
   await loading;
   assert.deepEqual([data.wind, data.pending], ["late", []]);
+});
+
+test("a source that fails once is tried again", async () => {
+  let tries = 0, data;
+  await loadAll(null, latest => { data = latest; }, { tide: async () => { if (!tries++) throw new Error("offline"); return "new"; } }, [0, 0]);
+  assert.deepEqual([tries, data.tide, data.errors], [2, "new", []]);
 });

@@ -111,18 +111,31 @@ export const SOURCES = {
   tide: async () => readTides(await fetchJson(tideUrl())),
 };
 
+/** Phones cut connections when a page goes to the background, so one failure is not worth reporting. */
+async function withRetries(load, waits) {
+  for (const wait of waits) {
+    try {
+      return await load();
+    } catch (error) {
+      if (error.name === "TimeoutError") throw error;
+      await new Promise(resolve => setTimeout(resolve, wait));
+    }
+  }
+  return load();
+}
+
 /**
  * Load every source, and call `show` with the data so far at the start and after each source answers.
  * A source that fails keeps its value from `last`.
  */
-export async function loadAll(last, show, sources = SOURCES) {
+export async function loadAll(last, show, sources = SOURCES, waits = [2000, 8000]) {
   const names = Object.keys(sources), pending = new Set(names), errors = [];
   const data = { station: STATION, pending, errors };
   for (const name of names) data[name] = last?.[name] ?? null;
   show(data);
   await Promise.all(names.map(async name => {
     try {
-      data[name] = await sources[name]();
+      data[name] = await withRetries(sources[name], waits);
     } catch (reason) {
       console.warn(name, reason);
       errors.push(`NOAA ${name.replace("_", " ")} data could not be updated.`);

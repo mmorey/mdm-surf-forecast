@@ -406,7 +406,7 @@ function showTide({ station, tide }) {
   const row = (icon, title, label) => el("div", { class: "swell" }, icon, el("div", {}, el("strong", {}, title), el("p", { class: "muted" }, label)));
   const [first, second] = now.next;
   $("tide").replaceChildren(
-    row(arrow(now.rising ? 180 : 0, "tide"), describeTide(now), `Estimate from predictions for ${name}, ${miles} miles from ${station.beach.name}`),
+    row(arrow(now.rising ? 180 : 0, "tide"), describeTide(now), `Predicted for ${name}, ${miles} miles away`),
     row(arrow(null), heightAndTime(first), `Next ${first.high ? "high" : "low"} tide${second ? `, then ${turnText(second)}` : ""}`));
 }
 

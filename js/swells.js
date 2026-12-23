@@ -1,0 +1,100 @@
+export const FEET = 3.28084;
+const GRAVITY = 9.81;
+const SEAWATER_DENSITY = 1025;
+export const CHOP_BELOW_S = 6;
+export const MAIN_FROM_S = 10;
+
+// Chosen on 44 hours of buoy 51201 against Surfline's swell list. Scores were flat
+// for ratios of 0.70-0.80 and angles of 15-20 degrees.
+export const MERGE_VALLEY_RATIO = 0.75;
+export const MERGE_ANGLE_DEG = 20;
+
+const sum = values => values.reduce((a, b) => a + b, 0);
+
+export function bandWidths(freqs) {
+  const n = freqs.length;
+  const mids = freqs.slice(1).map((f, i) => (freqs[i] + f) / 2);
+  const lo = [2 * freqs[0] - mids[0], ...mids];
+  const hi = [...mids, 2 * freqs[n - 1] - mids[n - 2]];
+  return lo.map((l, i) => hi[i] - l);
+}
+
+export const angleBetween = (a, b) => Math.abs((((a - b + 180) % 360) + 360) % 360 - 180);
+
+export const heightFt = m0 => 4 * Math.sqrt(m0) * FEET;
+
+/** Energy in one wavelength, per metre of crest, of a deep-water wave (height in feet). */
+export function energyKj(height, period) {
+  const wavelength = GRAVITY * period ** 2 / (2 * Math.PI);
+  return SEAWATER_DENSITY * GRAVITY * (height / FEET) ** 2 / 8 * wavelength / 1000;
+}
+
+export const kind = period => period < CHOP_BELOW_S ? "chop" : period >= MAIN_FROM_S ? "main" : "wind";
+
+function meanDirection(energy, dirs, lo, hi) {
+  let x = 0, y = 0;
+  for (let k = lo; k < hi; k++) {
+    if (dirs[k] == null) continue;
+    x += energy[k] * Math.cos(dirs[k] * Math.PI / 180);
+    y += energy[k] * Math.sin(dirs[k] * Math.PI / 180);
+  }
+  return Math.hypot(x, y) > 0 ? (Math.atan2(y, x) * 180 / Math.PI + 360) % 360 : null;
+}
+
+/**
+ * Return swells, most energy first.
+ *
+ * freqs in Hz ascending, density in m2/Hz, dirs in degrees the waves come from
+ * (null where missing). `lo` and `hi` index the bands each swell covers.
+ */
+export function split(freqs, density, dirs) {
+  const n = freqs.length, widths = bandWidths(freqs);
+  const energy = density.map((d, k) => d * widths[k]);
+  const peaks = density.flatMap((d, k) =>
+    d > 0 && (k === 0 || d > density[k - 1]) && (k === n - 1 || d >= density[k + 1]) ? [k] : []);
+  if (!peaks.length) return [];
+  const valleys = peaks.slice(1).map((q, i) => {
+    let lowest = peaks[i];
+    for (let k = lowest; k <= q; k++) if (density[k] < density[lowest]) lowest = k;
+    return lowest;
+  });
+  const parts = peaks.map((peak, i) => ({ lo: i ? valleys[i - 1] : 0, hi: valleys[i] ?? n, peak }));
+
+  for (;;) {
+    let best = null;
+    for (let j = 0; j + 1 < parts.length; j++) {
+      const a = parts[j], b = parts[j + 1];
+      const ratio = density[b.lo] / Math.min(density[a.peak], density[b.peak]);
+      const da = meanDirection(energy, dirs, a.lo, a.hi), db = meanDirection(energy, dirs, b.lo, b.hi);
+      const aligned = da == null || db == null || angleBetween(da, db) <= MERGE_ANGLE_DEG;
+      // A swell gets one kind, so joining two kinds would hide one of them.
+      const sameKind = kind(1 / freqs[a.peak]) === kind(1 / freqs[b.peak]);
+      if (ratio >= MERGE_VALLEY_RATIO && aligned && sameKind && (!best || ratio >= best.ratio)) best = { ratio, j };
+    }
+    if (!best) break;
+    const a = parts[best.j], [b] = parts.splice(best.j + 1, 1);
+    a.hi = b.hi;
+    if (density[b.peak] > density[a.peak]) a.peak = b.peak;
+  }
+
+  return rank(parts.map(({ lo, hi, peak }) => {
+    const height = heightFt(sum(energy.slice(lo, hi))), period = 1 / freqs[peak];
+    return { height, period, energy: energyKj(height, period), direction: meanDirection(energy, dirs, lo, hi), kind: kind(period), lo, hi };
+  }));
+}
+
+/** Height of all energy at 10 s or longer. Unlike a sum over swells, this does
+ * not jump when one swell's peak drifts across the 10 s limit. */
+export function longPeriodHeight(freqs, density) {
+  const widths = bandWidths(freqs);
+  return heightFt(sum(freqs.map((f, k) => 1 / f >= MAIN_FROM_S ? density[k] * widths[k] : 0)));
+}
+
+export const rank = swells => [...swells].sort((a, b) => energyKj(b.height, b.period) - energyKj(a.height, a.period));
+
+export const strongestMain = swells => rank(swells).find(s => s.kind === "main") ?? null;
+
+/** Wave energy adds, so heights combine as the root of the sum of squares. */
+export const combine = heights => Math.sqrt(sum(heights.map(h => h * h)));
+
+export const kindHeight = (swells, wanted) => combine(swells.filter(s => s.kind === wanted).map(s => s.height));

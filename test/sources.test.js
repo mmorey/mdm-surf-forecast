@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { loadAll, readForecast, readObservations, readTides, readWindForecast } from "../js/sources.js";
+import { buoyRecords, parseBulletin, parseSpectra } from "../scripts/noaa-text.js";
+import { loadForecast } from "../scripts/update-data.js";
+
+const SPEC = "2026 12 22 22 00 9.999 0.400 (0.045) 1.529 (0.050)\n";
+const BULLETIN = ` Cycle    : 20261231 23 UTC
+ | 31 23 | 1.67  4   |   1.13 10.6 180 | * 0.99  6.4 233 |                 |
+ |  1  0 | 1.69  4   |   1.22 17.0 140 |                 |                 |
+`;
+
+test("truncated last row is dropped", () => {
+  assert.deepEqual([...parseSpectra(`#header\n${SPEC}2026 12 22 21 00 9.999 0.3`)], [[Date.UTC(2026, 11, 22, 22), [[0.045, 0.4], [0.05, 1.529]]]]);
+});
+
+test("missing direction becomes null", () => {
+  const { records } = buoyRecords(SPEC, "2026 12 22 22 00 999.0 (0.045) 340.0 (0.050)\n");
+  assert.deepEqual(records, [{ time: "2026-12-22T22:00Z", freqs: [0.045, 0.05], density: [0.4, 1.529], directions: [null, 340] }]);
+});
+
+test("bulletin crosses month and flips direction", () => {
+  const { hours } = parseBulletin(BULLETIN);
+  assert.deepEqual(hours.map(h => h.time), ["2026-12-31T23:00Z", "2027-01-01T00:00Z"]);
+  assert.deepEqual(hours[0].swells.map(s => s.direction), [0, 53]);
+  assert.equal(hours[1].swells[0].direction, 320);
+  assert.deepEqual(readForecast({ cycle: "", hours }).hours[0].swells.map(s => s.kind), ["main", "wind"]);
+});
+
+test("forecast uses the previous run when the newest is missing", async () => {
+  const urls = [];
+  const read = async url => {
+    urls.push(url);
+    if (urls.length === 1) throw Object.assign(new Error("Forbidden"), { status: 403 });
+    return BULLETIN;
+  };
+  assert.equal((await loadForecast(read, Date.UTC(2027, 0, 1, 3))).cycle, "2026-12-31T23:00Z");
+  assert.match(urls[0], /gfs\.20270101\/00\/.*t00z/);
+  assert.match(urls[1], /gfs\.20261231\/18\/.*t18z/);
+});
+
+test("observations skip missing wind and sort by time", () => {
+  const row = (timestamp, speed, gust = null) => ({ properties: { timestamp, windSpeed: { value: speed }, windGust: { value: gust }, windDirection: { value: 75 } } });
+  const { history } = readObservations({ features: [row("2026-12-22T23:45:00+00:00", null), row("2026-12-22T22:45:00+00:00", 16.0934, 32.1869),
+    row("2026-12-22T21:45:00+00:00", 0), row("2026-12-20T21:45:00+00:00", 5)] });
+  assert.deepEqual(history.map(h => h.time), ["2026-12-22T21:45Z", "2026-12-22T22:45Z"]);
+  assert.equal(history[1].speed.toFixed(3), "10.000");
+  assert.equal(history[1].gust.toFixed(3), "20.000");
+  assert.equal(history[0].direction, null);
+});
+
+test("wind forecast periods expand to hours", () => {
+  const series = (...items) => ({ values: items.map(([validTime, value]) => ({ validTime, value })) });
+  const { hours } = readWindForecast({ properties: {
+    updateTime: "2026-12-22T16:01:52+00:00",
+    windSpeed: series(["2026-12-22T10:00:00+00:00/PT2H", 16.0934], ["2026-12-22T12:00:00+00:00/P1DT1H", 32.1869]),
+    windGust: series(["2026-12-22T10:00:00+00:00/PT1H", 32.1869]),
+    windDirection: series(["2026-12-22T10:00:00+00:00/P2D", 70]) } });
+  assert.equal(hours.length, 27);
+  assert.deepEqual(hours.slice(0, 3).map(h => Math.round(h.speed)), [10, 10, 20]);
+  assert.equal(hours[1].gust, null);
+  assert.deepEqual(hours.at(-1), { time: "2026-12-23T12:00Z", speed: hours[2].speed, gust: null, direction: 70 });
+});
+
+test("reads high and low tides", () => {
+  assert.deepEqual(readTides({ predictions: [{ t: "2026-12-21 11:14", v: "1.854", type: "H" }, { t: "2026-12-22 03:12", v: "-0.270", type: "L" }] }).turns, [
+    { time: "2026-12-21T11:14Z", height: 1.854, high: true }, { time: "2026-12-22T03:12Z", height: -0.27, high: false }]);
+});
+
+test("error reply is not read as tides", () => {
+  assert.throws(() => readTides({ error: { message: "No Predictions data was found." } }));
+});
+
+test("a failed source keeps its last value and reports the failure", async t => {
+  t.mock.method(console, "warn", () => {});
+  const sources = { buoy: async () => "new", wind_forecast: async () => { throw new Error("offline"); }, tide: async () => { throw new Error("offline"); } };
+  const data = await loadAll({ buoy: "old", wind_forecast: "old" }, sources);
+  assert.deepEqual([data.buoy, data.wind_forecast, data.tide], ["new", "old", null]);
+  assert.deepEqual(data.errors, ["NOAA wind forecast data could not be updated.", "NOAA tide data could not be updated."]);
+});

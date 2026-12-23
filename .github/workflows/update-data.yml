@@ -1,0 +1,34 @@
+name: Update NOAA data
+
+on:
+  schedule:
+    - cron: "13,33,53 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the published copies
+        run: |
+          mkdir data
+          if git fetch --depth 1 origin data; then git archive FETCH_HEAD | tar -x -C data; fi
+          cp -r data published
+      - run: node scripts/update-data.js data
+      # One commit, replaced each time, so the repository does not grow.
+      - name: Publish changes
+        run: |
+          if diff -rq published data; then exit 0; fi
+          cd data
+          git init -q -b data
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Update NOAA data"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data

@@ -95,7 +95,7 @@
   <footer class="muted">
     <p>Swell heights are for open water at the buoy. Only "Surf height at the beach" shows breaking wave size.</p>
     <p>Groundswell is 10 seconds or longer. Wind swell is 6 to 10 seconds. Chop is under 6 seconds.</p>
-    <p>Data: <a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP station 106</a> (NOAA buoy 51201) and the NOAA GFS wave model. Wind: Kii weather station and the National Weather Service. Tide: NOAA predictions for Haleiwa. Surf height and warnings: National Weather Service in Honolulu. Map photo: USGS The National Map. The swell split is our own estimate.</p>
+    <p>Data: <a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP station 106</a> (NOAA buoy 51201) and the NOAA GFS wave model. Wind: Kii and Mokuleia weather stations and the National Weather Service. Tide: NOAA predictions for Haleiwa. Surf height and warnings: National Weather Service in Honolulu. Map photo: USGS The National Map. The swell split is our own estimate.</p>
   </footer>
 </main>
 <script type="module">
@@ -419,19 +419,16 @@ function showTideTimeline({ tide }, span) {
   });
 }
 
-function showWind({ station, wind, wind_forecast }) {
-  const row = (h, label) => el("div", { class: "swell" }, arrow(h.direction, "air"),
-    el("div", {}, el("strong", {}, mph(h.speed)), h.direction == null ? "" : el("p", {}, capital(shoreWind(h.direction, station.beach_faces))), el("p", { class: "muted" }, label)),
-    el("div", { class: "side" }, el("div", {}, h.direction == null ? "" : compass(h.direction)), el("div", {}, h.gust == null ? "" : `Gusts ${mph(h.gust)}`)));
-  const rows = [];
-  if (wind) {
-    const latest = wind.history.at(-1), { name, miles } = station.wind_station;
-    rows.push(row(latest, `Measured at ${name}, ${miles} miles from Waimea Bay, ${local(latest.time, { hour: "numeric", minute: "2-digit" })}`));
-  }
-  else if (data.pending.has("wind")) rows.push(el("div", { class: "swell" }, arrow(null), el("div", {}, el("strong", {}, "Loading…"), el("p", { class: "muted" }, `Live wind at ${station.wind_station.name}`))));
-  const now = timed(wind_forecast?.hours).findLast(h => h.t <= Date.now());
-  if (now) rows.push(row(now, "Forecast for Waimea Bay, this hour"));
-  $("wind").replaceChildren(...(rows.length ? rows : [el("p", { class: "swell" }, missing("wind_forecast"))]));
+function showWind(data) {
+  const { station } = data;
+  $("wind").replaceChildren(...[["wind", station.wind_station], ["mokuleia_wind", station.mokuleia]].map(([source, { name, from_bay }]) => {
+    const h = data[source]?.history.at(-1);
+    if (!h) return el("div", { class: "swell" }, arrow(null), el("div", {}, el("p", {}, name), el("p", { class: "muted" }, missing(source))));
+    return el("div", { class: "swell" }, arrow(h.direction, "air"),
+      el("div", {}, el("p", {}, name), el("strong", {}, mph(h.speed)), h.direction == null ? "" : el("p", {}, capital(shoreWind(h.direction, station.beach_faces))),
+        el("p", { class: "muted" }, `${from_bay} of Waimea Bay, ${local(h.time, { hour: "numeric", minute: "2-digit" })}`)),
+      el("div", { class: "side" }, el("div", {}, h.direction == null ? "" : compass(h.direction)), el("div", {}, h.gust == null ? "" : `Gusts ${mph(h.gust)}`)));
+  }));
 }
 
 function showForecast({ station, forecast: { cycle, hours }, wind_forecast: wind, tide }) {
@@ -659,7 +656,8 @@ function show(latest) {
     $("updated").textContent = "";
     $("swells").replaceChildren(el("p", { class: "swell" }, missing("buoy")));
   }
-  if (data.wind && isStale(data.wind)) problems.push("The latest wind reading is more than 3 hours old.");
+  for (const [source, { name }] of [["wind", station.wind_station], ["mokuleia_wind", station.mokuleia]])
+    if (data[source] && isStale(data[source])) problems.push(`The latest wind reading at ${name} is more than 3 hours old.`);
   showWarnings(data.surf_warnings);
   showSurf(data.surf_heights);
   if (data.surf_heights && Date.now() - Date.parse(data.surf_heights.issued) > 24 * 36e5) problems.push("The surf height forecast is more than 24 hours old.");

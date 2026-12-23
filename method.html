@@ -31,6 +31,7 @@
           <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
           <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for 51201 from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
           <tr><td>Wind now</td><td>Kii weather station near Kahuku, from the <a href="https://api.weather.gov/stations/KFWH1/observations?limit=5">National Weather Service</a></td><td>Hourly</td></tr>
+          <tr><td>Wind now, west side</td><td>Hawaiian Electric weather station at Mokuleia, from the <a href="https://api.weather.gov/stations/039HE/observations?limit=5">National Weather Service</a></td><td>Every 10 minutes</td></tr>
           <tr><td>Wind forecast</td><td>National Weather Service forecast for the <a href="https://api.weather.gov/gridpoints/HFO/145,160">map square at Waimea Bay</a></td><td>Several times a day</td></tr>
           <tr><td>Surf height at the beach</td><td>National Weather Service <a href="https://api.weather.gov/products/types/SRF/locations/HFO/latest">Surf Zone Forecast for Hawaii</a></td><td>Two or three times a day</td></tr>
           <tr><td>Warnings</td><td>National Weather Service <a href="https://api.weather.gov/alerts/active?point=21.642,-158.066">active alerts for Waimea Bay</a></td><td>When they change</td></tr>
@@ -41,7 +42,7 @@
     </div>
     <p>Your browser loads everything straight from these sources and does the calculations itself. It checks for new data every 10 minutes, and when you pull down to refresh.</p>
     <p>The buoy floats off Waimea Bay, Oahu. CDIP shows its own swell split on the <a href="https://cdip.ucsd.edu/m/products/partition/?stn=106p1">station 106 page</a>.</p>
-    <p>The buoy has no wind sensor, so the live wind comes from a station on land about 8 miles away. Wind at the beach can be different, because the land shelters some spots more than others. For the current time, the map shows the wind at Kii, and uses the forecast for Waimea Bay only when the Kii reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
+    <p>The buoy has no wind sensor, so the live wind comes from two stations on land: Kii, about 8 miles northeast of Waimea Bay, and Mokuleia, about 12 miles west. Wind at the beach can be different, because the land shelters some spots more than others. The map and the wind chart use Kii only. For the current time, the map shows the wind at Kii, and uses the forecast for Waimea Bay only when the Kii reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
   </section>
 
   <section>
@@ -110,7 +111,7 @@
       <li><strong>Cross-onshore:</strong> from the north or west.</li>
       <li><strong>Onshore:</strong> from the northwest. It blows from the sea to the land and usually makes waves messy.</li>
     </ul>
-    <p>Each compass direction here covers 45°. The label for the live wind uses the direction at Kii, which can differ from the wind at the bay.</p>
+    <p>Each compass direction here covers 45°. The labels for the live wind use the direction at each station and the way the beach at Waimea Bay faces. The wind at the bay can differ.</p>
   </section>
 
   <section>

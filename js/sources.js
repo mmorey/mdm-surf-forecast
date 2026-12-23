@@ -3,7 +3,7 @@ import * as swells from "./swells.js";
 
 export const STATION = {
   id: "51201", cdip: "106p1", name: "North Shore, Oahu", timezone: "Pacific/Honolulu", beach_faces: 315,
-  wind_station: { id: "KFWH1", name: "Kii", miles: 8 }, wind_grid: "HFO/145,160", point: "21.642,-158.066",
+  wind_station: { id: "KFWH1", name: "Kii", from_bay: "8 miles northeast" }, mokuleia: { id: "039HE", name: "Mokuleia", from_bay: "12 miles west" }, wind_grid: "HFO/145,160", point: "21.642,-158.066",
   tide_station: { id: "1612668", name: "Haleiwa", miles: 4 },
 };
 
@@ -117,10 +117,14 @@ function tideUrl() {
     datum: "MLLW", units: "english", time_zone: "gmt", format: "json", station: STATION.tide_station.id, begin_date: day(-4), end_date: day(9) });
 }
 
+const loadWind = async ({ id }, limit) => readObservations(await fetchJson(`https://api.weather.gov/stations/${id}/observations?limit=${limit}`));
+
+const LABELS = { mokuleia_wind: "Mokuleia wind" };
 export const SOURCES = {
   buoy: async () => readBuoy(await loadBuoy()),
   forecast: async () => readForecast(await loadForecast()),
-  wind: async () => readObservations(await fetchJson(`https://api.weather.gov/stations/${STATION.wind_station.id}/observations?limit=100`)),
+  wind: () => loadWind(STATION.wind_station, 100),
+  mokuleia_wind: () => loadWind(STATION.mokuleia, 24),
   wind_forecast: async () => readWindForecast(await fetchJson(`https://api.weather.gov/gridpoints/${STATION.wind_grid}`)),
   tide: async () => readTides(await fetchJson(tideUrl())),
   surf_warnings: async () => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${STATION.point}`)),
@@ -154,7 +158,7 @@ export async function loadAll(last, show, sources = SOURCES, waits = [2000, 8000
       data[name] = await withRetries(sources[name], waits);
     } catch (reason) {
       console.warn(name, reason);
-      errors.push(`NOAA ${name.replace("_", " ")} data could not be updated.`);
+      errors.push(`NOAA ${LABELS[name] ?? name.replace("_", " ")} data could not be updated.`);
     }
     pending.delete(name);
     show(data);

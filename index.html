@@ -73,7 +73,7 @@
   <footer class="muted">
     <p>Heights are open-water swell at the buoy, not breaking wave size at the beach.</p>
     <p>Groundswell is 10 seconds or longer. Wind swell is 6 to 10 seconds. Chop is under 6 seconds.</p>
-    <p>Data: <a href="https://www.ndbc.noaa.gov/station_page.php?station=51201">NOAA buoy 51201</a> and the NOAA GFS wave model. Wind: Kii weather station and the National Weather Service. Tide: NOAA predictions for Haleiwa. The swell split is our own estimate.</p>
+    <p>Data: <a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP station 106</a> (NOAA buoy 51201) and the NOAA GFS wave model. Wind: Kii weather station and the National Weather Service. Tide: NOAA predictions for Haleiwa. The swell split is our own estimate.</p>
   </footer>
 </main>
 <script type="module">
@@ -247,7 +247,7 @@ function drawTimeline(host, { past, next, span: [t0, t1], unit, lines, pastLabel
     if (x(t) + dayWidth <= f.width) f.root.append(svg("text", { x: x(t) + dayWidth / 2, y: floor + 20, "text-anchor": "middle" },
       local(t, dayWidth < 60 ? { weekday: "narrow" } : { weekday: "short", day: "numeric" })));
   }
-  if (direction) for (const h of all.filter(arrowHours(dayWidth))) {
+  if (direction) for (const h of all.filter((h, i) => hourOf(h.time) !== hourOf(all[i - 1]?.time ?? 0)).filter(arrowHours(dayWidth))) {
     if (direction(h) == null || x(h.t) > f.width - 14) continue;
     f.root.append(svg("path", { d: ARROW, fill: color, transform: `translate(${x(h.t)} ${floor + 40}) rotate(${direction(h)}) scale(0.7)` }));
     f.root.append(svg("text", { x: x(h.t), y: floor + 66, "text-anchor": "middle" }, degrees(direction(h))));
@@ -332,7 +332,7 @@ function showTideTimeline({ tide }, span) {
     if (h) points.push(h);
   }
   points.sort((a, b) => a.t - b.t);
-  const color = "var(--tide)", now = Date.now(), here = [tideAt(turns, now)].filter(Boolean);
+  const color = "var(--tide)", now = Date.now(), here = [tideAt(turns, now)].filter(h => h && h.t <= span[1]);
   drawTimeline($("tide-timeline"), {
     sources: ["tide"],
     past: [...points.filter(h => h.t < now), ...here], next: [...here, ...points.filter(h => h.t > now)], span, unit: "Feet",

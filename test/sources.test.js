@@ -1,22 +1,47 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadAll, readForecast, readObservations, readTides, readWindForecast } from "../js/sources.js";
-import { buoyRecords, parseBulletin, parseSpectra } from "../scripts/noaa-text.js";
-import { loadForecast } from "../scripts/update-data.js";
+import { loadAll, loadBuoy, loadForecast, readForecast, readObservations, readTides, readWindForecast } from "../js/sources.js";
+import { parseBulletin, parseBuoy } from "../js/parse.js";
 
-const SPEC = "2026 12 22 22 00 9.999 0.400 (0.045) 1.529 (0.050)\n";
+const SPECTRA = `Dataset {
+    Int32 waveTime[waveTime = 3];
+} cdip/realtime/106p1_rt.nc;
+---------------------------------------------
+waveTime[3]
+1797976800, 1797978600, 1797980400
+
+waveFlagPrimary[3]
+1, 4, 1
+
+waveFrequency[2]
+0.045, 0.05
+
+waveEnergyDensity.waveEnergyDensity[3][2]
+[0], 4.0E-1, 1.529
+[1], 9.0, 9.0
+[2], 0.5, 1.25
+
+waveMeanDirection.waveMeanDirection[3][2]
+[0], -999.99, 340.5
+[1], 1.0, 1.0
+[2], 338.0, 341.0
+
+`;
 const BULLETIN = ` Cycle    : 20261231 23 UTC
  | 31 23 | 1.67  4   |   1.13 10.6 180 | * 0.99  6.4 233 |                 |
  |  1  0 | 1.69  4   |   1.22 17.0 140 |                 |                 |
 `;
 
-test("truncated last row is dropped", () => {
-  assert.deepEqual([...parseSpectra(`#header\n${SPEC}2026 12 22 21 00 9.999 0.3`)], [[Date.UTC(2026, 11, 22, 22), [[0.045, 0.4], [0.05, 1.529]]]]);
+test("buoy spectra skip bad readings and missing directions", () => {
+  assert.deepEqual(parseBuoy(SPECTRA).records, [
+    { time: "2026-12-22T22:00Z", freqs: [0.045, 0.05], density: [0.4, 1.529], directions: [null, 340.5] },
+    { time: "2026-12-22T23:00Z", freqs: [0.045, 0.05], density: [0.5, 1.25], directions: [338, 341] }]);
 });
 
-test("missing direction becomes null", () => {
-  const { records } = buoyRecords(SPEC, "2026 12 22 22 00 999.0 (0.045) 340.0 (0.050)\n");
-  assert.deepEqual(records, [{ time: "2026-12-22T22:00Z", freqs: [0.045, 0.05], density: [0.4, 1.529], directions: [null, 340] }]);
+test("buoy request covers the last two days", async () => {
+  const urls = [];
+  await loadBuoy(async url => { urls.push(url); return url.endsWith(".dds") ? "    Int32 waveTime[waveTime = 10275];" : SPECTRA; });
+  assert.match(urls[1], /waveTime\[10178:1:10274\],.*waveEnergyDensity\.waveEnergyDensity\[10178:1:10274\]/);
 });
 
 test("bulletin crosses month and flips direction", () => {
@@ -31,7 +56,7 @@ test("forecast uses the previous run when the newest is missing", async () => {
   const urls = [];
   const read = async url => {
     urls.push(url);
-    if (urls.length === 1) throw Object.assign(new Error("Forbidden"), { status: 403 });
+    if (urls.length === 1) throw Object.assign(new Error("Not Found"), { status: 404 });
     return BULLETIN;
   };
   assert.equal((await loadForecast(read, Date.UTC(2027, 0, 1, 3))).cycle, "2026-12-31T23:00Z");

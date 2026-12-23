@@ -1,25 +1,49 @@
+import { parseBulletin, parseBuoy, stamp } from "./parse.js";
 import * as swells from "./swells.js";
 
 export const STATION = {
-  id: "51201", name: "North Shore, Oahu", timezone: "Pacific/Honolulu", beach_faces: 315,
+  id: "51201", cdip: "106p1", name: "North Shore, Oahu", timezone: "Pacific/Honolulu", beach_faces: 315,
   wind_station: { id: "KFWH1", name: "Kii", miles: 8 }, wind_grid: "HFO/145,160",
   tide_station: { id: "1612668", name: "Haleiwa", miles: 4 },
 };
 
-// NDBC and NOMADS do not allow browser requests. A GitHub Action copies their data to the `data` branch.
-const COPIES = "https://raw.githubusercontent.com/mmorey/mdm-surf-forecast/data";
+// NDBC and NOMADS publish the same data, but they do not allow browser requests.
+const CDIP = `https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime/${STATION.cdip}_rt.nc`;
+const WAVE_MODEL = "https://noaa-gfs-bdp-pds.s3.amazonaws.com";
 const MPH_PER_KMH = 0.621371;
 const HOUR = 36e5;
+const READINGS_PER_HOUR = 2;
 export const HISTORY_HOURS = 48;
 export const MIN_HEIGHT_FT = 0.3;
 
-export const stamp = time => `${new Date(time).toISOString().slice(0, 16)}Z`;
 const mph = kmh => kmh == null ? null : kmh * MPH_PER_KMH;
 
-async function fetchJson(url) {
+async function request(url) {
   const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(45000) });
-  if (!response.ok) throw new Error(`${response.status} from ${url}`);
-  return response.json();
+  if (!response.ok) throw Object.assign(new Error(`${response.status} from ${url}`), { status: response.status });
+  return response;
+}
+const fetchJson = async url => (await request(url)).json();
+const fetchText = async url => (await request(url)).text();
+
+export async function loadBuoy(read = fetchText) {
+  const count = Number((await read(`${CDIP}.dds`)).match(/waveTime\[waveTime = (\d+)\]/)[1]);
+  const rows = `[${Math.max(0, count - 1 - HISTORY_HOURS * READINGS_PER_HOUR)}:1:${count - 1}]`;
+  const grid = name => `${name}.${name}${rows}`;
+  return parseBuoy(await read(`${CDIP}.ascii?waveTime${rows},waveFlagPrimary${rows},waveFrequency,${grid("waveEnergyDensity")},${grid("waveMeanDirection")}`));
+}
+
+export async function loadForecast(read = fetchText, now = Date.now()) {
+  const run = 6 * HOUR;
+  for (let back = 0; back < 6; back++) {
+    const [day, hour] = new Date((Math.floor(now / run) - back) * run).toISOString().replaceAll("-", "").split(/[T:]/);
+    try {
+      return parseBulletin(await read(`${WAVE_MODEL}/gfs.${day}/${hour}/wave/station/bulls.t${hour}z/gfswave.${STATION.id}.bull`));
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
+  }
+  throw new Error("no recent forecast bulletin found");
 }
 
 export function readBuoy({ records }) {
@@ -80,8 +104,8 @@ function tideUrl() {
 }
 
 export const SOURCES = {
-  buoy: async () => readBuoy(await fetchJson(`${COPIES}/buoy.json`)),
-  forecast: async () => readForecast(await fetchJson(`${COPIES}/forecast.json`)),
+  buoy: async () => readBuoy(await loadBuoy()),
+  forecast: async () => readForecast(await loadForecast()),
   wind: async () => readObservations(await fetchJson(`https://api.weather.gov/stations/${STATION.wind_station.id}/observations?limit=100`)),
   wind_forecast: async () => readWindForecast(await fetchJson(`https://api.weather.gov/gridpoints/${STATION.wind_grid}`)),
   tide: async () => readTides(await fetchJson(tideUrl())),

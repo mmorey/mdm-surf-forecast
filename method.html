@@ -15,14 +15,14 @@
 
   <section>
     <h2>Where the data comes from</h2>
-    <p>Everything on the report comes from free, public United States government data. NOAA supplies the surf data, and USGS supplies the coastline photo.</p>
+    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps runs the buoy. NOAA supplies the forecast, wind and tide, and USGS supplies the coastline photo.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>What</th><th>Source</th><th>Updates</th></tr></thead>
         <tbody>
-          <tr><td>Wave energy at each period</td><td>NOAA National Data Buoy Center, buoy 51201: <a href="https://www.ndbc.noaa.gov/data/realtime2/51201.data_spec">51201.data_spec</a></td><td>Hourly</td></tr>
-          <tr><td>Wave direction at each period</td><td>Same buoy: <a href="https://www.ndbc.noaa.gov/data/realtime2/51201.swdir">51201.swdir</a></td><td>Hourly</td></tr>
-          <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for 51201 on <a href="https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/">NOMADS</a></td><td>Every 6 hours</td></tr>
+          <tr><td>Wave energy at each period</td><td>CDIP station 106, also called NOAA buoy 51201: <a href="https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime/106p1_rt.nc.html">106p1_rt.nc</a></td><td>Every 30 minutes</td></tr>
+          <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
+          <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for 51201 from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
           <tr><td>Wind now</td><td>Kii weather station near Kahuku, from the <a href="https://api.weather.gov/stations/KFWH1/observations?limit=5">National Weather Service</a></td><td>Hourly</td></tr>
           <tr><td>Wind forecast</td><td>National Weather Service forecast for the <a href="https://api.weather.gov/gridpoints/HFO/145,160">map square at Waimea Bay</a></td><td>Several times a day</td></tr>
           <tr><td>Tide</td><td>NOAA tide predictions for <a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612668">Haleiwa, station 1612668</a></td><td>Calculated ahead of time</td></tr>
@@ -30,8 +30,8 @@
         </tbody>
       </table>
     </div>
-    <p>Your browser loads the wind, tide and photo straight from these agencies and does the calculations itself. The buoy and swell forecast servers do not allow that, so a scheduled job on GitHub copies their data several times an hour. New readings can take a while to appear.</p>
-    <p>The buoy floats off Waimea Bay, Oahu. The Coastal Data Information Program lists it as <a href="https://cdip.ucsd.edu/m/products/partition/?stn=106p1">station 106</a>.</p>
+    <p>Your browser loads everything straight from these sources and does the calculations itself. It checks for new data every 10 minutes.</p>
+    <p>The buoy floats off Waimea Bay, Oahu. CDIP shows its own swell split on the <a href="https://cdip.ucsd.edu/m/products/partition/?stn=106p1">station 106 page</a>.</p>
     <p>The buoy has no wind sensor, so the live wind comes from a station on land about 8 miles away. Wind at the beach can be different, because the land shelters some spots more than others. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
   </section>
 

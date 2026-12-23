@@ -29,6 +29,13 @@ test("shallow valley merges only when directions agree", () => {
   assert.equal(swells.split(FREQS, twoPeaks(9), FREQS.map((_, k) => k < 11 ? 10 : 100)).length, 2);
 });
 
+test("one hump is cut where the direction turns sharply", () => {
+  const split = step => swells.split(FREQS, bump(0.1, 3, 0.03), FREQS.map(f => f < 0.095 ? 310 : 310 - step));
+  assert.deepEqual(split(120).map(s => Math.round(s.direction)).sort(), [190, 310]);
+  near(swells.combine(split(120).map(s => s.height)), swells.combine(split(0).map(s => s.height)));
+  assert.equal(split(50).length, 1);
+});
+
 test("different kinds never merge", () => {
   for (const [start, kinds] of [[5, ["main", "wind"]], [11, ["chop", "wind"]]])
     assert.deepEqual(swells.split(FREQS, twoPeaks(start), FREQS.map(() => 10)).map(s => s.kind).sort(), kinds);
@@ -56,7 +63,7 @@ test("flat sea has no swells", () => {
 
 test("method page states the settings in use", async () => {
   const page = await readFile(new URL("../method.html", import.meta.url), "utf8");
-  for (const text of [`${swells.MERGE_VALLEY_RATIO * 100}% or more`, `within ${swells.MERGE_ANGLE_DEG}°`, `${swells.MAIN_FROM_S} seconds or longer`,
+  for (const text of [`${swells.MERGE_VALLEY_RATIO * 100}% or more`, `within ${swells.MERGE_ANGLE_DEG}°`, `${swells.TURN_ANGLE_DEG}° or more`, `at least ${swells.TURN_MIN_HEIGHT_FT} ft`, `${swells.MAIN_FROM_S} seconds or longer`,
     `under ${swells.CHOP_BELOW_S} seconds`, `smaller than ${MIN_HEIGHT_FT} ft`]) assert.ok(page.includes(text), text);
 });
 

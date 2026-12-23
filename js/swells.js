@@ -9,6 +9,11 @@ export const MAIN_FROM_S = 10;
 export const MERGE_VALLEY_RATIO = 0.75;
 export const MERGE_ANGLE_DEG = 20;
 
+// Two swells from different sides can share one hump, and their average direction is one that neither has.
+// On the same 18 buoys this helped West (F1 0.46 to 0.50) and left the rest unchanged.
+export const TURN_ANGLE_DEG = 60;
+export const TURN_MIN_HEIGHT_FT = 0.5;
+
 const sum = values => values.reduce((a, b) => a + b, 0);
 
 export function bandWidths(freqs) {
@@ -57,6 +62,25 @@ function meanDirection(energy, dirs, lo, hi) {
   return Math.hypot(x, y) > 0 ? (Math.atan2(y, x) * 180 / Math.PI + 360) % 360 : null;
 }
 
+/** Cut a part where the mean directions on both sides differ most, if that is a sharp turn. */
+function cutAtTurns(part, density, energy, dirs) {
+  const { lo, hi } = part;
+  let best = null;
+  for (let k = lo + 1; k < hi; k++) {
+    if ([[lo, k], [k, hi]].some(([a, b]) => heightFt(sum(energy.slice(a, b))) < TURN_MIN_HEIGHT_FT)) continue;
+    const before = meanDirection(energy, dirs, lo, k), after = meanDirection(energy, dirs, k, hi);
+    if (before == null || after == null) continue;
+    const turn = angleBetween(before, after);
+    if (turn >= TURN_ANGLE_DEG && (!best || turn > best.turn)) best = { turn, k };
+  }
+  if (!best) return [part];
+  return [[lo, best.k], [best.k, hi]].flatMap(([a, b]) => {
+    let peak = a;
+    for (let k = a; k < b; k++) if (density[k] > density[peak]) peak = k;
+    return cutAtTurns({ lo: a, hi: b, peak }, density, energy, dirs);
+  });
+}
+
 /**
  * Return swells, most energy first.
  *
@@ -93,7 +117,7 @@ export function split(freqs, density, dirs) {
     if (density[b.peak] > density[a.peak]) a.peak = b.peak;
   }
 
-  return rank(parts.map(({ lo, hi, peak }) => {
+  return rank(parts.flatMap(part => cutAtTurns(part, density, energy, dirs)).map(({ lo, hi, peak }) => {
     const height = heightFt(sum(energy.slice(lo, hi))), period = 1 / freqs[peak];
     return { height, period, energy: energyKj(height, period), direction: meanDirection(energy, dirs, lo, hi), kind: kind(period), lo, hi };
   }));

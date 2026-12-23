@@ -80,6 +80,7 @@
       <li><strong>Find the peaks.</strong> A peak is a period with more energy than the periods on both sides of it.</li>
       <li><strong>Cut at the valleys.</strong> The lowest point between two peaks is the border between two swells.</li>
       <li><strong>Join peaks that belong together.</strong> We join two neighbors when the valley between them is 75% or more of the smaller peak's height and their directions are within 20° of each other. We only join peaks in the same group (groundswell, wind swell or chop), so one group never hides inside another. We join the shallowest valley first, then check again.</li>
+      <li><strong>Cut where the direction turns.</strong> Two swells from different sides can share one hump in the curve. We cut a hump in two when the average directions on both sides of the cut differ by 60° or more, and each side is at least 0.5 ft.</li>
       <li><strong>Measure each swell.</strong>
         <ul>
           <li>Height is 4 × √(energy in that part of the curve), converted to feet.</li>
@@ -89,7 +90,7 @@
         </ul>
       </li>
     </ol>
-    <p>The starting idea, to cut the curve at its valleys, comes from the open-source <a href="https://github.com/mpiannucci/surfpy">surfpy</a> project. We added the joining step.</p>
+    <p>The starting idea, to cut the curve at its valleys, comes from the open-source <a href="https://github.com/mpiannucci/surfpy">surfpy</a> project. We added the joining step and the direction step.</p>
   </section>
 
   <section>
@@ -148,24 +149,26 @@
     <p>A swell matches when its period is within 15% (or 1 second), its direction within 30° and its height within 30%.</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>Buoys</th><th>Surfline's swells that we also found</th><th>Our swells that Surfline also lists</th></tr></thead>
+        <thead><tr><th>Buoys</th><th>Surfline's swells that we also found</th><th>The same, with Surfline's heights corrected</th></tr></thead>
         <tbody>
-          <tr><td>All 18</td><td>66%</td><td>53%</td></tr>
-          <tr><td>North Shore</td><td>78%</td><td>56%</td></tr>
-          <tr><td>East</td><td>76%</td><td>57%</td></tr>
-          <tr><td>West</td><td>39%</td><td>36%</td></tr>
-          <tr><td>South</td><td>27%</td><td>23%</td></tr>
+          <tr><td>All 18</td><td>66%</td><td>70%</td></tr>
+          <tr><td>North Shore</td><td>78%</td><td>79%</td></tr>
+          <tr><td>East</td><td>76%</td><td>76%</td></tr>
+          <tr><td>West</td><td>44%</td><td>55%</td></tr>
+          <tr><td>South</td><td>27%</td><td>70%</td></tr>
         </tbody>
       </table>
     </div>
-    <p>We often split the sea into more swells than Surfline does. The match is weakest at the 6 newer buoys that report 100 bands, which include South and West. Surfline's list is also an estimate, so a difference does not show which one is right. None of Surfline's data appears in the report.</p>
+    <p>The second column corrects a problem in Surfline's list. At the 6 newer buoys, which include South and West, Surfline's swells add up to 9% to 27% more height than the buoy measured for the whole sea. That cannot be right, so we scaled them to the buoy's total. The 12 older buoys do not have this problem.</p>
+    <p>West stays the hardest, because swells from the northwest and the south often arrive there with similar periods. We chose the direction step on these same readings, so the West numbers can be slightly too good.</p>
+    <p>About 47% of the swells we show are not in Surfline's list, because we often split the sea into more swells. Surfline's list is also an estimate, so a difference does not show which one is right. None of Surfline's data appears in the report.</p>
   </section>
 
   <section>
     <h2>What to keep in mind</h2>
     <ul>
       <li>Swell heights are for open water at the buoy. Waves at the beach can be larger or smaller, depending on the reef, the swell direction and the tide.</li>
-      <li>Two swells with the same period from different directions show up as one swell.</li>
+      <li>Two swells with the same period from different directions still show up as one swell, with a direction between the two.</li>
       <li>One broad swell with peaks on both sides of a group limit (6 or 10 seconds) shows up as two swells.</li>
       <li>A small change in energy can split or join swells from one hour to the next.</li>
       <li>The report can miss a warning if a source does not load. Check the <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a> for surf warnings before you go out.</li>

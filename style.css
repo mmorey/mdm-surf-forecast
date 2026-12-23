@@ -35,6 +35,8 @@ section { background: var(--surface); border-radius: 12px; padding: 20px; margin
 .legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0; }
 svg { display: block; width: 100%; }
 svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg .turn { stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+svg .small { font-size: 10px; }
 .plot { position: relative; margin-top: 8px; }
 .plot:focus-visible { outline: 2px solid var(--main); outline-offset: 4px; border-radius: 4px; }
 .tip { position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 10px; font-size: 13px; white-space: nowrap; }

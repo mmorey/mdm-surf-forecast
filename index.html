@@ -228,11 +228,33 @@ function arrowHours(dayWidth) {
   return fits(24) ? noon : h => noon(h) && Number(local(h.time, { day: "numeric" })) % 2 === 0;
 }
 
-function drawTimeline(host, { past, next, span: [t0, t1], unit, lines, pastLabel, nextLabel = "Forecast", phaseInTooltip = true, direction, color, describe, sources }) {
+function labelTurns(f, turns, x, showTimes, small) {
+  const labels = turns.map(h => {
+    const lines = [ft(h.height).replace(" ft", ""), ...(showTimes ? [local(h.t, { hour: "numeric", minute: "2-digit" })] : [])];
+    const y = f.y(h.height) + (h.high ? -7 - 13 * (lines.length - 1) : 16);
+    const nodes = lines.map((line, i) => svg("text", { y: y + 13 * i, "text-anchor": "middle", class: small ? "turn small" : "turn", style: i ? "" : "fill:var(--ink)" }, line));
+    f.root.append(...nodes);
+    const half = Math.max(...nodes.map(n => n.getComputedTextLength())) / 2;
+    return { nodes, y, half, high: h.high, x: Math.min(f.width - half, Math.max(f.m.l + half, x(h.t))) };
+  });
+  for (const high of [true, false]) {
+    const row = labels.filter(l => l.high === high);
+    for (let pass = 0; pass < 20; pass++) for (let i = 1; i < row.length; i++) {
+      const [a, b] = [row[i - 1], row[i]], short = a.half + b.half + 3 - (b.x - a.x);
+      if (short > 0 && Math.abs(a.y - b.y) < 13 * a.nodes.length) { a.x -= short / 2; b.x += short / 2; }
+    }
+  }
+  for (const { nodes, x } of labels) for (const n of nodes) n.setAttribute("x", x);
+}
+
+function drawTimeline(host, { past, next, span: [t0, t1], unit, lines, pastLabel, nextLabel = "Forecast", phaseInTooltip = true, direction, color, describe, sources, turns = [] }) {
   const all = [...past, ...next];
   if (all.length < 2) return host.replaceChildren(el("p", { class: "muted" }, missing(...sources)));
   const values = all.flatMap(h => Object.keys(lines).map(k => h[k] ?? 0));
-  const f = frame(host, direction ? 344 : 260, Math.max(...values), unit, direction ? 72 : 28, Math.min(0, ...values));
+  const showTimes = host.clientWidth / ((t1 - t0) / 864e5) >= 104;
+  const highest = Math.max(...values), lowest = Math.min(0, ...values);
+  const room = turns.length ? (highest - lowest) * (showTimes ? 0.25 : 0.12) : 0;
+  const f = frame(host, direction ? 344 : 260, highest + room, unit, direction ? 72 : 28, lowest - room);
   const x = t => f.m.l + (t - t0) / (t1 - t0) * (f.width - f.m.l - f.m.r);
   if (past.length && next.length) {
     const end = past.at(-1).t;
@@ -258,6 +280,7 @@ function drawTimeline(host, { past, next, span: [t0, t1], unit, lines, pastLabel
     f.root.append(svg("path", { d: known.map((h, i) => `${i ? "L" : "M"}${x(h.t)} ${f.y(h[key])}`).join(""), fill: "none",
       stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
   }
+  labelTurns(f, turns, x, showTimes, dayWidth < 60);
   addHover(host, f, all.map(h => x(h.t)), i => ({
     title: `${local(all[i].t, { weekday: "short", hour: "numeric" })}${phaseInTooltip ? `, ${(i < past.length ? pastLabel : nextLabel).toLowerCase()}` : ""}`,
     rows: describe(all[i]),
@@ -335,7 +358,7 @@ function showTideTimeline({ tide }, span) {
   const color = "var(--tide)", now = Date.now(), here = [tideAt(turns, now)].filter(h => h && h.t <= span[1]);
   drawTimeline($("tide-timeline"), {
     sources: ["tide"],
-    past: [...points.filter(h => h.t < now), ...here], next: [...here, ...points.filter(h => h.t > now)], span, unit: "Feet",
+    past: [...points.filter(h => h.t < now), ...here], next: [...here, ...points.filter(h => h.t > now)], span, unit: "Feet", turns: points.filter(h => h.turn),
     lines: { height: { color } }, pastLabel: "Earlier", nextLabel: "From now", phaseInTooltip: false,
     describe: h => [{ value: ft(h.height), label: h.turn ? (h.high ? "high tide" : "low tide") + `, ${local(h.t, { hour: "numeric", minute: "2-digit" })}` : (h.rising ? "rising" : "falling"), color, at: h.height }],
   });

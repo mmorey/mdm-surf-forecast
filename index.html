@@ -638,7 +638,7 @@ function showMap(swells, strongest, breeze) {
     write(34, y, ft(s.height), { class: "period" });
     write(82, y, sec(s.period), { class: "period" });
     write(122, y, compass(s.direction));
-    if (width >= 880) write(254, y, kj(s.energy), { "text-anchor": "end" });
+    if (width >= 880) write(196, y, kj(s.energy));
   });
 
   if (breeze) {

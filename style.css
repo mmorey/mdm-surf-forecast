@@ -22,6 +22,9 @@ h2 { font-size: 18px; margin: 0; }
 p { margin: 0; }
 .muted { color: var(--ink-2); font-size: 14px; }
 header { margin-bottom: 24px; }
+.top:has(+ .refresh) { margin-bottom: 8px; }
+.refresh { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 16px; }
+#refresh { min-width: 112px; min-height: 44px; }
 section { background: var(--surface); border-radius: 12px; padding: 20px; margin-bottom: 16px; min-width: 0; }
 .now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .notice { border-left: 3px solid var(--wind); padding: 8px 12px; margin-bottom: 16px; background: var(--surface); }
@@ -72,7 +75,7 @@ a { color: inherit; }
 .time { margin: 12px 0 4px; }
 .time[hidden] { display: none; }
 .time-label { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.time-label button { font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid var(--axis); border-radius: 8px; padding: 4px 10px; white-space: nowrap; cursor: pointer; }
+.time-label button, .refresh button { font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid var(--axis); border-radius: 8px; padding: 4px 10px; white-space: nowrap; cursor: pointer; }
 #time-swells { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #time-slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 36px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
 #time-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--axis); }

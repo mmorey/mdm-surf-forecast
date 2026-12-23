@@ -22,6 +22,7 @@
     </div>
     <a href="method.html">How it works</a>
   </header>
+  <div class="refresh"><span class="muted" id="checked" role="status"></span><button type="button" id="refresh">Refresh</button></div>
   <div class="notice" id="notice" role="status"></div>
   <div id="warnings" role="status"></div>
   <section>
@@ -683,13 +684,17 @@ async function refresh() {
   if (loading) return;
   loading = true;
   refreshed = Date.now();
+  $("refresh").textContent = "Refreshing…";
   try {
     await loadAll(data, show);
+    $("checked").textContent = `Last checked ${local(Date.now(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
   } finally {
     loading = false;
+    $("refresh").textContent = "Refresh";
   }
 }
 refresh();
+$("refresh").addEventListener("click", refresh);
 setInterval(refresh, REFRESH_MS);
 // Phones pause timers while the page is in the background.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - refreshed > REFRESH_MS / 2) refresh(); });

@@ -467,13 +467,31 @@ function mapArrow(x, y, direction, length, thickness, color) {
     stroke: "#fff", "stroke-width": 1.5, "stroke-linejoin": "round", transform: `translate(${x} ${y}) rotate(${direction})` });
 }
 
-function spreadAngles(angles, gap) {
-  const out = [...angles];
-  for (let pass = 0; pass < 20; pass++) for (let i = 1; i < out.length; i++) {
-    const short = gap - (out[i] - out[i - 1]);
-    if (short > 0) { out[i - 1] -= short / 2; out[i] += short / 2; }
+const PERIOD_BOX = { halfWidth: 17, halfHeight: 8 };
+// Each label takes the free spot nearest the tip of its wedge, clear of the other labels, the wedges and the buoy.
+// A spot off the swell's own direction costs more, so labels in a crowd keep the order of their wedges.
+function placePeriods(wedges, { cx, cy, buoyX, buoyY, radius, polar }) {
+  const { halfWidth, halfHeight } = PERIOD_BOX, placed = [], corners = [-1, -0.5, 0, 0.5, 1];
+  const turnFrom = (s, dx, dy) => Math.abs((Math.atan2(dx, -dy) * 180 / Math.PI - s.direction + 900) % 360 - 180);
+  const onWedge = (x, y) => wedges.some(({ s, reach }) => corners.some(i => corners.some(j => {
+    const dx = x + i * halfWidth - cx, dy = y + j * halfHeight - cy;
+    return Math.hypot(dx, dy) < reach + 2 && turnFrom(s, dx, dy) < 8;
+  })));
+  const onLabel = (x, y) => placed.some(p => Math.abs(p.x - x) < 2 * halfWidth && Math.abs(p.y - y) < 2 * halfHeight);
+  const onBuoy = (x, y) => Math.abs(x - cx) < halfWidth + 6 && Math.abs(y - cy) < halfHeight + 6
+    || Math.abs(x - buoyX) < halfWidth + 17 && Math.abs(y - buoyY) < halfHeight + 7;
+  for (const { s, reach } of [...wedges].sort((a, b) => b.reach - a.reach)) {
+    const angle = s.direction * Math.PI / 180;
+    const gap = Math.abs(Math.sin(angle)) * halfWidth + Math.abs(Math.cos(angle)) * halfHeight + 3;
+    const [idealX, idealY] = polar(s.direction, reach + gap);
+    let best = { x: idealX, y: idealY, cost: Infinity };
+    for (let dx = -72; dx <= 72; dx += 3) for (let dy = -72; dy <= 72; dy += 3) {
+      const x = idealX + dx, y = idealY + dy, cost = Math.hypot(dx, dy) + 0.4 * turnFrom(s, x - cx, y - cy);
+      if (cost < best.cost && Math.hypot(x - cx, y - cy) < radius - halfHeight && !onLabel(x, y) && !onBuoy(x, y) && !onWedge(x, y)) best = { x, y, cost };
+    }
+    placed.push({ ...best, s });
   }
-  return out;
+  return placed;
 }
 
 const WINDS = ["wind", "second_wind"];
@@ -589,28 +607,28 @@ function showMap(swells, strongest, breeze) {
   const { root, layer, width, narrow, cx, cy, radius, polar } = mapBase(), spoken = [];
   const write = (x, y, text, attrs) => layer.append(svg("text", { x, y, ...attrs }, text));
   layer.replaceChildren();
+  // The name goes on the land side, away from the swells.
+  const facing = shore.beach.faces * Math.PI / 180, buoyX = cx - Math.sin(facing) * 26, buoyY = cy + Math.cos(facing) * 17;
+  const marks = [];
   for (let angle = 0; angle < 360; angle += 45) {
     if (breeze?.direction != null && Math.abs((angle - breeze.direction + 540) % 360 - 180) < 14) continue;
     const [lx, ly] = polar(angle, radius + 15);
     write(lx, ly + 4, `${angle}°`, { "text-anchor": "middle" });
+    marks.push({ x: lx, y: ly, node: layer.lastChild });
   }
 
+  // A wedge's area grows with the square of its length, so the root makes the area show the energy.
+  const reachOf = s => radius * 0.74 * Math.sqrt(s.energy / strongest);
   for (const s of [...swells].sort((a, b) => b.energy - a.energy)) {
-    // A wedge's area grows with the square of its length, so the root makes the area show the energy.
-    const reach = radius * 0.74 * Math.sqrt(s.energy / strongest);
+    const reach = reachOf(s);
     const [x1, y1] = polar(s.direction - 6, reach), [x2, y2] = polar(s.direction + 6, reach);
     layer.append(svg("path", { d: `M${cx} ${cy}L${x1} ${y1}A${reach} ${reach} 0 0 1 ${x2} ${y2}Z`, fill: `var(--${s.kind})`, "fill-opacity": 0.9,
       stroke: "#fff", "stroke-width": 1.5, "stroke-linejoin": "round" }));
   }
-  // Angles start behind the beach, so swells from the sea never straddle the ends.
-  const behind = shore.beach.faces + 180, turned = s => (s.direction - behind + 720) % 360;
-  const around = [...swells].sort((a, b) => turned(a) - turned(b));
-  spreadAngles(around.map(turned), narrow ? 21 : 12).forEach((angle, i) => {
-    const [x, y] = polar(angle + behind, radius * 0.86);
-    write(x, y + 4, sec(around[i].period), { "text-anchor": "middle", class: "period" });
-  });
+  for (const { x, y, s } of placePeriods(swells.map(s => ({ s, reach: reachOf(s) })), { cx, cy, buoyX, buoyY, radius, polar }))
+    write(x, y + 5, sec(s.period), { "text-anchor": "middle", class: "period" });
   layer.append(svg("circle", { cx, cy, r: 5, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 }));
-  write(cx, cy + 21, "Buoy", { "text-anchor": "middle" });
+  write(buoyX, buoyY + 4, "Buoy", { "text-anchor": "middle" });
 
   swells.forEach((s, i) => {
     spoken.push(`${ft(s.height)} ${swellName(s)} at ${sec(s.period)}`);
@@ -630,6 +648,7 @@ function showMap(swells, strongest, breeze) {
     const beside = Math.abs(across) < 0.5, half = Math.max(32, breeze.source.length * 3.4);
     const labelX = Math.min(width - half, Math.max(half, beside ? x + size / 2 + half + 2 : x + across * 34));
     const labelY = beside ? y : up >= 0 ? y - reach - 25 : y + reach + 24;
+    for (const m of marks) if (Math.abs(m.x - labelX) < half + 16 && Math.abs(m.y - labelY - 2) < 26) m.node.remove();
     write(labelX, labelY, mph(breeze.speed), { "text-anchor": "middle", class: "big" });
     write(labelX, labelY + 15, breeze.source, { "text-anchor": "middle" });
     spoken.push(`wind ${mph(breeze.speed)}${breeze.direction == null ? "" : ` from ${compass(breeze.direction)}`}, ${breeze.source}`);

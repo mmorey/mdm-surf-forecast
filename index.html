@@ -107,7 +107,8 @@ const wanted = new URLSearchParams(location.search).get("shore");
 const shore = Object.hasOwn(SHORES, wanted) ? SHORES[wanted] : SHORES.north;
 
 const FORECAST_OFFICE = "https://www.weather.gov/hfo/";
-const HALVES = { Tonight: { PM: "before midnight", AM: "after midnight" }, other: { AM: "morning", PM: "afternoon" } };
+const HALVES = { AM: "morning", PM: "afternoon" };
+const halfDay = (day, half) => day === "Today" ? `This ${HALVES[half]}` : day === "Tonight" ? `Tonight ${half === "PM" ? "before" : "after"} midnight` : `${day} ${HALVES[half]}`;
 const KINDS = { main: "groundswell", wind: "wind swell" };
 const LINES = {
   height: { label: "All waves", color: "var(--ink-2)" },
@@ -180,7 +181,7 @@ function showSurf(surf) {
   }
   $("surf-note").textContent = `All ${shore.facing.toLowerCase()}-facing shores of Oahu, from trough to crest. Issued ${dayAndTime(surf.issued)}.`;
   $("surf").replaceChildren(...surf.periods.map(({ day, half, low, high }) => el("div", {},
-    el("strong", {}, low === high ? `${low} ft` : `${low} to ${high} ft`), el("p", { class: "muted" }, `${day}, ${(HALVES[day] ?? HALVES.other)[half]}`))));
+    el("strong", {}, low === high ? `${low} ft` : `${low} to ${high} ft`), el("p", { class: "muted" }, halfDay(day, half)))));
   $("surf-outlook").lastElementChild.replaceChildren(...surf.discussion.map(p => el("p", {}, p)));
 }
 

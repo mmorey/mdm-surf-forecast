@@ -35,13 +35,14 @@
     <h2>Swell and wind</h2>
     <div class="legend" id="map-legend"></div>
     <div class="map" id="map"></div>
+    <div class="scale" id="scale" aria-hidden="true"></div>
     <div class="time" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
       <p class="muted" id="time-swells"></p>
       <input type="range" id="time-slider" step="1800000" aria-label="Time shown on the map">
       <svg id="time-days" height="20" aria-hidden="true"></svg>
     </div>
-    <p class="muted" id="map-note">Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. Move the slider to see the last 2 days and the next 7 days. The purple arrow points the way the wind blows. The moving lines travel the way the strongest waves travel, and each spot shows the wave height about a mile offshore.</p>
+    <p class="muted" id="map-note">Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. Move the slider to see the last 2 days and the next 7 days. The purple arrow points the way the wind blows. The colors show the wave height, and each spot shows the height about a mile offshore.</p>
   </section>
   <section>
     <h2>Surf height at the beach</h2>
@@ -101,7 +102,7 @@
   <footer class="muted">
     <p>Swell heights, including the outlook, are for open water at the buoy. Heights on the map are for open water about a mile from each spot. Only "Surf height at the beach" shows breaking wave size.</p>
     <p>Groundswell is 10 seconds or longer. Wind swell is 6 to 10 seconds. Chop is under 6 seconds.</p>
-    <p>Data: <a id="buoy-link"></a> and the NOAA GFS wave model. Moving waves and heights at the spots: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model, University of Hawaii. <span id="land-sources"></span> Surf height and warnings: National Weather Service in Honolulu. Map photo: USGS The National Map. The swell split is our own estimate.</p>
+    <p>Data: <a id="buoy-link"></a> and the NOAA GFS wave model. Wave heights on the map: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model, University of Hawaii. <span id="land-sources"></span> Surf height and warnings: National Weather Service in Honolulu. Map photo: USGS The National Map. The swell split is our own estimate.</p>
   </footer>
 </main>
 <script type="module">
@@ -109,7 +110,7 @@ import { SHORES } from "./js/shores.js";
 import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, ft, halfDay, hourOf, isStale, keepFresh, kj, local, mph, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed } from "./js/page.js";
 import { loadAll } from "./js/sources.js";
 import { shareOf } from "./js/swells.js";
-import { moveCrests } from "./js/crests.js";
+import { paintBands, showScale } from "./js/bands.js";
 import { spotFeet, stepAt } from "./js/waves.js";
 import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
 import { nights, sunDays } from "./js/sun.js";
@@ -435,7 +436,7 @@ function showForecast({ station, forecast: { cycle, hours }, wind_forecast: wind
 }
 
 const COAST = shore.map, EARTH_RADIUS = 6378137, METRES_PER_DEGREE = EARTH_RADIUS * Math.PI / 180;
-const photo = svg("image", { mask: "url(#coast-mask)", preserveAspectRatio: "none", href: `photos/${shore.key}.webp` });
+const photo = svg("image", { preserveAspectRatio: "none", href: `photos/${shore.key}-land.webp` });
 photo.addEventListener("error", () => { $("map-note").prepend("The coastline photo could not be loaded. "); });
 
 function mapArrow(x, y, direction, length, thickness, color) {
@@ -522,34 +523,35 @@ function showMoment() {
 }
 
 let base;
-const crestCanvas = el("canvas", { "aria-hidden": "true" });
-const crests = moveCrests(crestCanvas, (x, y) => base.toLonLat(x, y));
+const water = el("canvas", { "aria-hidden": "true" });
+let painted;
+function paintWater(step, { width, height, toLonLat }) {
+  const key = [data.waves?.times[step], width].join();
+  if (key === painted) return;
+  painted = key;
+  $("scale").style.visibility = step == null ? "hidden" : "visible";
+  paintBands(water, data.waves, step, width, height, toLonLat);
+}
+
 function mapBase() {
   const host = $("map"), width = Math.max(host.clientWidth, 280), narrow = width < 600;
   if (base?.width === width) return base;
-  const screen = narrow ? "phone" : "wide", [west, south, east, north] = COAST.view[screen], [boxWest, boxSouth, boxEast, boxNorth] = COAST.box, [photoSouth, photoNorth] = COAST.photo_span;
+  const screen = narrow ? "phone" : "wide", [west, south, east, north] = COAST.view[screen], [boxWest, , boxEast] = COAST.box, [photoSouth, photoNorth] = COAST.photo_span;
   const scale = (east - west) / width, height = Math.round((north - south) / scale), size = { viewBox: `0 0 ${width} ${height}` };
   const place = (x, y) => [(x - west) / scale, (north - y) / scale];
   const at = (lon, lat) => place(lon * METRES_PER_DEGREE, EARTH_RADIUS * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)));
   const toLonLat = (x, y) => [(west + x * scale) / METRES_PER_DEGREE, (2 * Math.atan(Math.exp((north - y * scale) / EARTH_RADIUS)) - Math.PI / 2) * 180 / Math.PI];
 
-  const mask = svg("mask", { id: "coast-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width, height });
-  const outline = COAST.photographed.map(([x, y]) => place(boxWest + x * (boxEast - boxWest), boxNorth - y * (boxNorth - boxSouth)).join());
-  mask.append(svg("polygon", { points: outline.join(" "), fill: "#fff", filter: "url(#coast-fade)" }));
-  const fade = svg("filter", { id: "coast-fade" });
-  fade.append(svg("feGaussianBlur", { stdDeviation: width / 190 }));
-  const defs = svg("defs"), [left, top] = place(boxWest, photoNorth);
-  defs.append(fade, mask);
+  const [left, top] = place(boxWest, photoNorth);
   for (const [k, v] of Object.entries({ x: left, y: top, width: (boxEast - boxWest) / scale, height: (photoNorth - photoSouth) / scale })) photo.setAttribute(k, v);
   const land = svg("svg", { ...size, "aria-hidden": "true" }), layer = svg("svg", { ...size, role: "img" });
-  land.append(defs, photo);
+  land.append(photo);
 
   const cx = COAST.dial[screen][0] * width, cy = COAST.dial[screen][1] * height, radius = narrow ? 45 : Math.min(130, width * 0.12);
   const polar = (angle, distance) => [cx + Math.sin(angle * Math.PI / 180) * distance, cy - Math.cos(angle * Math.PI / 180) * distance];
   host.style.height = `${height}px`;
-  host.replaceChildren(land, crestCanvas, layer);
+  host.replaceChildren(water, land, layer);
   base = { layer, width, height, narrow, at, toLonLat, cx, cy, radius, polar };
-  crests.resize(width, height);
   return base;
 }
 
@@ -610,7 +612,7 @@ function showMap(swells, strongest, breeze, t) {
   const write = (x, y, text, attrs) => layer.append(svg("text", { x, y, ...attrs }, text));
   const step = data.waves ? stepAt(data.waves, t) : null;
   layer.replaceChildren();
-  crests.show(data.waves, step);
+  paintWater(step, map);
 
   // A wedge's area grows with the square of its length, so the root makes the area show the energy.
   const reachOf = s => radius * 0.74 * Math.sqrt(s.energy / strongest), byEnergy = [...swells].sort((a, b) => b.energy - a.energy);
@@ -624,7 +626,7 @@ function showMap(swells, strongest, breeze, t) {
   layer.append(svg("circle", { cx, cy, r: narrow ? 3 : 5, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 }));
   swells.forEach(s => spoken.push(`${ft(s.height)} ${swellName(s)} at ${sec(s.period)}`));
   if (!narrow && swells.length) {
-    layer.append(svg("rect", { x: 8, y: 14, width: width >= 880 ? 250 : 186, height: swells.length * 24 + 6, rx: 6, fill: "#0b1a30", "fill-opacity": 0.5 }));
+    layer.append(svg("rect", { x: 8, y: 14, width: width >= 880 ? 250 : 186, height: swells.length * 24 + 6, rx: 6, fill: "#0b1a30", "fill-opacity": 0.7 }));
     swells.forEach((s, i) => {
       const y = 34 + i * 24;
       layer.append(svg("rect", { x: 16, y: y - 10, width: 10, height: 10, rx: 2, fill: `var(--${s.kind})`, stroke: "#fff" }));
@@ -695,6 +697,7 @@ function show(latest) {
 document.title = `${shore.name} surf report`;
 $("place").textContent = shore.name;
 shoreLinks(SHORES, shore.key);
+showScale();
 $("method").search = location.search;
 $("wind-note").textContent = `Measured at ${shore.winds[0].name}, then the forecast for ${shore.beach.name}`;
 $("tide-note").textContent = `Predicted height at ${shore.tide.name}.`;

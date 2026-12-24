@@ -159,7 +159,7 @@ export const sourcesFor = ({ buoy, beach, winds, tide, facing, map }) => ({
   tide: async () => readTides(await fetchJson(tideUrl(tide))),
   surf_warnings: async () => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`)),
   surf_heights: async () => readSurf(await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest"), facing),
-  waves: () => wavesFor(map.model),
+  waves: () => wavesFor(map.model, ["shgt"]),
 });
 
 export const ISLAND = [-158.35, 21.2, -157.605, 21.75];
@@ -171,7 +171,7 @@ const LATEST_ROWS = 12;
 export function overviewSources(shores) {
   const all = Object.values(shores), each = (name, load) => all.map(shore => [`${shore.key}_${name}`, () => load(shore)]);
   return Object.fromEntries([
-    ["waves", () => wavesFor(ISLAND, ["shgt"])],
+    ["waves", () => wavesFor(ISLAND, ["shgt", "pdir"])],
     ["surf_heights", async () => {
       const product = await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest");
       return Object.fromEntries(all.map(({ key, facing }) => [key, readSurf(product, facing)]));

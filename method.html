@@ -65,14 +65,14 @@
           <tr><td>Wave energy at each period</td><td>The CDIP buoy for each shore, from <a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/realtime/catalog.html">CDIP's live files</a></td><td>Every 30 minutes</td></tr>
           <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
           <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
-          <tr><td>Moving waves and heights on the maps</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
+          <tr><td>Moving waves, colors and heights on the maps</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
           <tr><td>Wind now</td><td>Two weather stations on land for each shore, from the National Weather Service</td><td>Every 6 minutes to every hour</td></tr>
           <tr><td>Wind forecast</td><td>National Weather Service forecast for the map square at each beach</td><td>Several times a day</td></tr>
           <tr><td>Surf height at the beach</td><td>National Weather Service <a href="https://api.weather.gov/products/types/SRF/locations/HFO/latest">Surf Zone Forecast for Hawaii</a></td><td>Two or three times a day</td></tr>
           <tr><td>Warnings</td><td>National Weather Service active alerts for the land at each beach</td><td>When they change</td></tr>
           <tr><td>Tide</td><td>NOAA tide predictions for the nearest station on each shore</td><td>Calculated ahead of time</td></tr>
           <tr><td>Sunrise and sunset</td><td>Calculated on this page from the date and the location of each beach. See <a href="#sun">how</a></td><td>Every time the page checks for new data</td></tr>
-          <tr><td>Coastline photos</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos, stored with these pages</td><td>Rarely</td></tr>
+          <tr><td>Coastline photos</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos, stored with these pages. The shore photos are cut out along the U.S. Census Bureau coastline</td><td>Rarely</td></tr>
         </tbody>
       </table>
     </div>
@@ -451,11 +451,11 @@
     <h2>Waves on the maps</h2>
     <p>The buoys float miles offshore, and the island blocks and bends the waves on their way to the beach. PacIOOS runs a wave model that calculates this. It has a point about every third of a mile around Oahu, and we use every second point and every third hour.</p>
     <ul>
-      <li><strong>Moving lines.</strong> They travel the way the strongest waves travel at each place. Longer, brighter lines are higher waves. The model gives one direction for each point, so the lines cannot show a second swell. The swell compass shows every swell.</li>
+      <li><strong>Moving lines on the Oahu map.</strong> They travel the way the strongest waves travel at each place. Longer, brighter lines are higher waves. The model gives one direction for each point, so the lines cannot show a second swell. The swell compass on each shore page shows every swell.</li>
       <li><strong>Heights at the spots.</strong> Each one is the average of the model points 0.7 to 1.4 miles from the spot, because the model is not reliable right at the shore. This is the height in open water, not the size of the breaking waves. For breaking waves, use the surf height from the National Weather Service.</li>
-      <li><strong>Colors on the island map.</strong> Each color is a 2 ft step of the same height.</li>
+      <li><strong>Colors on the shore maps.</strong> Each color is a 2 ft step of wave height. The colors close to the beach come from the points that are not reliable, so trust the heights at the spots more.</li>
     </ul>
-    <p>The model reaches about 6 days ahead, and the slider on each shore page goes further. After the model ends, that map shows no moving lines and no heights.</p>
+    <p>The model reaches about 6 days ahead, and the slider on each shore page goes further. After the model ends, that map shows no colors and no heights.</p>
     <p>We compared the model with the buoys over 6 days, and compared NOAA's forecast in the same way. Both were at most 34 hours old, so this does not show how well they do several days ahead. This is the average error in wave height:</p>
     <div class="scroll">
       <table>

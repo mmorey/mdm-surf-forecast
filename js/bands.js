@@ -1,0 +1,28 @@
+import { $, el } from "./page.js";
+import { heightAt } from "./waves.js";
+
+const BAND_FT = 2;
+const BANDS = ["#103446", "#12495a", "#14606f", "#187985", "#2c949b", "#55b0b1", "#8dcdca", "#cdebe6"];
+const BAND_RGB = BANDS.map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
+
+export function showScale() {
+  $("scale").append("0 ft", el("div", {}, ...BANDS.map(color => el("i", { style: `background:${color}` }))), `${(BANDS.length - 1) * BAND_FT} ft or more`);
+}
+
+/** Color the water by wave height. `toLonLat` turns a position on the map into degrees. A null step clears the colors. */
+export function paintBands(canvas, waves, step, width, height, toLonLat) {
+  const scale = width < 600 ? 1 : 2, w = canvas.width = Math.round(width / scale), h = canvas.height = Math.round(height / scale);
+  if (step == null) return;
+  const context = canvas.getContext("2d"), image = context.createImageData(w, h);
+  // The map can reach a little past the last model point, so its edge repeats the nearest one.
+  const inside = (v, axis) => Math.min(axis.at(-1) - 1e-6, Math.max(axis[0], v));
+  const lons = Array.from({ length: w }, (_, x) => inside(toLonLat((x + 0.5) * scale, 0)[0], waves.lons));
+  for (let y = 0; y < h; y++) {
+    const lat = inside(toLonLat(0, (y + 0.5) * scale)[1], waves.lats);
+    for (let x = 0; x < w; x++) {
+      const found = heightAt(waves, step, lons[x], lat);
+      if (found) image.data.set([...BAND_RGB[Math.min(BANDS.length - 1, Math.floor(found.ft / BAND_FT))], 255], 4 * (y * w + x));
+    }
+  }
+  context.putImageData(image, 0, 0);
+}

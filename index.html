@@ -28,15 +28,14 @@
   <div class="notice" id="notice" role="status"></div>
   <div id="warnings" role="status"></div>
   <section>
-    <h2>Wave height around the island</h2>
+    <h2>Waves around the island</h2>
     <div class="map island" id="map"></div>
-    <div class="scale" id="scale" aria-hidden="true"></div>
     <div class="time" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
       <input type="range" id="time-slider" step="10800000" aria-label="Time shown on the map">
       <svg id="time-days" height="20" aria-hidden="true"></svg>
     </div>
-    <p class="muted" id="map-note">Each spot shows the wave height about a mile offshore, not the size of breaking waves. Select a spot to open its shore.</p>
+    <p class="muted" id="map-note">The moving lines travel the way the strongest waves travel. Longer, brighter lines are higher waves. Each spot shows the wave height about a mile offshore, not the size of breaking waves. Select a spot to open its shore.</p>
   </section>
   <div class="coasts" id="coasts"></div>
   <footer class="muted">
@@ -46,9 +45,10 @@
 </main>
 <script type="module">
 import { $, arrow, capital, dayAndTime, el, ft, halfDay, hourOf, isStale, keepFresh, mph, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
+import { moveCrests } from "./js/crests.js";
 import { SHORES } from "./js/shores.js";
 import { ISLAND, joinWarnings, loadAll, overviewSources } from "./js/sources.js";
-import { heightAt, spotFeet, stepAt } from "./js/waves.js";
+import { spotFeet, stepAt } from "./js/waves.js";
 
 const SHORE_LIST = Object.values(SHORES);
 const SPOTS = [
@@ -60,45 +60,29 @@ const SPOTS = [
   { name: "Kailua", at: [-157.734, 21.398], shore: "east", side: "left" },
   { name: "Makapuu", at: [-157.656, 21.311], shore: "east", side: "left" },
 ];
-const BAND_FT = 2;
-const BANDS = ["#103446", "#12495a", "#14606f", "#187985", "#2c949b", "#55b0b1", "#8dcdca", "#cdebe6"];
-const BAND_RGB = BANDS.map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
 const mercator = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latitude = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 const [WEST, SOUTH, , NORTH] = ISLAND, EAST = -157.6, TOP = mercator(NORTH), SPAN = TOP - mercator(SOUTH);
 const HEIGHT_SHARE = SPAN / ((EAST - WEST) * Math.PI / 180);
 
+let width = 0, height = 0;
 const water = el("canvas", { "aria-hidden": "true" }), photo = el("img", { src: "photos/oahu.webp", alt: "" }), labels = svg("svg", { role: "group", "aria-label": "Wave height at each spot" });
-$("map").append(water, photo, labels);
-$("scale").append("0 ft", el("div", {}, ...BANDS.map(color => el("i", { style: `background:${color}` }))), `${(BANDS.length - 1) * BAND_FT} ft or more`);
+$("map").append(photo, water, labels);
+const crests = moveCrests(water, (x, y) => [WEST + x / width * (EAST - WEST), latitude(TOP - y / height * SPAN)]);
 
-let data, picked = null, drawn;
+let data, picked = null;
 const missing = name => data.pending.has(name) ? "Loading…" : "No data available.";
 
-function paintWater(step, width, height) {
-  const key = [data.waves.times[step], width].join();
-  if (key === drawn) return;
-  drawn = key;
-  const scale = width < 600 ? 1 : 2, w = water.width = Math.round(width / scale), h = water.height = Math.round(height / scale);
-  const context = water.getContext("2d"), image = context.createImageData(w, h);
-  // The last half cell on each edge has no model point beyond it, so it repeats the nearest one.
-  const { lats, lons } = data.waves, inside = (v, axis) => Math.min(axis.at(-1) - 1e-6, Math.max(axis[0], v));
-  for (let y = 0; y < h; y++) {
-    const lat = inside(latitude(TOP - (y + 0.5) / h * SPAN), lats);
-    for (let x = 0; x < w; x++) {
-      const found = heightAt(data.waves, step, inside(WEST + (x + 0.5) / w * (EAST - WEST), lons), lat);
-      if (found) image.data.set([...BAND_RGB[Math.min(BANDS.length - 1, Math.floor(found.ft / BAND_FT))], 255], 4 * (y * w + x));
-    }
-  }
-  context.putImageData(image, 0, 0);
-}
-
 function showMap() {
-  const width = Math.max($("map").clientWidth, 280), height = Math.round(width * HEIGHT_SHARE), { waves } = data;
+  const { waves } = data, wide = Math.max($("map").clientWidth, 280);
+  if (wide !== width) {
+    [width, height] = [wide, Math.round(wide * HEIGHT_SHARE)];
+    crests.resize(width, height);
+  }
   const t = picked ?? Date.now(), step = waves ? stepAt(waves, t) : null;
   $("map").style.height = `${height}px`;
   labels.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  if (step != null) paintWater(step, width, height);
+  crests.show(waves, step);
   // Drawing the links again would take the focus from the one a keyboard is on.
   const focused = [...labels.children].indexOf(document.activeElement);
   labels.replaceChildren(...SPOTS.map(({ name, at: [lon, lat], shore, side, drop = 0 }) => {

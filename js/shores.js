@@ -1,8 +1,10 @@
-// Boxes are in Web Mercator metres: west, south, east, north. The map grows past its box when the compass needs more room.
+// Boxes are in Web Mercator metres: west, south, east, north. The map grows past its box when the compass needs more room. On a wide screen, it also adds land at the `inland` edge to keep its height down.
 // `model` is the area of wave data to request, in degrees. West and south must be whole steps of 0.01 from -158.35 and 21.2, so that every page uses the same model points. PacIOOS covers -158.35 to -157.6 and 21.2 to 21.75.
+// `places` give each spot a name, a position, the side of its label, and that side on a phone. `morePlaces` show only on a wide screen.
 // `firstOnPhones` are the spots that get a label first on a phone, where not every label fits.
 // `preview` is the corner of the small map: the right one, unless it would hide wedges there, as southeast swell would on the east side.
-// `photo_span` is the south and north edge of photos/<key>-land.webp, which has the same west and east edges as `box`.
+// `list` is the top corner of the swell list on a wide screen: the left one, unless it would hide a spot or the compass there.
+// `photo` is the area of photos/<key>-land.webp, in the same order as `box`.
 // The photos are transparent over the sea, so that the wave colors show.
 // `open_sea` is the arc of directions from the buoy, clockwise, that no part of Oahu blocks.
 export const SHORES = {
@@ -15,8 +17,9 @@ export const SHORES = {
     map: {
       box: [-17621900, 2454200, -17579600, 2482900],
       model: [-158.3, 21.47, -157.915, 21.75],
-      photo_span: [2448800, 2495400],
-      places: [["Kaena Point", -158.281, 21.575], ["Haleiwa", -158.105, 21.595, "right", "left"], ["Waimea Bay", -158.066, 21.642], ["Sunset Beach", -158.041, 21.679], ["Kahuku Point", -157.982, 21.711, "below"]],
+      photo: [-17621900, 2448800, -17579600, 2495400],
+      places: [["Kaena Point", -158.281, 21.575], ["Haleiwa", -158.105, 21.595, "right", "left"], ["Waimea Bay", -158.066, 21.642], ["Sunset Beach", -158.041, 21.679], ["Kahuku Point", -157.982, 21.711, "right", "below"]],
+      morePlaces: [["Mokuleia", -158.192, 21.582], ["Laniakea", -158.087, 21.619], ["Pipeline", -158.052, 21.664], ["Turtle Bay", -157.997, 21.705, "left"]],
       firstOnPhones: ["Haleiwa", "Waimea Bay"],
     },
   },
@@ -27,11 +30,13 @@ export const SHORES = {
     winds: [{ id: "OOUH1", name: "Honolulu Harbor", from_beach: "3 miles northwest", rows: 500 }, { id: "070HE", name: "Portlock", from_beach: "7 miles east", rows: 24 }],
     tide: { id: "1612340", name: "Honolulu Harbor", miles: 3 },
     map: {
-      box: [-17604200, 2413000, -17561900, 2441700],
-      model: [-158.15, 21.2, -157.76, 21.4],
-      photo_span: [2404000, 2450600],
-      places: [["Barbers Point", -158.107, 21.297], ["White Plains", -158.046, 21.303, "right", "below"], ["Ala Moana", -157.848, 21.286], ["Waikiki", -157.835, 21.276], ["Diamond Head", -157.810, 21.255, "left"]],
-      firstOnPhones: ["White Plains", "Waikiki"],
+      box: [-17608500, 2408000, -17544000, 2442000],
+      list: "right",
+      model: [-158.19, 21.2, -157.6, 21.41],
+      photo: [-17608500, 2400400, -17544000, 2453900],
+      places: [["Barbers Point", -158.107, 21.297, "below"], ["White Plains", -158.046, 21.303, "right", "below"], ["Ala Moana", -157.848, 21.286], ["Waikiki", -157.835, 21.276], ["Diamond Head", -157.810, 21.255, "left"], ["Makapuu Point", -157.649, 21.311, "left"]],
+      morePlaces: [["Ewa Beach", -158.008, 21.314], ["Sandy Beach", -157.673, 21.285, "left"]],
+      firstOnPhones: ["White Plains", "Waikiki", "Makapuu Point"],
     },
   },
   west: {
@@ -41,11 +46,14 @@ export const SHORES = {
     winds: [{ id: "017HE", name: "Waianae", from_beach: "3 miles southeast", rows: 300 }, { id: "MKRH1", name: "Makua", from_beach: "4 miles north", rows: 12 }],
     tide: { id: "1612482", name: "Waianae", miles: 3 },
     map: {
-      box: [-17628600, 2419800, -17578600, 2453700],
-      model: [-158.35, 21.2, -157.91, 21.53],
-      photo_span: [2402900, 2458000],
-      places: [["Makaha", -158.222, 21.477, "right", "left"], ["Waianae", -158.192, 21.445], ["Tracks", -158.132, 21.360], ["Ko Olina", -158.126, 21.336], ["Barbers Point", -158.107, 21.297]],
-      firstOnPhones: ["Makaha", "Tracks"],
+      box: [-17628600, 2414500, -17578600, 2463500],
+      inland: "east",
+      list: "right",
+      model: [-158.35, 21.2, -157.8, 21.65],
+      photo: [-17628600, 2409600, -17556400, 2463500],
+      places: [["Kaena Point", -158.281, 21.575], ["Makaha", -158.222, 21.477, "right", "left"], ["Waianae", -158.192, 21.445], ["Tracks", -158.132, 21.360], ["Ko Olina", -158.126, 21.336], ["Barbers Point", -158.107, 21.297]],
+      morePlaces: [["Yokohama Bay", -158.251, 21.556], ["Makua", -158.230, 21.532], ["Nanakuli", -158.142, 21.376]],
+      firstOnPhones: ["Kaena Point", "Makaha", "Tracks"],
     },
   },
   east: {
@@ -55,11 +63,14 @@ export const SHORES = {
     winds: [{ id: "BELH1", name: "Bellows", from_beach: "2 miles southeast", rows: 100 }, { id: "065HE", name: "Makapuu", from_beach: "8 miles southeast", rows: 24 }],
     tide: { id: "1612376", name: "Waimanalo", miles: 5 },
     map: {
-      box: [-17576200, 2425600, -17533900, 2454300],
-      model: [-157.89, 21.24, -157.605, 21.59],
-      photo_span: [2418100, 2464700],
-      places: [["Mokapu Point", -157.722, 21.459, "left"], ["Kailua", -157.734, 21.398, "left"], ["Waimanalo", -157.700, 21.340, "left"], ["Makapuu", -157.656, 21.311, "left"]],
-      firstOnPhones: ["Kailua", "Makapuu"],
+      box: [-17589500, 2425500, -17529000, 2480500],
+      inland: "west",
+      list: "right",
+      model: [-158.18, 21.2, -157.6, 21.75],
+      photo: [-17610000, 2416100, -17529000, 2480500],
+      places: [["Kahuku Point", -157.982, 21.711], ["Laie", -157.913, 21.648], ["Mokapu Point", -157.722, 21.459, "left"], ["Kailua", -157.734, 21.398, "left"], ["Waimanalo", -157.700, 21.340, "left"], ["Makapuu", -157.656, 21.311, "left"]],
+      morePlaces: [["Punaluu", -157.883, 21.579], ["Kaaawa", -157.847, 21.548], ["Kualoa", -157.836, 21.510], ["Lanikai", -157.716, 21.392]],
+      firstOnPhones: ["Kahuku Point", "Kailua", "Makapuu"],
       preview: "left",
     },
   },

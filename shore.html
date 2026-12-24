@@ -548,11 +548,14 @@ const MAIN = coastPicture($("map")), PREVIEW = coastPicture($("preview-map"));
 let photoProblem = "";
 MAIN.photo.addEventListener("error", () => { photoProblem = "The coastline photo could not be loaded. "; showView(); });
 
+const TALLEST_MAP = 720;
 let mapped;
 function mapFrame() {
   const width = $("map").clientWidth || 280, narrow = width < 600;
   if (mapped?.width === width) return mapped;
-  const [west, south, east, north] = COAST.box, [photoSouth, photoNorth] = COAST.photo_span, scale = (east - west) / width, radius = narrow ? Math.min(98, width * 0.286) : 185;
+  const [boxWest, south, east, north] = COAST.box, [photoWest, photoSouth, photoEast, photoNorth] = COAST.photo;
+  const scale = Math.max((east - boxWest) / width, (north - south) / TALLEST_MAP), west = COAST.inland === "west" ? east - width * scale : boxWest;
+  const radius = narrow ? Math.min(98, width * 0.286) : 185;
   const depth = lat => (north - EARTH_RADIUS * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) / scale;
   const buoyDepth = depth(shore.buoy.at[1]), reach = radius + (narrow ? 34 : 50), top = Math.max(0, reach - buoyDepth);
   const height = Math.round(top + Math.max((north - south) / scale, buoyDepth + reach));
@@ -562,7 +565,7 @@ function mapFrame() {
 
   for (const { land, layer, photo } of [MAIN, PREVIEW]) {
     for (const node of [land, layer]) node.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    for (const [k, v] of Object.entries({ x: 0, y: top + (north - photoNorth) / scale, width, height: (photoNorth - photoSouth) / scale })) photo.setAttribute(k, v);
+    for (const [k, v] of Object.entries({ x: (photoWest - west) / scale, y: top + (north - photoNorth) / scale, width: (photoEast - photoWest) / scale, height: (photoNorth - photoSouth) / scale })) photo.setAttribute(k, v);
   }
   const small = { width: narrow ? 106 : 180, x: 8 }, gap = small.x;
   small.height = Math.round(small.width * height / width);
@@ -615,14 +618,16 @@ function drawWedges(layer, { cx, cy, polar }, wedges) {
 function drawSwellList(layer, { width }, swells) {
   const write = (x, y, text, attrs) => layer.append(svg("text", { x, y, ...attrs }, text));
   const wide = width >= 880, box = { x: 8, y: 14, width: wide ? 250 : 186, height: swells.length * 24 + 6 };
+  if (COAST.list === "right") box.x = width - 8 - box.width;
+  const x = box.x;
   layer.append(svg("rect", { ...box, rx: 6, fill: "#0b1a30", "fill-opacity": 0.7 }));
   swells.forEach((s, i) => {
     const y = 34 + i * 24;
-    layer.append(svg("rect", { x: 16, y: y - 10, width: 10, height: 10, rx: 2, fill: `var(--${s.kind})`, stroke: "#fff" }));
-    write(34, y, ft(s.height), { class: "period" });
-    write(82, y, sec(s.period), { class: "period" });
-    write(122, y, compass(s.direction));
-    if (wide) write(196, y, kj(s.energy));
+    layer.append(svg("rect", { x: x + 8, y: y - 10, width: 10, height: 10, rx: 2, fill: `var(--${s.kind})`, stroke: "#fff" }));
+    write(x + 26, y, ft(s.height), { class: "period" });
+    write(x + 74, y, sec(s.period), { class: "period" });
+    write(x + 114, y, compass(s.direction));
+    if (wide) write(x + 188, y, kj(s.energy));
   });
   return box;
 }
@@ -630,7 +635,7 @@ function drawSwellList(layer, { width }, swells) {
 const SIDES = { left: [-8, 4, "end"], right: [8, 4, "start"], below: [0, 18, "middle"] };
 /** Name the spots, each on the first side where its label is clear of `taken`. Labels that do not fit are left out. */
 function drawPlaces(layer, { width, narrow, at }, taken, { blocked = () => false, feetAt = () => null }) {
-  const first = ([name]) => COAST.firstOnPhones.includes(name) ? 0 : 1, places = narrow ? COAST.places.toSorted((a, b) => first(a) - first(b)) : COAST.places, said = [];
+  const first = ([name]) => COAST.firstOnPhones.includes(name) ? 0 : 1, places = narrow ? COAST.places.toSorted((a, b) => first(a) - first(b)) : [...COAST.places, ...COAST.morePlaces], said = [];
   const spots = places.map(([name, lon, lat, wideSide = "right", phoneSide = wideSide]) => {
     const [x, y] = at(lon, lat);
     return { name, x, y, side: narrow ? phoneSide : wideSide, feet: feetAt(lon, lat), dot: { x: x - 4, y: y - 4, width: 8, height: 8 } };

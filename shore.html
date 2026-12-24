@@ -110,7 +110,7 @@
   <footer class="muted">
     <p>Swell heights, including the outlook, are for open water at the buoy. Heights on the map are for open water about a mile from each spot. Only "Surf height at the beach" shows breaking wave size.</p>
     <p>Groundswell is 10 seconds or longer. Wind swell is 6 to 10 seconds. Chop is under 6 seconds.</p>
-    <p>Data: <a id="buoy-link"></a> and the NOAA GFS wave model. Wave heights on the map: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model, University of Hawaii. <span id="land-sources"></span> Surf height and warnings: National Weather Service in Honolulu. Map photo: USGS The National Map. The swell split is our own estimate.</p>
+    <p>Data: <a id="buoy-link"></a> and the <a href="https://polar.ncep.noaa.gov/waves/">NOAA GFS wave model</a>. Wave heights on the map: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model, University of Hawaii. <span id="land-sources"></span> Surf height and warnings: <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a>. Map photo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>. The swell split is our own estimate.</p>
   </footer>
 </main>
 <script type="module">
@@ -779,8 +779,10 @@ $("wind-note").textContent = `Measured at ${shore.winds[0].name}, then the forec
 $("tide-note").textContent = `Predicted height at ${shore.tide.name}.`;
 $("buoy-link").textContent = `CDIP station ${shore.buoy.cdip}`;
 $("buoy-link").href = `https://cdip.ucsd.edu/m/products/?stn=${shore.buoy.cdip}p1`;
-$("buoy-link").after(` (NOAA buoy ${shore.buoy.ndbc})`);
-$("land-sources").textContent = `Wind: ${shore.winds.map(w => w.name).join(" and ")} weather stations and the National Weather Service. Tide: NOAA predictions for ${shore.tide.name}.`;
+$("buoy-link").after(" (", el("a", { href: `https://www.ndbc.noaa.gov/station_page.php?station=${shore.buoy.ndbc}` }, `NOAA buoy ${shore.buoy.ndbc}`), ")");
+const [firstWind, secondWind] = shore.winds.map(({ id, name }) => el("a", { href: `https://www.weather.gov/wrh/timeseries?site=${id}` }, name));
+$("land-sources").append("Wind: ", firstWind, " and ", secondWind, " weather stations and the National Weather Service. Tide: ",
+  el("a", { href: `https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=${shore.tide.id}` }, `NOAA predictions for ${shore.tide.name}`), ".");
 const MAP_KEYS = { main: { label: "Groundswell", color: "var(--main)" }, wind: { label: "Wind swell", color: "var(--wind)" }, air: { label: "Wind", color: "var(--air)" } };
 for (const [id, lines] of [["map-legend", MAP_KEYS], ["legend", LINES], ["wind-legend", WIND_LINES]])
   $(id).append(...Object.values(lines).map(({ label, color }) => el("span", {}, el("span", { class: "key", style: `background:${color}` }), label)));

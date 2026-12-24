@@ -35,6 +35,7 @@ section { background: var(--surface); border-radius: 12px; padding: 20px; margin
 .notice { border-left: 3px solid var(--wind); padding: 8px 12px; margin-bottom: 16px; background: var(--surface); }
 .notice:empty { display: none; }
 .swell { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--grid); }
+p.swell { display: block; }
 .swell:last-child { border-bottom: 0; }
 .swell .muted { text-wrap: balance; }
 .swell strong { font-size: 24px; line-height: 1.2; font-weight: 600; }

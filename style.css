@@ -115,9 +115,35 @@ details p { margin-top: 10px; font-size: 15px; }
 .scale i { flex: 1; height: 10px; }
 .coasts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 @media (max-width: 960px) { .coasts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .coasts { grid-template-columns: minmax(0, 1fr); } }
 .coast { background: var(--surface); border-radius: 12px; padding: 20px 20px 8px; color: inherit; text-decoration: none; }
 .coast h2::after { content: " \203A"; color: var(--ink-2); }
 .coast .swell strong { font-size: 20px; }
 .coast .swell:not(:has(svg)) { grid-template-columns: 1fr; }
 .coast:hover, .coast:focus-visible { outline: 2px solid var(--main); }
+.brief, .coast-head { display: none; }
+#all-warnings:not(.warning) > summary { display: none; }
+#all-warnings[open].warning > summary { margin-bottom: 12px; }
+#all-warnings .warning:last-child { margin-bottom: 0; }
+#all-warnings:has(.warning) { margin-bottom: 16px; }
+@media (max-width: 560px) {
+  .full { display: none; }
+  .brief { display: block; }
+  .coasts { display: block; background: var(--surface); border-radius: 12px; padding: 8px 12px; }
+  .coast-head, .coast { display: grid; grid-template-columns: 42px 62px 78px minmax(0, 1fr); align-items: center; gap: 8px; }
+  .coast-head { font-size: 13px; }
+  .coast { background: none; border-radius: 0; border-top: 1px solid var(--grid); padding: 5px 0; min-height: 44px; }
+  .coast h2 { font-size: 15px; }
+  .coast h2::after { content: none; }
+  .coast .swell { padding: 0; border: 0; gap: 4px; grid-template-columns: 18px minmax(0, 1fr); }
+  .coast .swell strong { font-size: 15px; white-space: nowrap; }
+  .coast .swell .muted { font-size: 12px; line-height: 1.3; }
+  .overview main { padding-top: 12px; }
+  .overview .top, .overview .shores, .overview section, .overview #all-warnings { margin-bottom: 10px; }
+  .overview section { padding: 10px; }
+  .overview #map-title { display: none; }
+  .overview #all-warnings.warning { padding-block: 8px; }
+  .overview .time { margin: 6px 0 0; }
+  .overview footer { padding: 0 12px; }
+  .overview footer .muted, .overview footer p { font-size: 12px; }
+  .coast .arrow { width: 18px; height: 18px; }
+}

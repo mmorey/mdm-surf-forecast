@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="overview">
 <div id="pull" class="muted" role="status"></div>
 <main>
   <header class="top">
@@ -26,9 +26,12 @@
   </header>
   <nav class="shores" id="shores" aria-label="Shore"></nav>
   <div class="notice" id="notice" role="status"></div>
-  <div id="warnings" role="status"></div>
+  <details id="all-warnings" open data-line="">
+    <summary><strong id="warning-line" role="status"></strong></summary>
+    <div id="warnings"></div>
+  </details>
   <section>
-    <h2>Waves around the island</h2>
+    <h2 id="map-title">Waves around the island</h2>
     <div class="map island" id="map"></div>
     <div class="time" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
@@ -66,7 +69,7 @@ const [WEST, SOUTH, , NORTH] = ISLAND, EAST = -157.6, TOP = mercator(NORTH), SPA
 const HEIGHT_SHARE = SPAN / ((EAST - WEST) * Math.PI / 180);
 
 let width = 0, height = 0;
-const water = el("canvas", { "aria-hidden": "true" }), photo = el("img", { src: "photos/oahu.webp", alt: "" }), labels = svg("svg", { role: "group", "aria-label": "Wave height at each spot" });
+const water = el("canvas", { "aria-hidden": "true" }), photo = el("img", { src: "photos/oahu.webp", alt: "" }), labels = svg("svg", { role: "group", "aria-label": "Waves around the island. Wave height at each spot" });
 $("map").append(photo, water, labels);
 const crests = moveCrests(water, (x, y) => [WEST + x / width * (EAST - WEST), latitude(TOP - y / height * SPAN)]);
 
@@ -113,23 +116,58 @@ function surfNow({ periods }) {
 }
 
 function showCoasts() {
-  $("coasts").replaceChildren(...SHORE_LIST.map(({ key, name, beach, winds }) => {
-    const row = (label, icon, value, detail) => el("div", { class: "swell" }, icon, el("div", {}, el("p", { class: "muted" }, label), el("strong", {}, value), el("p", { class: "muted" }, detail)));
-    const none = (label, source) => row(label, "", "–", missing(source));
-    const surf = data.surf_heights?.[key], buoy = data[`${key}_buoy`], wind = data[`${key}_wind`];
-    const period = surf && surfNow(surf), swell = buoy?.swells.filter(s => s.kind !== "chop").reduce((a, b) => !a || b.energy > a.energy ? b : a, null), breeze = wind && !isStale(wind) ? wind.history.at(-1) : null;
-    return el("a", { class: "coast", href: `shore.html?shore=${key}` }, el("h2", {}, name.replace(", Oahu", "")),
-      period ? row("Surf", "", period.low === period.high ? `${period.low} ft` : `${period.low} to ${period.high} ft`, halfDay(period.day, period.half)) : none("Surf", "surf_heights"),
-      swell ? row("Swell", arrow(swell.direction, swell.kind), `${ft(swell.height)} at ${sec(swell.period)}`, swellName(swell)) : buoy ? row("Swell", "", "Flat", "No swell of 6 seconds or longer") : none("Swell", `${key}_buoy`),
-      breeze ? row("Wind", arrow(breeze.direction, "air"), mph(breeze.speed), `${breeze.direction == null ? "" : `${point(breeze.direction)}, ${shoreWind(breeze.direction, beach.faces)}, `}at ${winds[0].name}`) : none("Wind", `${key}_wind`));
-  }));
+  // Each cell holds the full text for a card and a short one for the phone table. The style sheet shows one of them.
+  const cell = (label, icon, [value, detail], [brief, note]) => el("div", { class: "swell" }, icon,
+    el("div", { class: "full" }, el("p", { class: "muted" }, label), el("strong", {}, value), el("p", { class: "muted" }, detail)),
+    el("div", { class: "brief" }, el("strong", {}, brief), el("p", { class: "muted" }, note)));
+  const none = (label, source) => cell(label, "", ["–", missing(source)], ["–", data.pending.has(source) ? "Loading…" : "No data"]);
+  const surfCell = key => {
+    const surf = data.surf_heights?.[key];
+    if (!surf) return none("Surf", "surf_heights");
+    const { low, high, day, half } = surfNow(surf);
+    return cell("Surf", "", [low === high ? `${low} ft` : `${low} to ${high} ft`, halfDay(day, half)], [low === high ? `${low} ft` : `${low}–${high} ft`, ""]);
+  };
+  const swellCell = key => {
+    const buoy = data[`${key}_buoy`];
+    if (!buoy) return none("Swell", `${key}_buoy`);
+    const swell = buoy.swells.filter(s => s.kind !== "chop").reduce((a, b) => !a || b.energy > a.energy ? b : a, null);
+    if (!swell) return cell("Swell", "", ["Flat", "No swell of 6 seconds or longer"], ["Flat", ""]);
+    return cell("Swell", arrow(swell.direction, swell.kind), [`${ft(swell.height)} at ${sec(swell.period)}`, swellName(swell)],
+      [ft(swell.height), `${sec(swell.period)}${swell.direction == null ? "" : ` ${point(swell.direction)}`}`]);
+  };
+  const windCell = ({ key, beach, winds }) => {
+    const wind = data[`${key}_wind`], breeze = wind && !isStale(wind) ? wind.history.at(-1) : null;
+    if (!breeze) return none("Wind", `${key}_wind`);
+    const side = breeze.direction == null ? "" : shoreWind(breeze.direction, beach.faces);
+    return cell("Wind", arrow(breeze.direction, "air"), [mph(breeze.speed), `${side && `${point(breeze.direction)}, ${side}, `}at ${winds[0].name}`], [mph(breeze.speed), capital(side)]);
+  };
+  const head = el("div", { class: "coast-head muted", "aria-hidden": "true" }, ...["", "Surf", "Swell", "Wind"].map(label => el("span", {}, label)));
+  $("coasts").replaceChildren(head, ...SHORE_LIST.map(shore => el("a", { class: "coast", href: `shore.html?shore=${shore.key}` },
+    el("h2", {}, el("span", { class: "full" }, shore.name.replace(", Oahu", "")), el("span", { class: "brief" }, shore.facing)),
+    surfCell(shore.key), swellCell(shore.key), windCell(shore))));
 }
+
+const phone = matchMedia("(max-width: 560px)");
+/** On a phone, two or more warnings fold into one line that names the most urgent one. */
+function foldWarnings() {
+  const box = $("all-warnings"), list = [...$("warnings").children], fold = phone.matches && list.length > 1;
+  const line = fold ? `${list[0].querySelector("strong").textContent} and ${list.length - 1} more` : "";
+  // The same line again means nothing changed, so a list that the reader opened stays open.
+  if (box.dataset.line === line) return;
+  box.dataset.line = line;
+  box.open = !fold;
+  box.className = fold ? list[0].className : "";
+  $("warning-line").textContent = line;
+}
+phone.addEventListener("change", foldWarnings);
 
 function show(latest) {
   data = latest;
   const names = SHORE_LIST.map(({ key }) => `${key}_warnings`), loaded = SHORE_LIST.filter(({ key }) => data[`${key}_warnings`]);
-  if (!names.some(name => data.pending.has(name)))
+  if (!names.some(name => data.pending.has(name))) {
     showWarnings(loaded.length === SHORE_LIST.length ? joinWarnings(loaded.map(({ key, name }) => [name.replace(", Oahu", ""), data[`${key}_warnings`]])) : null);
+    foldWarnings();
+  }
   showMap();
   showCoasts();
   $("notice").textContent = data.errors.join(" ");

@@ -36,16 +36,21 @@
   </section>
   <section>
     <h2>Swell and wind</h2>
-    <div class="legend" id="map-legend"></div>
-    <div class="map" id="map"></div>
-    <div class="scale" id="scale" aria-hidden="true"></div>
+    <div class="map-frame">
+      <div class="map" id="map"></div>
+      <button type="button" id="preview"><span class="map" id="preview-map"></span><b id="preview-name"></b></button>
+    </div>
+    <div class="map-key">
+      <div class="legend" id="map-legend"></div>
+      <div class="scale" id="scale" aria-hidden="true"></div>
+    </div>
     <div class="time" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
       <p class="muted" id="time-swells"></p>
       <input type="range" id="time-slider" step="1800000" aria-label="Time shown on the map">
       <svg id="time-days" height="20" aria-hidden="true"></svg>
     </div>
-    <p class="muted" id="map-note">Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. Move the slider to see the last 2 days and the next 7 days. The purple arrow points the way the wind blows. The colors show the wave height, and each spot shows the height about a mile offshore.</p>
+    <p class="muted" id="map-note"></p>
   </section>
   <section>
     <h2>Surf height at the beach</h2>
@@ -439,8 +444,14 @@ function showForecast({ station, forecast: { cycle, hours }, wind_forecast: wind
 }
 
 const COAST = shore.map, EARTH_RADIUS = 6378137, METRES_PER_DEGREE = EARTH_RADIUS * Math.PI / 180;
-const photo = svg("image", { preserveAspectRatio: "none", href: `photos/${shore.key}-land.webp` });
-photo.addEventListener("error", () => { $("map-note").prepend("The coastline photo could not be loaded. "); });
+const VIEWS = {
+  swell: { name: "Swell compass", note: "Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. The compass sits on the buoy. The purple arrow points the way the wind blows. Move the slider to see the last 2 days and the next 7 days." },
+  waves: { name: "Wave heights", note: "The colors show the wave height. Each spot shows the height about a mile offshore, not the size of breaking waves. Move the slider to see the last 2 days and about the next 6 days." },
+};
+const VIEW_KEY = "map-view";
+let view = "swell";
+// Private browsing can block storage.
+try { if (localStorage.getItem(VIEW_KEY) === "waves") view = "waves"; } catch {}
 
 function mapArrow(x, y, direction, length, thickness, color) {
   const w = thickness / 2, head = thickness * 1.3 + 4, tip = length / 2, neck = tip - head * 1.3;
@@ -525,144 +536,196 @@ function showMoment() {
   showDays(t0, t1, now);
 }
 
-let base;
-const water = el("canvas", { "aria-hidden": "true" });
-let painted;
-function paintWater(step, { width, height, toLonLat }) {
-  const key = [data.waves?.times[step], width].join();
-  if (key === painted) return;
-  painted = key;
-  $("scale").style.visibility = step == null ? "hidden" : "visible";
-  paintBands(water, data.waves, step, width, height, toLonLat);
+/** One picture of the coast. The page has two: the map and the small preview of the other view. */
+function coastPicture(host) {
+  const water = el("canvas", { "aria-hidden": "true" }), land = svg("svg", { "aria-hidden": "true" }), layer = svg("svg", { role: "img" });
+  const photo = svg("image", { preserveAspectRatio: "none", href: `photos/${shore.key}-land.webp` });
+  land.append(photo);
+  host.append(water, land, layer);
+  return { water, land, layer, photo, painted: null };
+}
+const MAIN = coastPicture($("map")), PREVIEW = coastPicture($("preview-map"));
+let photoProblem = "";
+MAIN.photo.addEventListener("error", () => { photoProblem = "The coastline photo could not be loaded. "; showView(); });
+
+let mapped;
+function mapFrame() {
+  const width = $("map").clientWidth || 280, narrow = width < 600;
+  if (mapped?.width === width) return mapped;
+  const [west, south, east, north] = COAST.box, [photoSouth, photoNorth] = COAST.photo_span, scale = (east - west) / width, radius = narrow ? Math.min(98, width * 0.286) : 185;
+  const depth = lat => (north - EARTH_RADIUS * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) / scale;
+  const buoyDepth = depth(shore.buoy.at[1]), reach = radius + (narrow ? 34 : 50), top = Math.max(0, reach - buoyDepth);
+  const height = Math.round(top + Math.max((north - south) / scale, buoyDepth + reach));
+  const at = (lon, lat) => [(lon * METRES_PER_DEGREE - west) / scale, top + depth(lat)], [cx, cy] = at(...shore.buoy.at);
+  const polar = (angle, distance) => [cx + Math.sin(angle * Math.PI / 180) * distance, cy - Math.cos(angle * Math.PI / 180) * distance];
+  const toLonLat = (x, y) => [(west + x * scale) / METRES_PER_DEGREE, (2 * Math.atan(Math.exp((north - (y - top) * scale) / EARTH_RADIUS)) - Math.PI / 2) * 180 / Math.PI];
+
+  for (const { land, layer, photo } of [MAIN, PREVIEW]) {
+    for (const node of [land, layer]) node.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    for (const [k, v] of Object.entries({ x: 0, y: top + (north - photoNorth) / scale, width, height: (photoNorth - photoSouth) / scale })) photo.setAttribute(k, v);
+  }
+  const small = { width: narrow ? 106 : 180, x: 8 }, gap = small.x;
+  small.height = Math.round(small.width * height / width);
+  small.y = height - gap - small.height;
+  if (COAST.preview !== "left") small.x = width - gap - small.width;
+  $("map").style.height = `${height}px`;
+  $("preview").style.cssText = `left: ${small.x}px; top: ${small.y}px; width: ${small.width}px; height: ${small.height}px`;
+  return mapped = { width, height, narrow, radius, cx, cy, at, polar, toLonLat, preview: small };
 }
 
-function mapBase() {
-  const host = $("map"), width = Math.max(host.clientWidth, 280), narrow = width < 600;
-  if (base?.width === width) return base;
-  const screen = narrow ? "phone" : "wide", [west, south, east, north] = COAST.view[screen], [boxWest, , boxEast] = COAST.box, [photoSouth, photoNorth] = COAST.photo_span;
-  const scale = (east - west) / width, height = Math.round((north - south) / scale), size = { viewBox: `0 0 ${width} ${height}` };
-  const place = (x, y) => [(x - west) / scale, (north - y) / scale];
-  const at = (lon, lat) => place(lon * METRES_PER_DEGREE, EARTH_RADIUS * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)));
-  const toLonLat = (x, y) => [(west + x * scale) / METRES_PER_DEGREE, (2 * Math.atan(Math.exp((north - y * scale) / EARTH_RADIUS)) - Math.PI / 2) * 180 / Math.PI];
-
-  const [left, top] = place(boxWest, photoNorth);
-  for (const [k, v] of Object.entries({ x: left, y: top, width: (boxEast - boxWest) / scale, height: (photoNorth - photoSouth) / scale })) photo.setAttribute(k, v);
-  const land = svg("svg", { ...size, "aria-hidden": "true" }), layer = svg("svg", { ...size, role: "img" });
-  land.append(photo);
-
-  const cx = COAST.dial[screen][0] * width, cy = COAST.dial[screen][1] * height, radius = narrow ? 45 : Math.min(130, width * 0.12);
-  const polar = (angle, distance) => [cx + Math.sin(angle * Math.PI / 180) * distance, cy - Math.cos(angle * Math.PI / 180) * distance];
-  host.style.height = `${height}px`;
-  host.replaceChildren(water, land, layer);
-  base = { layer, width, height, narrow, at, toLonLat, cx, cy, radius, polar };
-  return base;
+function paintWater(picture, step, { width, height, toLonLat }) {
+  const key = [data.waves?.times[step], width].join();
+  if (key === picture.painted) return;
+  picture.painted = key;
+  paintBands(picture.water, data.waves, step, width, height, toLonLat);
 }
 
 const overlap = (a, b, gap = 0) => a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height + gap && b.y < a.y + a.height + gap;
+/** Whether a box comes closer to a point than `room`. */
+const isNear = (box, x, y, room) => Math.hypot(Math.max(box.x - x, 0, x - box.x - box.width), Math.max(box.y - y, 0, y - box.y - box.height)) < room;
 
-function drawDial(layer, { narrow, cx, cy, radius, polar }) {
-  layer.append(svg("circle", { cx, cy, r: radius, fill: "#0b1a30", "fill-opacity": 0.55, stroke: "#fff", "stroke-width": 2 }));
-  const faint = { fill: "none", stroke: "#fff", "stroke-opacity": 0.35, "stroke-dasharray": "3 4" };
-  for (const share of [0.25, 0.5, 0.75]) layer.append(svg("circle", { cx, cy, r: radius * share, ...faint }));
-  for (let angle = 0; angle < 360; angle += narrow ? 90 : 45) {
-    const [x, y] = polar(angle, radius), [lx, ly] = polar(angle, radius + (angle % 180 ? 17 : 13));
-    layer.append(svg("line", { x1: cx, y1: cy, x2: x, y2: y, ...faint }));
-    layer.append(svg("text", { x: lx, y: ly + 4, "text-anchor": "middle", class: "degree" }, `${angle}°`));
+const FAINT = { fill: "none", stroke: "#fff", "stroke-opacity": 0.35, "stroke-dasharray": "3 4" };
+function drawDial(layer, { cx, cy, radius, polar }, ringWidth) {
+  layer.append(svg("circle", { cx, cy, r: radius, fill: "#0b1a30", "fill-opacity": 0.4, stroke: "#fff", "stroke-width": ringWidth }));
+  for (const share of [0.25, 0.5, 0.75]) layer.append(svg("circle", { cx, cy, r: radius * share, ...FAINT }));
+  for (let angle = 0; angle < 360; angle += 45) {
+    const [x, y] = polar(angle, radius);
+    layer.append(svg("line", { x1: cx, y1: cy, x2: x, y2: y, ...FAINT }));
   }
 }
 
-function drawPlaces(layer, { width, narrow, at }, step) {
-  const dot = (x, y, side, label, attrs) => {
-    layer.append(svg("circle", { cx: x, cy: y, r: 3, fill: "#fff", class: "dot", ...attrs }));
-    const [dx, dy, anchor] = { left: [-8, 4, "end"], right: [8, 4, "start"], below: [0, 18, "middle"] }[side];
-    const text = svg("text", { x: x + dx, y: y + dy, "text-anchor": anchor }, label);
-    layer.append(text);
-    return text;
-  };
-  const heights = [];
-  for (const [name, lon, lat, wideSide = "right", phoneSide = wideSide] of COAST.places.filter(([name]) => !narrow || COAST.onPhones.includes(name))) {
-    const [x, y] = at(lon, lat), feet = step == null ? null : spotFeet(data.waves, step, lon, lat);
-    const text = dot(x, y, narrow ? phoneSide : wideSide, narrow ? name.replace(/ (Bay|Beach)$/, "") : name);
-    if (feet == null) continue;
-    text.append(" ", svg("tspan", { class: "period" }, ft(feet)));
-    heights.push(`${name} ${ft(feet)}`);
-    const box = text.getBBox(), overRight = box.x + box.width > width - 4;
-    if (overRight || box.x < 4) for (const [k, v] of Object.entries({ x: overRight ? width - 6 : 6, y: y + 20, "text-anchor": overRight ? "end" : "start" })) text.setAttribute(k, v);
+function drawDegrees(layer, { width, radius, polar }, taken) {
+  for (let angle = 0; angle < 360; angle += 45) {
+    const [x, y] = polar(angle, radius + 16), mark = svg("text", { x, y: y + 4, "text-anchor": "middle" }, `${angle}°`);
+    layer.append(mark);
+    const box = mark.getBBox();
+    if (box.x < 2 || box.x + box.width > width - 2 || taken.some(t => overlap(t, box))) mark.remove();
   }
-  dot(...at(...shore.buoy.at), COAST.buoy_label, "Buoy", { r: 4, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 });
-  return heights;
+}
+
+function drawWedges(layer, { cx, cy, polar }, wedges) {
+  for (const { s, reach } of [...wedges].sort((a, b) => b.reach - a.reach)) {
+    const [x1, y1] = polar(s.direction - 6, reach), [x2, y2] = polar(s.direction + 6, reach);
+    layer.append(svg("path", { d: `M${cx} ${cy}L${x1} ${y1}A${reach} ${reach} 0 0 1 ${x2} ${y2}Z`, fill: `var(--${s.kind})`, "fill-opacity": 0.9,
+      stroke: "#fff", "stroke-width": 1.5, "stroke-linejoin": "round" }));
+  }
+  layer.append(svg("circle", { cx, cy, r: 5, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 }));
+}
+
+function drawSwellList(layer, { width }, swells) {
+  const write = (x, y, text, attrs) => layer.append(svg("text", { x, y, ...attrs }, text));
+  const wide = width >= 880, box = { x: 8, y: 14, width: wide ? 250 : 186, height: swells.length * 24 + 6 };
+  layer.append(svg("rect", { ...box, rx: 6, fill: "#0b1a30", "fill-opacity": 0.7 }));
+  swells.forEach((s, i) => {
+    const y = 34 + i * 24;
+    layer.append(svg("rect", { x: 16, y: y - 10, width: 10, height: 10, rx: 2, fill: `var(--${s.kind})`, stroke: "#fff" }));
+    write(34, y, ft(s.height), { class: "period" });
+    write(82, y, sec(s.period), { class: "period" });
+    write(122, y, compass(s.direction));
+    if (wide) write(196, y, kj(s.energy));
+  });
+  return box;
+}
+
+const SIDES = { left: [-8, 4, "end"], right: [8, 4, "start"], below: [0, 18, "middle"] };
+/** Name the spots, each on the first side where its label is clear of `taken`. Labels that do not fit are left out. */
+function drawPlaces(layer, { width, narrow, at }, taken, { blocked = () => false, feetAt = () => null }) {
+  const first = ([name]) => COAST.firstOnPhones.includes(name) ? 0 : 1, places = narrow ? COAST.places.toSorted((a, b) => first(a) - first(b)) : COAST.places, said = [];
+  const spots = places.map(([name, lon, lat, wideSide = "right", phoneSide = wideSide]) => {
+    const [x, y] = at(lon, lat);
+    return { name, x, y, side: narrow ? phoneSide : wideSide, feet: feetAt(lon, lat), dot: { x: x - 4, y: y - 4, width: 8, height: 8 } };
+  });
+  for (const { name, x, y, side, feet, dot } of spots) {
+    if (blocked(dot)) continue;
+    for (const [dx, dy, anchor] of new Set([side, ...Object.keys(SIDES)].map(s => SIDES[s]))) {
+      const text = svg("text", { x: x + dx, y: y + dy, "text-anchor": anchor }, narrow ? name.replace(/ (Bay|Beach)$/, "") : name);
+      if (feet != null) text.append(" ", svg("tspan", { class: "period" }, ft(feet)));
+      layer.append(text);
+      const box = text.getBBox();
+      if (box.x < 3 || box.x + box.width > width - 3 || blocked(box) || taken.some(t => overlap(t, box))) { text.remove(); continue; }
+      layer.append(svg("circle", { cx: x, cy: y, r: 3, fill: "#fff" }));
+      taken.push(box, dot);
+      if (feet != null) said.push(`${name} ${ft(feet)}`);
+      break;
+    }
+  }
+  return said;
 }
 
 /** The arrow sits across the ring, beyond the longest wedge. Without a direction, only the label shows, at the right. */
 function drawWind(layer, { narrow, radius, polar }, { direction }) {
-  const size = narrow ? 24 : 44, [x, y] = polar(direction ?? 90, radius);
-  if (direction != null) layer.append(mapArrow(x, y, direction, size, narrow ? 5 : 8, "var(--air)"));
+  const size = narrow ? 34 : 48, [x, y] = polar(direction ?? 90, radius);
+  if (direction != null) layer.append(mapArrow(x, y, direction, size, narrow ? 6 : 9, "var(--air)"));
   return { x, y, reach: size / 2 + 2, box: { x: x - size / 2, y: y - size / 2, width: size, height: size } };
 }
 
-function placeWind(layer, { width, height, cx, cy, radius }, { x, y, reach }, lines) {
+function placeWind(layer, { width, height, cx, cy, radius }, { x, y, reach }, lines, taken) {
   const label = svg("text", { "text-anchor": "middle" });
   label.append(...lines.map((line, i) => svg("tspan", { x: 0, dy: i ? 15 : 0, class: i ? "" : "big" }, line)));
   layer.append(label);
-  const box = label.getBBox(), taken = [...layer.querySelectorAll("text:not(.degree)")].filter(t => t !== label).map(t => t.getBBox());
+  const box = label.getBBox();
   let best = { dx: x, dy: y, cost: Infinity };
   for (let dx = 4 - box.x; dx <= width - 4 - box.x - box.width; dx += 4) for (let dy = 4 - box.y; dy <= height - 4 - box.y - box.height; dy += 4) {
-    const spot = { x: box.x + dx, y: box.y + dy, width: box.width, height: box.height }, middle = [spot.x + spot.width / 2, spot.y + spot.height / 2];
-    const cost = Math.hypot(middle[0] - x, middle[1] - y);
-    const near = (px, py, room) => Math.hypot(Math.max(spot.x - px, 0, px - spot.x - spot.width), Math.max(spot.y - py, 0, py - spot.y - spot.height)) < room;
-    if (cost < best.cost && !near(cx, cy, radius + 3) && !near(x, y, reach) && !taken.some(t => overlap(spot, t, 3))) best = { dx, dy, cost };
+    const spot = { x: box.x + dx, y: box.y + dy, width: box.width, height: box.height }, cost = Math.hypot(spot.x + spot.width / 2 - x, spot.y + spot.height / 2 - y);
+    if (cost < best.cost && !isNear(spot, cx, cy, radius + 3) && !isNear(spot, x, y, reach) && !taken.some(t => overlap(spot, t, 3))) best = { dx, dy, cost };
   }
   label.setAttribute("transform", `translate(${best.dx} ${best.dy})`);
   return { x: box.x + best.dx, y: box.y + best.dy, width: box.width, height: box.height };
 }
 
-const PHONE_PERIODS = 3;
-function showMap(swells, strongest, breeze, t) {
-  const map = mapBase(), { layer, width, narrow, cx, cy, radius, polar } = map, spoken = [];
-  const write = (x, y, text, attrs) => layer.append(svg("text", { x, y, ...attrs }, text));
-  const step = data.waves ? stepAt(data.waves, t) : null;
-  layer.replaceChildren();
-  paintWater(step, map);
-
+function drawCompass({ layer }, map, swells, strongest, breeze, small) {
   // A wedge's area grows with the square of its length, so the root makes the area show the energy.
-  const reachOf = s => radius * 0.74 * Math.sqrt(s.energy / strongest), byEnergy = [...swells].sort((a, b) => b.energy - a.energy);
-  drawDial(layer, map);
-  for (const s of byEnergy) {
-    const reach = reachOf(s);
-    const [x1, y1] = polar(s.direction - 6, reach), [x2, y2] = polar(s.direction + 6, reach);
-    layer.append(svg("path", { d: `M${cx} ${cy}L${x1} ${y1}A${reach} ${reach} 0 0 1 ${x2} ${y2}Z`, fill: `var(--${s.kind})`, "fill-opacity": 0.9,
-      stroke: "#fff", "stroke-width": 1.5, "stroke-linejoin": "round" }));
+  const { cx, cy, radius } = map, wedges = swells.map(s => ({ s, reach: radius * 0.74 * Math.sqrt(s.energy / strongest) }));
+  drawDial(layer, map, small ? 5 : 2);
+  if (small) { drawWedges(layer, map, wedges); return []; }
+  const taken = [map.preview], wind = breeze && drawWind(layer, map, breeze);
+  if (!map.narrow && swells.length) taken.push(drawSwellList(layer, map, swells));
+  if (wind && breeze.direction != null) taken.push(wind.box);
+  drawPlaces(layer, map, taken, { blocked: box => isNear(box, cx, cy, radius + 4) });
+  drawWedges(layer, map, wedges);
+  for (const { x, y, s } of placePeriods(wedges, { ...map, limit: radius - 8 }, taken)) {
+    const text = svg("text", { x, y: y + 5, "text-anchor": "middle", class: "period" }, sec(s.period));
+    layer.append(text);
+    taken.push(text.getBBox());
   }
-  layer.append(svg("circle", { cx, cy, r: narrow ? 3 : 5, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 }));
-  swells.forEach(s => spoken.push(`${ft(s.height)} ${swellName(s)} at ${sec(s.period)}`));
-  if (!narrow && swells.length) {
-    layer.append(svg("rect", { x: 8, y: 14, width: width >= 880 ? 250 : 186, height: swells.length * 24 + 6, rx: 6, fill: "#0b1a30", "fill-opacity": 0.7 }));
-    swells.forEach((s, i) => {
-      const y = 34 + i * 24;
-      layer.append(svg("rect", { x: 16, y: y - 10, width: 10, height: 10, rx: 2, fill: `var(--${s.kind})`, stroke: "#fff" }));
-      write(34, y, ft(s.height), { class: "period" });
-      write(82, y, sec(s.period), { class: "period" });
-      write(122, y, compass(s.direction));
-      if (width >= 880) write(196, y, kj(s.energy));
-    });
-  }
-  const heights = drawPlaces(layer, map, step), labelBoxes = () => [...layer.querySelectorAll("text:not(.degree)")].map(t => t.getBBox()), dots = [...layer.querySelectorAll(".dot")].map(d => d.getBBox()), names = [...labelBoxes(), ...dots], wind = breeze && drawWind(layer, map, breeze);
-  if (wind) names.push(wind.box);
-  const labelled = narrow ? byEnergy.slice(0, PHONE_PERIODS) : swells;
-  for (const { x, y, s } of placePeriods(labelled.map(s => ({ s, reach: reachOf(s) })), { cx, cy, limit: narrow ? radius + 12 : radius - 8, polar }, names))
-    write(x, y + 5, sec(s.period), { "text-anchor": "middle", class: "period" });
+  if (wind) taken.push(placeWind(layer, map, wind, [mph(breeze.speed), breeze.source], taken));
+  drawDegrees(layer, map, taken);
+  const spoken = swells.map(s => `${ft(s.height)} ${swellName(s)} at ${sec(s.period)}`);
+  return breeze ? [...spoken, `wind ${mph(breeze.speed)}${breeze.direction == null ? "" : ` from ${compass(breeze.direction)}`}, ${breeze.source}`] : spoken;
+}
 
-  const blocked = labelBoxes();
-
-  if (wind) {
-    if (breeze.direction != null) blocked.push(wind.box);
-    blocked.push(placeWind(layer, map, wind, [mph(breeze.speed), breeze.source]));
-    spoken.push(`wind ${mph(breeze.speed)}${breeze.direction == null ? "" : ` from ${compass(breeze.direction)}`}, ${breeze.source}`);
+function drawHeights(picture, map, step, small) {
+  const { layer } = picture;
+  paintWater(picture, step, map);
+  if (small) return [];
+  if (step == null) {
+    const text = data.waves ? "No wave model data for this time" : missing("waves");
+    layer.append(svg("text", { x: map.width / 2, y: 28, "text-anchor": "middle", class: "period" }, text));
+    return [text];
   }
-  for (const mark of layer.querySelectorAll(".degree")) if (blocked.some(b => overlap(mark.getBBox(), b))) mark.remove();
-  if (heights.length) spoken.push(`Wave height about a mile offshore: ${heights.join(", ")}`);
-  layer.setAttribute("aria-label", `Map of the ${shore.name}. ${spoken.join(". ")}.`);
-  return narrow;
+  const heights = drawPlaces(layer, map, [map.preview], { feetAt: (lon, lat) => spotFeet(data.waves, step, lon, lat) });
+  return [`Wave height about a mile offshore: ${heights.join(", ")}`];
+}
+
+function showMap(swells, strongest, breeze, t) {
+  const map = mapFrame(), step = data.waves ? stepAt(data.waves, t) : null;
+  for (const picture of [MAIN, PREVIEW]) {
+    const small = picture === PREVIEW, heights = (view === "waves") !== small;
+    picture.layer.replaceChildren();
+    picture.water.style.visibility = heights ? "" : "hidden";
+    const spoken = heights ? drawHeights(picture, map, step, small) : drawCompass(picture, map, swells, strongest, breeze, small);
+    if (!small) picture.layer.setAttribute("aria-label", `${VIEWS[view].name}, ${shore.name}. ${spoken.join(". ")}.`);
+  }
+  return map.narrow;
+}
+
+function showView() {
+  const other = VIEWS[view === "waves" ? "swell" : "waves"].name;
+  $("preview-name").textContent = other;
+  $("preview").setAttribute("aria-label", `Show ${other.toLowerCase()}`);
+  $("map-legend").hidden = view === "waves";
+  $("scale").hidden = view === "swell";
+  $("map-note").textContent = photoProblem + VIEWS[view].note;
 }
 
 function drawCharts() {
@@ -705,6 +768,7 @@ document.title = `${shore.name} surf report`;
 $("place").textContent = shore.name;
 shoreLinks(SHORES, shore.key);
 showScale();
+showView();
 $("method").search = location.search;
 $("wind-note").textContent = `Measured at ${shore.winds[0].name}, then the forecast for ${shore.beach.name}`;
 $("tide-note").textContent = `Predicted height at ${shore.tide.name}.`;
@@ -716,6 +780,12 @@ const MAP_KEYS = { main: { label: "Groundswell", color: "var(--main)" }, wind: {
 for (const [id, lines] of [["map-legend", MAP_KEYS], ["legend", LINES], ["wind-legend", WIND_LINES]])
   $(id).append(...Object.values(lines).map(({ label, color }) => el("span", {}, el("span", { class: "key", style: `background:${color}` }), label)));
 $("time-slider").addEventListener("input", e => { picked = Number(e.target.value); showMoment(); });
+$("preview").addEventListener("click", () => {
+  view = view === "waves" ? "swell" : "waves";
+  try { localStorage.setItem(VIEW_KEY, view); } catch {}
+  showView();
+  if (data) showMoment();
+});
 $("time-now").addEventListener("click", () => { picked = null; showMoment(); $("time-slider").focus(); });
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(drawCharts, 100); });

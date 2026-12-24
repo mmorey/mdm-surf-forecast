@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import * as outlook from "../js/outlook.js";
-import { nights, sunDays } from "../js/sun.js";
+import { HORIZON_DEG, nights, sunDays } from "../js/sun.js";
 
 const HOUR = 36e5, ZONE = "Pacific/Honolulu", WAIMEA = [21.642, -158.066];
 const NOW = Date.parse("2026-12-23T22:00Z");
@@ -53,4 +53,11 @@ test("nights are cut to the span", () => {
 test("method page states the outlook settings", async () => {
   const page = await readFile(new URL("../method.html", import.meta.url), "utf8");
   for (const text of [`at least ${outlook.EVENT_MIN_HEIGHT_FT} ft`, `at least ${outlook.EVENT_MIN_RISE_SHARE * 100}%`, `next ${outlook.EXACT_DAYS} days`]) assert.ok(page.includes(text), text);
+});
+
+test("method page sun example matches the code", async () => {
+  const page = await readFile(new URL("../method.html", import.meta.url), "utf8");
+  const { rise, set } = sunDays(NOW, NOW, WAIMEA).find(d => d.rise < NOW && d.set > NOW);
+  const clock = t => new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hour: "numeric", minute: "2-digit" }).format(t).replace("\u202f", " ");
+  for (const text of [`sunrise at ${clock(rise)} and sunset at ${clock(set)}`, `The result is ${clock((rise + set) / 2)}`, `${-HORIZON_DEG}° below`]) assert.ok(page.includes(text), text);
 });

@@ -1,7 +1,7 @@
 const DAY = 864e5, J2000 = Date.UTC(2000, 0, 1, 12);
 const sin = d => Math.sin(d * Math.PI / 180), cos = d => Math.cos(d * Math.PI / 180);
 // Air bends sunlight, and the sun counts as up while any part of its disc shows.
-const HORIZON_DEG = -0.833;
+export const HORIZON_DEG = -0.833;
 
 /** Sunrise and sunset, in ms, of the solar day whose noon is `day` days after 1 January 2000 at this longitude. */
 function sunOf(day, [lat, lon]) {

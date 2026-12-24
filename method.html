@@ -65,11 +65,12 @@
           <tr><td>Surf height at the beach</td><td>National Weather Service <a href="https://api.weather.gov/products/types/SRF/locations/HFO/latest">Surf Zone Forecast for Hawaii</a></td><td>Two or three times a day</td></tr>
           <tr><td>Warnings</td><td>National Weather Service active alerts for the land at each beach</td><td>When they change</td></tr>
           <tr><td>Tide</td><td>NOAA tide predictions for the nearest station on each shore</td><td>Calculated ahead of time</td></tr>
+          <tr><td>Sunrise and sunset</td><td>Calculated on this page from the date and the location of each beach. See <a href="#sun">how</a></td><td>Every time the page checks for new data</td></tr>
           <tr><td>Coastline photo</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos, stored with this page</td><td>Rarely</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Your browser loads everything straight from these sources and does the calculations itself. It checks for new data every 10 minutes, and when you pull down to refresh.</p>
+    <p>Your browser loads everything else straight from these sources and does the calculations itself. It checks for new data every 10 minutes, and when you pull down to refresh.</p>
     <h3>Stations for each shore</h3>
     <div class="scroll">
       <table>
@@ -465,7 +466,6 @@
     </svg>
     <p>We compared 9 days of forecasts from December 2026 with the North, East and West buoys. Up to 2 days ahead, the typical peak time was 1 to 4 hours off. At 4 to 7 days ahead it was 9 to 13 hours off, and most peaks were missed by more than a day or not forecast at all. So the outlook gives a part of the day only for the next 2 days, and after that it says "around" a day.</p>
     <p>Heights are less certain. In the same test, North Shore peaks were about 2.5 ft higher at the buoy than in forecasts up to 4 days ahead.</p>
-    <p>We calculate sunrise and sunset for the beach on each shore. Shaded bands in the charts are night.</p>
   </section>
 
   <section id="noaa">
@@ -581,6 +581,36 @@
     </ul>
     <p>The other shores turn these directions to match their own beach. A beach on the same shore can face another way.</p>
     <p>Each compass direction here covers 45°. The labels for the live wind use the direction at each station and the way the beach in the table faces. The wind at the beach can differ.</p>
+  </section>
+
+  <section id="sun">
+    <h2>How we calculate sunrise and sunset</h2>
+    <p>Sunrise and sunset do not come from a data source. Your browser calculates them with the standard <a href="https://en.wikipedia.org/wiki/Sunrise_equation">sunrise equation</a>, which needs only the date and the location of the beach. This example is Waimea Bay on December 23, 2026.</p>
+    <svg class="diagram" viewBox="0 0 360 176" role="img" aria-label="The sun's path over Waimea Bay. It rises at 7:07 AM, is highest at 12:31 PM and sets at 5:55 PM. Sunrise and sunset are each 5 hours 24 minutes from the middle.">
+      <path d="M50 120Q180 -40 310 120" fill="none" stroke="var(--wind)" stroke-width="2.5"/>
+      <line x1="10" x2="350" y1="120" y2="120" stroke="var(--ink-2)"/>
+      <line x1="180" x2="180" y1="40" y2="120" stroke="var(--axis)" stroke-dasharray="3 4"/>
+      <circle cx="50" cy="120" r="7" fill="var(--wind)"/>
+      <circle cx="180" cy="40" r="7" fill="var(--wind)"/>
+      <circle cx="310" cy="120" r="7" fill="var(--wind)"/>
+      <text x="180" y="24" text-anchor="middle" class="ink" font-weight="600">Highest, 12:31 PM</text>
+      <text x="124" y="112" text-anchor="middle">5 h 24 min</text>
+      <text x="236" y="112" text-anchor="middle">5 h 24 min</text>
+      <text x="50" y="146" text-anchor="middle" class="ink" font-weight="600">Sunrise</text>
+      <text x="50" y="162" text-anchor="middle" class="ink">7:07 AM</text>
+      <text x="310" y="146" text-anchor="middle" class="ink" font-weight="600">Sunset</text>
+      <text x="310" y="162" text-anchor="middle" class="ink">5:55 PM</text>
+      <text x="180" y="140" text-anchor="middle">Horizon</text>
+    </svg>
+    <ol>
+      <li><strong>Find when the sun is highest.</strong> Hawaii's clocks are set for 150° west, but Waimea Bay is at 158.07° west. The sun takes 4 minutes to cross each degree, so it is highest about 32 minutes after noon. Earth's tilt and orbit shift that by up to about 16 minutes during the year. On this day they make it 1 minute earlier. The result is 12:31 PM.</li>
+      <li><strong>Find how far north or south the sun is.</strong> The date gives this. On December 23 the sun is over 23.4° south, close to its farthest point.</li>
+      <li><strong>Find how long the sun takes to reach the horizon.</strong> From the beach at 21.64° north, the sun turns through 81.1° between its highest point and the horizon. It turns 15° each hour, so that takes 5 hours 24 minutes.</li>
+      <li><strong>Count back and forward from the highest point.</strong> This gives sunrise at 7:07 AM and sunset at 5:55 PM.</li>
+    </ol>
+    <p>Sunrise is when the top edge of the sun appears, not its center. We count the sun as up until its center is 0.833° below a flat horizon. That allows for the size of the sun and for air that bends its light.</p>
+    <p>We compared 96 times with the <a href="https://aa.usno.navy.mil/data/RS_OneDay">US Naval Observatory</a>: one day in each month of 2026, at all four beaches. The largest difference was 1.3 minutes. Hills are not included, so the sun can appear later or disappear earlier behind a ridge.</p>
+    <p>After sunset, the outlook shows the times for the next day. Shaded bands in the charts run from sunset to sunrise.</p>
   </section>
 
   <section>

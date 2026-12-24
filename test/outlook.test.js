@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import * as outlook from "../js/outlook.js";
+import { nights, sunDays } from "../js/sun.js";
+
+const HOUR = 36e5, ZONE = "Pacific/Honolulu", WAIMEA = [21.642, -158.066];
+const NOW = Date.parse("2026-12-23T22:00Z");
+const hoursOf = heights => heights.map((height, i) => ({ time: new Date(NOW + i * HOUR).toISOString(),
+  swells: [].concat(height).map((h, k) => ({ kind: "main", height: h, period: 14, direction: k ? 190 : 330 })) }));
+const ramp = (from, to, hours) => Array.from({ length: hours }, (_, i) => from + (to - from) * i / hours);
+const eventsOf = heights => outlook.swellEvents(hoursOf(heights), NOW);
+const textOf = event => outlook.describeEvent(event, NOW, ZONE);
+
+test("each rise and fall is one event", () => {
+  const found = eventsOf([...ramp(2, 8, 24), ...ramp(8, 4, 22), ...ramp(4, 10, 24), ...ramp(10, 3, 48)]);
+  assert.equal(found.length, 2);
+  for (const [i, hour] of [24, 70].entries()) assert.ok(Math.abs(found[i].peak - NOW - hour * HOUR) <= 2 * HOUR);
+  assert.equal(textOf(found[0]), "Building now, peaks tomorrow afternoon, drops to 4 ft by Friday morning.");
+  assert.match(textOf(found[1]), /^Builds from Friday morning, peaks around Saturday, drops to 3 ft around Monday\.$/);
+});
+
+test("small wobbles do not make events", () => {
+  assert.equal(eventsOf([...ramp(2, 8, 24), ...ramp(8, 7.4, 6), ...ramp(7.4, 8.4, 6), ...ramp(8.4, 3, 24)]).length, 1);
+});
+
+test("north and south groundswell are separate events", () => {
+  const north = [...ramp(3, 6, 30), ...ramp(6, 3, 30)], south = [...ramp(1, 3, 12), ...ramp(3, 1, 48)];
+  assert.deepEqual(eventsOf(north.map((h, i) => [h, south[i]])).map(e => e.direction), [190, 330]);
+});
+
+test("swell that only falls, only rises or stays level", () => {
+  assert.match(textOf(eventsOf(ramp(8, 3, 60))[0]), /^At its peak now, drops to 3 ft/);
+  assert.match(textOf(eventsOf(ramp(3, 8, 60))[0]), /^Building now, and still building when the forecast ends\.$/);
+  assert.match(textOf(eventsOf(ramp(4, 4, 60))[0]), /^Stays near this height/);
+  assert.match(textOf(eventsOf(ramp(2.4, 1.6, 60))[0]), /drops slightly/);
+  assert.deepEqual(eventsOf(ramp(0.5, 0.8, 60)), []);
+  assert.deepEqual(eventsOf([]), []);
+});
+
+test("sunrise and sunset match the US Naval Observatory", () => {
+  const { rise, set } = sunDays(NOW, NOW, WAIMEA).find(d => d.rise < NOW && d.set > NOW);
+  assert.ok(Math.abs(rise - Date.parse("2026-12-23T17:07Z")) < 90e3);
+  assert.ok(Math.abs(set - Date.parse("2026-12-24T03:56Z")) < 90e3);
+});
+
+test("nights are cut to the span", () => {
+  const found = nights(NOW, NOW + 48 * HOUR, WAIMEA);
+  assert.equal(found.length, 2);
+  assert.equal(nights(NOW + 8 * HOUR, NOW + 9 * HOUR, WAIMEA)[0][0], NOW + 8 * HOUR);
+});
+
+test("method page states the outlook settings", async () => {
+  const page = await readFile(new URL("../method.html", import.meta.url), "utf8");
+  for (const text of [`at least ${outlook.EVENT_MIN_HEIGHT_FT} ft`, `at least ${outlook.EVENT_MIN_RISE_SHARE * 100}%`, `next ${outlook.EXACT_DAYS} days`]) assert.ok(page.includes(text), text);
+});

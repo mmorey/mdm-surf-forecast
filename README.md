@@ -9,6 +9,7 @@ A static page that shows swell, wind and tide from public data for the north, so
 - `photos/` holds the coastline photos, built once from the USGS tile cache. The USGS export service can take 30 seconds or fail, so the page does not call it.
 - `js/shores.js` lists the buoy, beach, wind stations, tide station and map for each shore. `?shore=south` (or `west`, `east`) picks one, and north is the default.
 - `js/parse.js` reads the two text formats.
+- `js/outlook.js` finds the swell events in the forecast and writes the outlook. `js/sun.js` calculates sunrise and sunset.
 - NDBC and NOMADS carry the same buoy and forecast data, but they do not allow browser requests.
 
 ## Run it locally

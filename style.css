@@ -46,6 +46,7 @@ section { background: var(--surface); border-radius: 12px; padding: 20px; margin
 svg { display: block; width: 100%; }
 svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
 svg .turn { stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+svg .night { fill: var(--ink); fill-opacity: 0.06; }
 svg .small { font-size: 10px; }
 .plot { position: relative; margin-top: 8px; }
 .plot:focus-visible { outline: 2px solid var(--main); outline-offset: 4px; border-radius: 4px; }

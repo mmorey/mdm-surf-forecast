@@ -27,6 +27,12 @@
   <div class="notice" id="notice" role="status"></div>
   <div id="warnings" role="status"></div>
   <section>
+    <h2>Outlook</h2>
+    <p class="muted" id="sun"></p>
+    <p class="muted">Forecast swell height at the buoy, not surf height at the beach.</p>
+    <div id="outlook"></div>
+  </section>
+  <section>
     <h2>Swell and wind</h2>
     <div class="legend" id="map-legend"></div>
     <div class="map" id="map"></div>
@@ -66,7 +72,7 @@
   </section>
   <section>
     <h2>Swell: last 2 days and next 7 days</h2>
-    <p class="muted">Wave height at the buoy</p>
+    <p class="muted">Wave height at the buoy. Shaded bands are night.</p>
     <div class="legend" id="legend"></div>
     <div class="plot" id="timeline" tabindex="0" role="img" aria-label="Height of all waves and of all groundswell, with the direction of the strongest groundswell. The forecast table has the same forecast."></div>
     <p class="muted">Degrees show where the strongest groundswell comes from: 270° is west, 0° is north. Arrows point the way it travels.</p>
@@ -102,6 +108,8 @@
 <script type="module">
 import { SHORES } from "./js/shores.js";
 import { loadAll } from "./js/sources.js";
+import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
+import { nights, sunDays } from "./js/sun.js";
 
 const wanted = new URLSearchParams(location.search).get("shore");
 const shore = Object.hasOwn(SHORES, wanted) ? SHORES[wanted] : SHORES.north;
@@ -130,6 +138,7 @@ const compass = d => d == null ? "direction unknown" : `${point(d)} ${degrees(d)
 const swellName = s => s.direction == null ? `${KINDS[s.kind]}, direction unknown` : `${point(s.direction)} ${KINDS[s.kind]}`;
 const ARROW = "M0 12L8 -9L0 -4L-8 -9Z";
 const zone = shore.timezone;
+const beachAt = shore.beach.point.split(",").map(Number);
 let data;
 const missing = (...sources) => sources.some(name => data.pending.has(name)) ? "Loading…" : "No data available.";
 
@@ -155,6 +164,24 @@ function arrow(direction, kind) {
 }
 
 const dayAndTime = t => `${local(t, { weekday: "short" })} ${local(t, { hour: "numeric", minute: "2-digit" }).replace(":00", "")}`;
+
+const clock = t => local(t, { hour: "numeric", minute: "2-digit" });
+const dateOf = t => local(t, { month: "short", day: "numeric" });
+
+function showSun() {
+  const now = Date.now(), days = sunDays(now, now + 864e5, beachAt);
+  const day = days.find(d => d.set > now), tomorrow = dateOf(day.set) !== dateOf(now);
+  $("sun").textContent = `${tomorrow ? "Tomorrow: sunrise" : "Sunrise"} ${clock(day.rise)}, sunset ${clock(day.set)}`;
+}
+
+function showOutlook({ forecast }) {
+  showSun();
+  if (!forecast) return $("outlook").replaceChildren(el("p", { class: "swell" }, missing("forecast")));
+  const events = swellEvents(forecast.hours, Date.now());
+  $("outlook").replaceChildren(...events.map(e => el("div", { class: "swell lesser" }, arrow(e.direction, "main"),
+    el("div", {}, el("strong", {}, `${point(e.direction)} groundswell, ${Math.round(e.height)} ft at ${sec(e.period)}`), el("p", {}, describeEvent(e, Date.now(), zone))))));
+  if (!events.length) $("outlook").append(el("p", { class: "swell" }, `No groundswell of ${EVENT_MIN_HEIGHT_FT} ft or more in the 7-day forecast.`));
+}
 
 let shownWarnings;
 function showWarnings(warnings) {
@@ -328,6 +355,9 @@ function drawTimeline(host, { past, next, span: [t0, t1], unit, lines, pastLabel
   }
   const dayWidth = x(t0 + 864e5) - x(t0);
   const floor = f.height - f.m.b;
+  const gridAt = f.root.querySelector("line");
+  for (const [from, to] of nights(t0, t1, beachAt))
+    gridAt.before(svg("rect", { class: "night", x: x(from), y: f.m.t, width: x(to) - x(from), height: floor - f.m.t }));
   for (let t = Math.ceil(t0 / 36e5) * 36e5; t <= t1; t += 36e5) if (hourOf(t) === 0) {
     f.root.append(svg("line", { x1: x(t), x2: x(t), y1: floor, y2: floor + 5, stroke: "var(--axis)" }));
     if (x(t) + dayWidth <= f.width) f.root.append(svg("text", { x: x(t) + dayWidth / 2, y: floor + 20, "text-anchor": "middle" },
@@ -684,6 +714,7 @@ function show(latest) {
   for (const [i, source] of WINDS.entries())
     if (data[source] && isStale(data[source])) problems.push(`The latest wind reading at ${station.winds[i].name} is more than 3 hours old.`);
   showWarnings(data.surf_warnings);
+  showOutlook(data);
   showSurf(data.surf_heights);
   if (data.surf_heights && Date.now() - Date.parse(data.surf_heights.issued) > 24 * 36e5) problems.push("The surf height forecast is more than 24 hours old.");
   showWind(data);

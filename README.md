@@ -1,4 +1,4 @@
-# Oahu surf report
+# Oahu Swell
 
 Live at https://oahuswell.com.
 

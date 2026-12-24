@@ -25,7 +25,10 @@
   </header>
   <nav class="shores" id="shores" aria-label="Shore"></nav>
   <div class="notice" id="notice" role="status"></div>
-  <div id="warnings" role="status"></div>
+  <details id="all-warnings" open data-line="">
+    <summary><strong id="warning-line" role="status"></strong></summary>
+    <div id="warnings"></div>
+  </details>
   <section>
     <h2>Outlook</h2>
     <p class="muted" id="sun"></p>

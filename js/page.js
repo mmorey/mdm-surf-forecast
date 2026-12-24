@@ -48,14 +48,29 @@ export function showWarnings(list) {
   const key = JSON.stringify([unknown, current.map(w => [w, Date.parse(w.starts) > Date.now()])]);
   if (key === shownWarnings) return;
   shownWarnings = key;
-  if (unknown) return box.replaceChildren(el("p", { class: "warning" }, "Surf warnings could not be loaded. Check the ", el("a", { href: FORECAST_OFFICE }, "National Weather Service"), "."));
-  box.replaceChildren(...current.map(({ event, starts, ends, text, where }) => {
+  if (unknown) box.replaceChildren(el("p", { class: "warning" }, "Surf warnings could not be loaded. Check the ", el("a", { href: FORECAST_OFFICE }, "National Weather Service"), "."));
+  else box.replaceChildren(...current.map(({ event, starts, ends, text, where }) => {
     const from = starts && Date.parse(starts) > Date.now() ? ` from ${dayAndTime(starts)}` : "", until = ends ? ` until ${dayAndTime(ends)}` : "";
     return el("details", { class: event.endsWith("Warning") ? "warning severe" : "warning" },
       el("summary", {}, el("strong", {}, event), (where ? ` ${where}` : "") + from + until), ...text.map(p => el("p", {}, p)),
       el("p", {}, el("a", { href: FORECAST_OFFICE }, "National Weather Service in Honolulu")));
   }));
+  foldWarnings();
 }
+
+const phone = matchMedia("(max-width: 560px)");
+/** On a phone, two or more warnings fold into one line that names the most urgent one. */
+function foldWarnings() {
+  const box = $("all-warnings"), list = [...$("warnings").children], fold = phone.matches && list.length > 1;
+  const line = fold ? `${list[0].querySelector("strong").textContent} and ${list.length - 1} more` : "";
+  // The same line again means nothing changed, so a list that the reader opened stays open.
+  if (box.dataset.line === line) return;
+  box.dataset.line = line;
+  box.open = !fold;
+  box.className = fold ? list[0].className : "";
+  $("warning-line").textContent = line;
+}
+phone.addEventListener("change", foldWarnings);
 
 const SHORE = ["onshore", "cross-onshore", "cross-shore", "cross-offshore", "offshore"];
 export function shoreWind(direction, beachFaces) {

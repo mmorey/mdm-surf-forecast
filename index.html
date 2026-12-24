@@ -147,27 +147,11 @@ function showCoasts() {
     surfCell(shore.key), swellCell(shore.key), windCell(shore))));
 }
 
-const phone = matchMedia("(max-width: 560px)");
-/** On a phone, two or more warnings fold into one line that names the most urgent one. */
-function foldWarnings() {
-  const box = $("all-warnings"), list = [...$("warnings").children], fold = phone.matches && list.length > 1;
-  const line = fold ? `${list[0].querySelector("strong").textContent} and ${list.length - 1} more` : "";
-  // The same line again means nothing changed, so a list that the reader opened stays open.
-  if (box.dataset.line === line) return;
-  box.dataset.line = line;
-  box.open = !fold;
-  box.className = fold ? list[0].className : "";
-  $("warning-line").textContent = line;
-}
-phone.addEventListener("change", foldWarnings);
-
 function show(latest) {
   data = latest;
   const names = SHORE_LIST.map(({ key }) => `${key}_warnings`), loaded = SHORE_LIST.filter(({ key }) => data[`${key}_warnings`]);
-  if (!names.some(name => data.pending.has(name))) {
+  if (!names.some(name => data.pending.has(name)))
     showWarnings(loaded.length === SHORE_LIST.length ? joinWarnings(loaded.map(({ key, name }) => [name.replace(", Oahu", ""), data[`${key}_warnings`]])) : null);
-    foldWarnings();
-  }
   showMap();
   showCoasts();
   $("notice").textContent = data.errors.join(" ");

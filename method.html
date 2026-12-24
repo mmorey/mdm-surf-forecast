@@ -126,6 +126,7 @@
       <li><strong>Cut at the valleys.</strong> The lowest point between two peaks is the border between two swells.</li>
       <li><strong>Join peaks that belong together.</strong> We join two neighbors when the valley between them is 75% or more of the smaller peak's height and their directions are within 20° of each other. We only join peaks in the same group (groundswell, wind swell or chop), so one group never hides inside another. We join the shallowest valley first, then check again.</li>
       <li><strong>Cut where the direction turns.</strong> Two swells from different sides can share one hump in the curve. We cut a hump in two when the average directions on both sides of the cut differ by 60° or more, and each side is at least 0.5 ft.</li>
+      <li><strong>Separate two directions at the same period.</strong> The buoy also reports how strongly the waves agree on one direction, from 0 (not at all) to 1 (fully). When that is below 0.5 for a swell of 1 ft or more, we find the two directions that best explain the reading and share the energy between them. We only do this when both swells are at least 0.8 ft.</li>
       <li><strong>Measure each swell.</strong>
         <ul>
           <li>Height is 4 × √(energy in that part of the curve), converted to feet.</li>
@@ -135,8 +136,8 @@
         </ul>
       </li>
     </ol>
-    <p>The starting idea, to cut the curve at its valleys, comes from the open-source <a href="https://github.com/mpiannucci/surfpy">surfpy</a> project. We added the joining step and the direction step.</p>
-    <p>This is the direction step. Both swells have similar periods, so the curve has no valley between them. Only the directions show that there are two.</p>
+    <p>The starting idea, to cut the curve at its valleys, comes from the open-source <a href="https://github.com/mpiannucci/surfpy">surfpy</a> project. We added the joining step and the two direction steps.</p>
+    <p>This is the first direction step. Both swells have similar periods, so the curve has no valley between them. Only the directions show that there are two.</p>
     <svg class="diagram" viewBox="0 0 360 206" role="img" aria-label="One hump of energy. The arrows under its left half come from the south and those under its right half from the northwest, so the hump is cut in the middle.">
       <text x="20" y="14" class="ink" font-weight="600">One hump, two directions</text>
       <path d="M20 130L20 128.7L25.3 128.3L30.7 127.8L36 127.2L41.3 126.4L46.7 125.4L52 124.2L57.3 122.7L62.7 121.1L68 119.1L73.3 116.7L78.7 114.1L84 111.1L89.3 107.7L94.7 104L100 100L105.3 95.6L110.7 91L116 86.1L121.3 81.2L126.7 76.1L132 71.1L137.3 66.2L142.7 61.6L148 57.3L153.3 53.5L158.7 50.2L164 47.5L169.3 45.6L174.7 44.4L180 44L180 130Z" fill="var(--wind)" fill-opacity="0.12"/>
@@ -166,6 +167,45 @@
       <text x="258" y="190" text-anchor="middle" class="ink">From the northwest</text>
     </svg>
     <p class="muted">Simplified example, not a real reading.</p>
+    <p>This is the second direction step. It uses a real reading from the west side buoy: 2.6 ft at 13 seconds, on December 21, 2026 at 8:00 PM HST. The average direction falls between the two swells and describes neither.</p>
+    <svg class="diagram" viewBox="0 0 360 148" role="img" aria-label="When the waves in a swell agree on a direction, we show one swell. When they come from two sides, the average direction of 236 degrees matches neither, so we show two swells, from 310 and 180 degrees.">
+      <text x="1" y="14" class="ink" font-weight="600">Waves agree</text>
+      <text x="130" y="14" class="ink" font-weight="600">Two sides</text>
+      <text x="262" y="14" class="ink" font-weight="600">What we show</text>
+      <line x1="10.5" y1="42.0" x2="33.5" y2="58.0" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M33.5 58.0L24.5 57.2L29.7 49.9Z" fill="var(--main)"/>
+      <line x1="41.6" y1="32.6" x2="62.4" y2="51.4" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M62.4 51.4L53.6 49.5L59.6 42.8Z" fill="var(--main)"/>
+      <line x1="72.6" y1="39.6" x2="91.4" y2="60.4" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M91.4 60.4L82.8 57.6L89.5 51.6Z" fill="var(--main)"/>
+      <line x1="25.3" y1="73.0" x2="46.7" y2="91.0" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M46.7 91.0L37.9 89.4L43.6 82.5Z" fill="var(--main)"/>
+      <line x1="57.9" y1="72.3" x2="78.1" y2="91.7" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M78.1 91.7L69.3 89.5L75.6 83.1Z" fill="var(--main)"/>
+      <line x1="135.3" y1="37.0" x2="156.7" y2="55.0" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M156.7 55.0L147.9 53.4L153.6 46.5Z" fill="var(--main)"/>
+      <line x1="182.5" y1="56.0" x2="181.5" y2="28.0" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M181.5 28.0L186.3 35.6L177.3 36.0Z" fill="var(--main)"/>
+      <line x1="205.9" y1="38.3" x2="226.1" y2="57.7" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M226.1 57.7L217.3 55.5L223.6 49.1Z" fill="var(--main)"/>
+      <line x1="159.0" y1="98.0" x2="161.0" y2="70.0" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M161.0 70.0L164.9 78.1L155.9 77.5Z" fill="var(--main)"/>
+      <line x1="189.0" y1="75.4" x2="211.0" y2="92.6" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M211.0 92.6L202.1 91.4L207.7 84.3Z" fill="var(--main)"/>
+      <line x1="274.7" y1="39.1" x2="305.3" y2="64.9" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M305.3 64.9L296.5 63.3L302.2 56.4Z" fill="var(--main)"/>
+      <line x1="334.0" y1="76.0" x2="334.0" y2="36.0" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M334.0 36.0L338.5 43.8L329.5 43.8Z" fill="var(--main)"/>
+      <line x1="116" x2="116" y1="4" y2="146" stroke="var(--grid)"/>
+      <line x1="248" x2="248" y1="4" y2="146" stroke="var(--grid)"/>
+      <text x="1" y="124">Agreement: 0.9</text>
+      <text x="1" y="140" class="ink">One swell, 312°</text>
+      <text x="130" y="124">Agreement: 0.4</text>
+      <text x="130" y="140" class="ink">Average: 236°</text>
+      <text x="262" y="124" class="ink">1.8 ft, 310°</text>
+      <text x="262" y="140" class="ink">1.9 ft, 180°</text>
+    </svg>
+    <p class="muted">The arrows are simplified. The left panel is a made-up example, and the other two use the numbers from the reading.</p>
   </section>
 
   <section>
@@ -402,7 +442,7 @@
 
   <section id="noaa">
     <h2>How NOAA splits swells</h2>
-    <p>NOAA also finds peaks and cuts at the valleys. The main difference is that its model knows the energy at each period and direction, so it splits a map. The buoy gives one average direction for each period, so we split a curve.</p>
+    <p>NOAA also finds peaks and cuts at the valleys. The main difference is that its model knows the energy at each period and direction, so it splits a map. The buoy gives only four direction numbers for each period, not a full map, so we split a curve.</p>
     <svg class="diagram" viewBox="0 0 360 294" role="img" aria-label="Three swells seen two ways. On NOAA's map of period and direction they are three separate hills. On our curve of period only, the two wind swells near 9 seconds share one hump, so they look like one swell.">
       <text x="1.0" y="14.0" class="ink" font-weight="600">NOAA: period and direction together</text>
       <rect x="44" y="26" width="300" height="128" fill="none" stroke="var(--axis)"/>
@@ -448,8 +488,8 @@
       <table>
         <thead><tr><th></th><th>NOAA's model</th><th>Our method</th></tr></thead>
         <tbody>
-          <tr><td>Splits</td><td>A map of period and direction</td><td>A curve of period, with one average direction for each band</td></tr>
-          <tr><td>Same period, two directions</td><td>Can separate them</td><td>Usually shows one swell</td></tr>
+          <tr><td>Splits</td><td>A map of period and direction</td><td>A curve of period, then a check of the directions in each swell</td></tr>
+          <tr><td>Same period, two directions</td><td>Can separate them</td><td>Separates them only when they are far apart and similar in size</td></tr>
           <tr><td>Joining peaks</td><td>Only joins wind sea</td><td>Joins when the valley is shallow and the directions agree</td></tr>
           <tr><td>Groups</td><td>Uses the wind to mark wind sea</td><td>Fixed limits at 6 and 10 seconds</td></tr>
           <tr><td>Period</td><td>Estimates the peak between bands</td><td>The strongest band</td></tr>
@@ -551,16 +591,16 @@
       <table>
         <thead><tr><th>Buoys</th><th>Surfline's swells that we also found</th><th>The same, with Surfline's heights corrected</th></tr></thead>
         <tbody>
-          <tr><td>All 18</td><td>66%</td><td>70%</td></tr>
+          <tr><td>All 18</td><td>67%</td><td>70%</td></tr>
           <tr><td>North Shore</td><td>78%</td><td>79%</td></tr>
           <tr><td>East</td><td>76%</td><td>76%</td></tr>
-          <tr><td>West</td><td>44%</td><td>55%</td></tr>
+          <tr><td>West</td><td>50%</td><td>62%</td></tr>
           <tr><td>South</td><td>27%</td><td>70%</td></tr>
         </tbody>
       </table>
     </div>
     <p>The second column corrects a problem in Surfline's list. At the 6 newer buoys, which include South and West, Surfline's swells add up to 9% to 27% more height than the buoy measured for the whole sea. That cannot be right, so we scaled them to the buoy's total. The 12 older buoys do not have this problem.</p>
-    <p>West stays the hardest, because swells from the northwest and the south often arrive there with similar periods. We chose the direction step on these same readings, so the West numbers can be slightly too good.</p>
+    <p>West stays the hardest, because swells from the northwest and the south often arrive there with similar periods. We chose the two direction steps on these same readings, so the West numbers can be slightly too good. The second step raised the West numbers from 44% and 55%, and changed almost nothing at the other buoys.</p>
     <p>About 47% of the swells we show are not in Surfline's list, because we often split the sea into more swells. Surfline's list is also an estimate, so a difference does not show which one is right. None of Surfline's data appears in the report.</p>
   </section>
 
@@ -568,7 +608,7 @@
     <h2>What to keep in mind</h2>
     <ul>
       <li>Swell heights are for open water at the buoy. Waves at the beach can be larger or smaller, depending on the reef, the swell direction and the tide.</li>
-      <li>Two swells with the same period from different directions still show up as one swell, with a direction between the two.</li>
+      <li>Two swells with the same period can still show up as one, with a direction between the two, when one is much smaller or they come from nearly the same side. When we do separate them, their directions are rounded to 10°.</li>
       <li>One broad swell with peaks on both sides of a group limit (6 or 10 seconds) shows up as two swells.</li>
       <li>A small change in energy can split or join swells from one hour to the next.</li>
       <li>The report can miss a warning if a source does not load. Check the <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a> for surf warnings before you go out.</li>

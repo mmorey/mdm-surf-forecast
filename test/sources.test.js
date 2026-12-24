@@ -22,10 +22,25 @@ waveEnergyDensity.waveEnergyDensity[3][2]
 [1], 9.0, 9.0
 [2], 0.5, 1.25
 
-waveMeanDirection.waveMeanDirection[3][2]
-[0], -999.99, 340.5
-[1], 1.0, 1.0
-[2], 338.0, 341.0
+waveA1Value.waveA1Value[3][2]
+[0], -999.99, 0.0
+[1], 0.5, 0.5
+[2], 0.5, 0.0
+
+waveB1Value.waveB1Value[3][2]
+[0], -999.99, -0.9
+[1], 0.5, 0.5
+[2], 0.0, 0.8
+
+waveA2Value.waveA2Value[3][2]
+[0], -999.99, 0.1
+[1], 0.1, 0.1
+[2], 0.1, 0.2
+
+waveB2Value.waveB2Value[3][2]
+[0], -999.99, 0.1
+[1], 0.1, 0.1
+[2], 0.3, 0.4
 
 `;
 const BULLETIN = ` Cycle    : 20261231 23 UTC
@@ -35,8 +50,8 @@ const BULLETIN = ` Cycle    : 20261231 23 UTC
 
 test("buoy spectra skip bad readings and missing directions", () => {
   assert.deepEqual(parseBuoy(SPECTRA).records, [
-    { time: "2026-12-22T22:00Z", freqs: [0.045, 0.05], density: [0.4, 1.529], directions: [null, 340.5] },
-    { time: "2026-12-22T23:00Z", freqs: [0.045, 0.05], density: [0.5, 1.25], directions: [338, 341] }]);
+    { time: "2026-12-22T22:00Z", freqs: [0.045, 0.05], density: [0.4, 1.529], directions: [null, 270], moments: undefined },
+    { time: "2026-12-22T23:00Z", freqs: [0.045, 0.05], density: [0.5, 1.25], directions: [0, 90], moments: [[0.5, 0], [0, 0.8], [0.1, 0.2], [0.3, 0.4]] }]);
 });
 
 test("buoy request covers the last two days", async () => {

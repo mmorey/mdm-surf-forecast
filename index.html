@@ -52,7 +52,7 @@
     </section>
     <section>
       <h2>Energy by period</h2>
-      <p class="muted">Each peak is a swell.</p>
+      <p class="muted" id="peak-note">Each peak is a swell.</p>
       <div class="plot" id="spectrum" tabindex="0" role="img"></div>
     </section>
   </div>
@@ -257,8 +257,10 @@ function showSpectrum({ spectrum, swells }) {
   const x = p => f.m.l + Math.log(p / 3) / span * (f.width - f.m.l - f.m.r);
   for (const p of [3, 4, 6, 8, 10, 14, 20])
     f.root.append(svg("text", { x: x(p), y: f.height - 8, "text-anchor": "middle" }, `${p} s`));
-  const owner = b => swells.find(s => b.i >= s.lo && b.i < s.hi);
-  for (const s of swells) {
+  const owners = b => swells.filter(s => b.i >= s.lo && b.i < s.hi);
+  const parts = swells.filter((s, i) => swells.findIndex(o => o.lo === s.lo) === i);
+  $("peak-note").textContent = parts.length < swells.length ? "Each peak is a swell, or two swells from different directions." : "Each peak is a swell.";
+  for (const s of parts) {
     const part = bands.filter(b => b.i >= s.lo && b.i <= s.hi);
     if (part.length < 2) continue;
     const line = part.map((b, i) => `${i ? "L" : "M"}${x(b.period)} ${f.y(b.density)}`).join("");
@@ -276,9 +278,9 @@ function showSpectrum({ spectrum, swells }) {
   }
   host.setAttribute("aria-label", "Energy by wave period. Peaks: " + swells.map(s => `${ft(s.height)} at ${sec(s.period)}`).join(", "));
   addHover(host, f, bands.map(b => x(b.period)), i => {
-    const b = bands[i], s = owner(b);
+    const b = bands[i], found = owners(b), [s] = found;
     const rows = [{ value: b.density.toFixed(2), label: "m²/Hz", color: s ? `var(--${s.kind})` : "var(--ink-2)", at: b.density }];
-    if (s) rows.push({ value: ft(s.height), label: `swell at ${sec(s.period)}, ${compass(s.direction)}` }, { value: kj(s.energy), label: "in this swell" });
+    for (const o of found) rows.push({ value: ft(o.height), label: `swell at ${sec(o.period)}, ${compass(o.direction)}` }, { value: kj(o.energy), label: "in this swell" });
     return { title: `${b.period.toFixed(1)} s`, rows };
   });
 }

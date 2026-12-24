@@ -1,4 +1,4 @@
-import { parseBulletin, parseBuoy, parseSurfForecast, parseWarning, stamp } from "./parse.js";
+import { MOMENTS, parseBulletin, parseBuoy, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import * as swells from "./swells.js";
 
 // NDBC and NOMADS publish the same data, but they do not allow browser requests.
@@ -25,7 +25,8 @@ export async function loadBuoy({ cdip }, read = fetchText) {
   const count = Number((await read(`${file}.dds`)).match(/waveTime\[waveTime = (\d+)\]/)[1]);
   const rows = `[${Math.max(0, count - 1 - HISTORY_HOURS * READINGS_PER_HOUR)}:1:${count - 1}]`;
   const grid = name => `${name}.${name}${rows}`;
-  return parseBuoy(await read(`${file}.ascii?waveTime${rows},waveFlagPrimary${rows},waveFrequency,${grid("waveEnergyDensity")},${grid("waveMeanDirection")}`));
+  const grids = ["waveEnergyDensity", ...MOMENTS].map(grid);
+  return parseBuoy(await read(`${file}.ascii?waveTime${rows},waveFlagPrimary${rows},waveFrequency,${grids}`));
 }
 
 export async function loadForecast({ ndbc }, read = fetchText, now = Date.now()) {
@@ -46,8 +47,8 @@ const worthShowing = found => found.filter(s => s.height >= MIN_HEIGHT_FT);
 export function readBuoy({ records }) {
   let found;
   const spectra = records.map(({ time, ...spectrum }) => ({ time, ...swells.toStandardBands(spectrum) }));
-  const history = spectra.map(({ time, freqs, density, directions }) => {
-    found = swells.split(freqs, density, directions);
+  const history = spectra.map(({ time, freqs, density, directions, moments }) => {
+    found = swells.split(freqs, density, directions, moments);
     return { time, height: swells.combine(found.map(s => s.height)), main: swells.longPeriodHeight(freqs, density), strongest: swells.strongestMain(found), swells: worthShowing(found) };
   });
   const { time, height } = history.at(-1), { freqs, density } = spectra.at(-1);

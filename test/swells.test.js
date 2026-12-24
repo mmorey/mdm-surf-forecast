@@ -36,6 +36,25 @@ test("one hump is cut where the direction turns sharply", () => {
   assert.equal(split(50).length, 1);
 });
 
+const mixOfDirections = parts => {
+  const moment = (trig, times, shrink) => FREQS.map(() => parts.reduce((total, [share, degrees]) => total + share * shrink * trig(times * degrees * Math.PI / 180), 0));
+  return [moment(Math.cos, 1, 0.97), moment(Math.sin, 1, 0.97), moment(Math.cos, 2, 0.97 ** 4), moment(Math.sin, 2, 0.97 ** 4)];
+};
+const MIXED_DIRS = FREQS.map(() => 250);
+
+test("two directions at one period become two swells", () => {
+  const density = bump(0.07, 4), [one] = swells.split(FREQS, density, MIXED_DIRS);
+  const both = swells.split(FREQS, density, MIXED_DIRS, mixOfDirections([[0.6, 310], [0.4, 180]]));
+  assert.deepEqual(both.map(s => s.direction), [310, 180]);
+  near(both[0].height, one.height * Math.sqrt(0.6), 0.01);
+  near(swells.combine(both.map(s => s.height)), one.height);
+});
+
+test("one direction stays one swell", () => {
+  for (const mix of [[[1, 250]], [[0.98, 310], [0.02, 180]]])
+    assert.equal(swells.split(FREQS, bump(0.07, 4), MIXED_DIRS, mixOfDirections(mix)).length, 1);
+});
+
 test("different kinds never merge", () => {
   for (const [start, kinds] of [[5, ["main", "wind"]], [11, ["chop", "wind"]]])
     assert.deepEqual(swells.split(FREQS, twoPeaks(start), FREQS.map(() => 10)).map(s => s.kind).sort(), kinds);
@@ -63,7 +82,7 @@ test("flat sea has no swells", () => {
 
 test("method page states the settings in use", async () => {
   const page = await readFile(new URL("../method.html", import.meta.url), "utf8");
-  for (const text of [`${swells.MERGE_VALLEY_RATIO * 100}% or more`, `within ${swells.MERGE_ANGLE_DEG}°`, `${swells.TURN_ANGLE_DEG}° or more`, `at least ${swells.TURN_MIN_HEIGHT_FT} ft`, `${swells.MAIN_FROM_S} seconds or longer`,
+  for (const text of [`${swells.MERGE_VALLEY_RATIO * 100}% or more`, `within ${swells.MERGE_ANGLE_DEG}°`, `${swells.TURN_ANGLE_DEG}° or more`, `at least ${swells.TURN_MIN_HEIGHT_FT} ft`, `below ${swells.AGREEMENT_BELOW}`, `at least ${swells.FIT_MIN_HEIGHT_FT} ft`, `${swells.MAIN_FROM_S} seconds or longer`,
     `under ${swells.CHOP_BELOW_S} seconds`, `smaller than ${MIN_HEIGHT_FT} ft`]) assert.ok(page.includes(text), text);
 });
 

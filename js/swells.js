@@ -14,7 +14,19 @@ export const MERGE_ANGLE_DEG = 20;
 export const TURN_ANGLE_DEG = 60;
 export const TURN_MIN_HEIGHT_FT = 0.5;
 
+// Two swells with the same period cannot be cut along the curve. When the waves in a part agree on a direction
+// less than this (0 is none, 1 is all), fit two directions. At West (buoy 51212) this raised F1
+// from 0.50 to 0.54, and at the other 17 buoys it changed almost nothing.
+export const AGREEMENT_BELOW = 0.5;
+export const FIT_MIN_HEIGHT_FT = 0.8;
+const FIT_FROM_HEIGHT_FT = 1;
+const FIT_MIN_APART_DEG = 70;
+const FIT_STEP_DEG = 10;
+const FIT_FOCUS = [0.8, 0.86, 0.9, 0.94, 0.97, 0.99];
+
 const sum = values => values.reduce((a, b) => a + b, 0);
+const average = (values, weights) => sum(values.map((v, i) => v * weights[i])) / (sum(weights) || 1);
+const clamp = share => Math.max(0, Math.min(1, share));
 
 export function bandWidths(freqs) {
   const n = freqs.length;
@@ -30,14 +42,14 @@ const overlap = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, 
 const STANDARD_BANDS = [...Array.from({ length: 15 }, (_, k) => 0.025 + 0.005 * k), 0.10125, ...Array.from({ length: 48 }, (_, k) => 0.11 + 0.01 * k)];
 
 /** Newer buoys report 100 narrower bands, where noise makes false peaks. Average those onto the standard bands. */
-export function toStandardBands({ freqs, density, directions }) {
-  if (freqs.length <= STANDARD_BANDS.length) return { freqs, density, directions };
+export function toStandardBands({ freqs, density, directions, moments }) {
+  if (freqs.length <= STANDARD_BANDS.length) return { freqs, density, directions, moments };
   const widths = bandWidths(freqs), targets = bandWidths(STANDARD_BANDS);
   const bands = STANDARD_BANDS.map((f, j) => {
     const energy = freqs.map((g, k) => density[k] * overlap(f - targets[j] / 2, f + targets[j] / 2, g - widths[k] / 2, g + widths[k] / 2));
-    return { density: sum(energy) / targets[j], direction: meanDirection(energy, directions, 0, freqs.length) };
+    return { density: sum(energy) / targets[j], direction: meanDirection(energy, directions, 0, freqs.length), moments: moments?.map(m => average(m, energy)) };
   });
-  return { freqs: STANDARD_BANDS, density: bands.map(b => b.density), directions: bands.map(b => b.direction) };
+  return { freqs: STANDARD_BANDS, density: bands.map(b => b.density), directions: bands.map(b => b.direction), moments: moments?.map((_, i) => bands.map(b => b.moments[i])) };
 }
 
 export const angleBetween = (a, b) => Math.abs((((a - b + 180) % 360) + 360) % 360 - 180);
@@ -81,13 +93,53 @@ function cutAtTurns(part, density, energy, dirs) {
   });
 }
 
+const FIT_DIRECTIONS = Array.from({ length: 360 / FIT_STEP_DEG }, (_, i) => {
+  const a = i * FIT_STEP_DEG * Math.PI / 180;
+  return { degrees: i * FIT_STEP_DEG, moments: [Math.cos(a), Math.sin(a), Math.cos(2 * a), Math.sin(2 * a)] };
+});
+
+/** Find the two directions, equally focused, whose mix comes closest to the measured moments. */
+function fitTwoDirections(measured) {
+  let best = null;
+  for (const focus of FIT_FOCUS) {
+    // For a normal spread of directions, the second pair of moments shrinks with the fourth power.
+    const shrink = [focus, focus, focus ** 4, focus ** 4];
+    FIT_DIRECTIONS.forEach((a, i) => FIT_DIRECTIONS.slice(i + 1).forEach(b => {
+      if (angleBetween(a.degrees, b.degrees) < FIT_MIN_APART_DEG) return;
+      const gap = shrink.map((s, m) => s * (a.moments[m] - b.moments[m]));
+      const rest = shrink.map((s, m) => measured[m] - s * b.moments[m]);
+      const share = clamp(sum(gap.map((g, m) => g * rest[m])) / sum(gap.map(g => g * g)));
+      const error = sum(gap.map((g, m) => (rest[m] - share * g) ** 2));
+      if (!best || error < best.error) best = { error, a, b, focus };
+    }));
+  }
+  return best;
+}
+
+/** Share a part between two directions if its waves have no single one. Both keep the same bands. */
+function shareBetweenDirections({ lo, hi }, freqs, density, energy, moments) {
+  const part = energy.slice(lo, hi);
+  if (heightFt(sum(part)) < FIT_FROM_HEIGHT_FT) return null;
+  const measured = moments.map(m => average(m.slice(lo, hi), part));
+  if (Math.hypot(measured[0], measured[1]) >= AGREEMENT_BELOW) return null;
+  const { a, b, focus } = fitTwoDirections(measured);
+  const gap = [0, 1].map(m => focus * (a.moments[m] - b.moments[m]));
+  const shares = part.map((_, k) => clamp(sum(gap.map((g, m) => g * (moments[m][lo + k] - focus * b.moments[m]))) / sum(gap.map(g => g * g))));
+  const both = [[a, shares], [b, shares.map(s => 1 - s)]].map(([{ degrees }, own]) => {
+    const strength = own.map((s, k) => s * density[lo + k]);
+    return { height: heightFt(sum(own.map((s, k) => s * part[k]))), period: 1 / freqs[lo + strength.indexOf(Math.max(...strength))], direction: degrees };
+  });
+  return both.every(s => s.height >= FIT_MIN_HEIGHT_FT) ? both : null;
+}
+
 /**
  * Return swells, most energy first.
  *
  * freqs in Hz ascending, density in m2/Hz, dirs in degrees the waves come from
  * (null where missing). `lo` and `hi` index the bands each swell covers.
+ * `moments` is optional: the buoy's a1, b1, a2 and b2 for each band.
  */
-export function split(freqs, density, dirs) {
+export function split(freqs, density, dirs, moments) {
   const n = freqs.length, widths = bandWidths(freqs);
   const energy = density.map((d, k) => d * widths[k]);
   const peaks = density.flatMap((d, k) =>
@@ -117,9 +169,11 @@ export function split(freqs, density, dirs) {
     if (density[b.peak] > density[a.peak]) a.peak = b.peak;
   }
 
-  return rank(parts.flatMap(part => cutAtTurns(part, density, energy, dirs)).map(({ lo, hi, peak }) => {
-    const height = heightFt(sum(energy.slice(lo, hi))), period = 1 / freqs[peak];
-    return { height, period, energy: energyKj(height, period), direction: meanDirection(energy, dirs, lo, hi), kind: kind(period), lo, hi };
+  return rank(parts.flatMap(part => cutAtTurns(part, density, energy, dirs)).flatMap(part => {
+    const { lo, hi, peak } = part;
+    const found = moments && shareBetweenDirections(part, freqs, density, energy, moments)
+      || [{ height: heightFt(sum(energy.slice(lo, hi))), period: 1 / freqs[peak], direction: meanDirection(energy, dirs, lo, hi) }];
+    return found.map(({ height, period, direction }) => ({ height, period, energy: energyKj(height, period), direction, kind: kind(period), lo, hi }));
   }));
 }
 

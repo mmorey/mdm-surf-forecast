@@ -14,10 +14,15 @@ function parseOpendap(text) {
   return variables;
 }
 
+// The mean direction is the direction of the first two, so there is no need to request it as well.
+export const MOMENTS = ["waveA1Value", "waveB1Value", "waveA2Value", "waveB2Value"];
+
 export function parseBuoy(text) {
   const variables = parseOpendap(text), [times] = variables.get("waveTime"), [flags] = variables.get("waveFlagPrimary"), [freqs] = variables.get("waveFrequency");
-  const density = variables.get("waveEnergyDensity"), directions = variables.get("waveMeanDirection");
-  const records = times.map((t, i) => ({ time: stamp(t * 1000), freqs, density: density[i], directions: directions[i].map(d => d >= 0 && d <= 360 ? d : null) }))
+  const density = variables.get("waveEnergyDensity"), moments = MOMENTS.map(name => variables.get(name));
+  const present = value => Math.abs(value) <= 1;
+  const records = times.map((t, i) => ({ time: stamp(t * 1000), freqs, density: density[i], directions: moments[0][i].map((a, k) => present(a) && present(moments[1][i][k]) ? (Math.atan2(moments[1][i][k], a) * 180 / Math.PI + 360) % 360 : null),
+    moments: moments.every(m => m[i].every(present)) ? moments.map(m => m[i]) : undefined }))
     .filter((record, i) => flags[i] === GOOD && record.density.every(d => d >= 0));
   if (!records.length) throw new Error("CDIP returned no usable spectra");
   return { records };

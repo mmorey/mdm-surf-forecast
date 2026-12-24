@@ -117,7 +117,7 @@ const MAIN = islandPicture($("map")), PREVIEW = islandPicture($("preview-map"));
 const labels = svg("svg", { role: "group" });
 $("map").append(labels);
 
-const SPOT_NOTE = "Each spot shows the wave height about a mile offshore, not the size of breaking waves. Select a spot to open its shore.";
+const SPOT_NOTE = "Each spot shows the height about a mile offshore, not the size of breaking waves. Select a spot to open its shore.";
 const VIEWS = {
   lines: { name: "Wave direction", note: `The moving lines travel the way the strongest waves travel. Longer, brighter lines are higher waves. ${SPOT_NOTE}` },
   waves: { name: "Wave heights", note: `The colors show the wave height. ${SPOT_NOTE}` },

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadWaves, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadWaves, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy } from "../js/parse.js";
 import { directionAt, heightAt, highestIn, insideModel, spotFeet, stepAt } from "../js/waves.js";
@@ -266,6 +266,18 @@ test("the Pacific keeps east longitudes and has a step at the current hour", asy
   assert.ok(Math.abs(feet - 9.84) < 0.01);
   assert.deepEqual([lon, lat], [181, 0]);
   await assert.rejects(loadPacific(async () => toArrayBuffer(gridReply(["Thgt"], [START], [0, 1], [179, 180], () => 1)), START + HOUR), /not run recently/);
+});
+
+test("the Pacific directions start at the same time as the heights", async () => {
+  let asked;
+  const directions = await loadPacificDirections({ times: [START, START + 12 * HOUR] }, async url => {
+    asked = url;
+    return toArrayBuffer(gridReply(["Tdir"], [START, START + 12 * HOUR], [-2, 2], [178, 182], (_, t, y, x) => x ? 300 + t : NaN));
+  });
+  assert.match(asked, /\?Tdir\[\(2026-12-24T00:00:00Z\):12:\(last\)\]\[\(0\.0\)\]\[\(-58\):8:\(60\)\]\[\(120\):8:\(290\)\]$/);
+  assert.equal(directionAt(directions, 1, 182, 2), 301);
+  assert.equal(directionAt(directions, 1, 178, 2), null);
+  assert.equal(directionAt(directions, 2, 182, 2), null);
 });
 
 test("the model time must be close to the chosen time", () => {

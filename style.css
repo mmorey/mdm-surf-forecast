@@ -114,6 +114,7 @@ a { color: inherit; }
 .time { margin: 12px 0 4px; }
 .ocean { margin-top: 10px; }
 .ocean circle { fill: #fff; stroke: #0b1a30; stroke-width: 1.5px; }
+.ocean path { fill: #fff; stroke: rgb(11 26 48 / 0.75); stroke-width: 2px; stroke-linejoin: round; paint-order: stroke; }
 .ocean .home { stroke: var(--wind); stroke-width: 4px; }
 #ocean-status:empty { display: none; }
 .time[hidden] { display: none; }

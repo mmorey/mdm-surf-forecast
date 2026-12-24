@@ -1,15 +1,16 @@
 import { OCEAN, paintBands, showScale } from "./bands.js";
 import { $, dayAndTime, el, nearest, showDays, svg } from "./page.js";
-import { PACIFIC, pacificWaves } from "./sources.js";
+import { PACIFIC, pacificDirections, pacificWaves } from "./sources.js";
 import { roughHeight, isMetric } from "./units.js";
-import { highestIn } from "./waves.js";
+import { directionAt, highestIn } from "./waves.js";
 
 const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
 // West, south, east, north. The areas leave out the Atlantic, the Arctic and the seas behind Asia.
 const OCEANS = [{ name: "North Pacific", area: [143, 20, 236, 59], at: [205, 32] }, { name: "South Pacific", area: [155, -57, 283, -12], at: [220, -24] }];
 const OAHU = [202.03, 21.47];
+const ARROW = "M0 -8L4.5 -1H1.2V8H-1.2V-1H-4.5Z", ARROW_ROOM = 24;
 
-let waves = null, failed = false, picked = null, width = 0, height = 0, painted = null;
+let waves = null, directions = null, failed = false, picked = null, width = 0, height = 0, painted = null;
 const host = $("ocean"), colors = el("canvas", { "aria-hidden": "true" }), labels = svg("svg", { role: "img" });
 host.append(colors, el("img", { src: "photos/pacific-land.svg", alt: "" }), labels);
 
@@ -20,6 +21,20 @@ const moments = () => waves.times.map(t => ({ t }));
 function label(lon, lat, text, kind) {
   const [x, y] = toMap(lon, lat), left = x > width * 0.85;
   return [svg("circle", { cx: x, cy: y, r: 4, class: kind }), svg("text", { x: x + (left ? -9 : 9), y: y + 5, "text-anchor": left ? "end" : "start", class: "period" }, text)];
+}
+
+/** Arrows point the way the waves travel, and leave the labels free. */
+function arrows(step) {
+  const { lats, lons } = directions, taken = [...labels.querySelectorAll("text")].map(text => text.getBBox());
+  const free = (x, y) => !taken.some(box => x > box.x - 22 && x < box.x + box.width + 10 && y > box.y - 14 && y < box.y + box.height + 14);
+  const every = Math.ceil(ARROW_ROOM / (width * (lons[1] - lons[0]) / (EAST - WEST)));
+  return lats.flatMap((lat, j) => lons.map((lon, i) => {
+    const from = directionAt(directions, step, lon, lat), [x, y] = toMap(lon, lat);
+    if (j % every || i % every || from == null || x < 8 || y < 8 || x > width - 8 || y > height - 8 || !free(x, y)) return null;
+    // The map makes a degree of longitude as wide as a degree of latitude, so away from the equator it stretches east and west.
+    const angle = from * Math.PI / 180, turn = Math.atan2(-Math.sin(angle) / Math.cos(lat * Math.PI / 180), -Math.cos(angle)) * 180 / Math.PI;
+    return svg("path", { d: ARROW, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed()})` });
+  })).filter(Boolean);
 }
 
 function draw() {
@@ -47,6 +62,7 @@ function draw() {
     return Math.abs(px - x) < 100 && Math.abs(py - y) < 18;
   });
   labels.replaceChildren(...OCEANS.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, roughHeight(p.feet), "peak")), ...label(...OAHU, "Oahu", "home"));
+  if (directions) labels.prepend(...arrows(step));
   labels.setAttribute("aria-label", `Wave heights across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${roughHeight(p.feet)}`).join(". ")}.`);
 
   const slider = $("ocean-slider"), [t0, t1] = [waves.times[0], waves.times.at(-1)];
@@ -65,11 +81,15 @@ export async function refreshPacific() {
   if (!near || loading) return;
   loading = true;
   try {
-    waves = await pacificWaves();
+    const latest = await pacificWaves();
+    if (latest !== waves) directions = null;
+    waves = latest;
     failed = false;
+    draw();
+    directions = await pacificDirections(waves);
   } catch (error) {
     console.warn("pacific", error);
-    failed = true;
+    failed = !waves;
   }
   loading = false;
   draw();

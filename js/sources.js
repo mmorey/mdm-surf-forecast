@@ -73,20 +73,34 @@ async function wavesFor(area, names) {
 export const PACIFIC = [120, -58, 290, 60];
 const OCEAN_STEP_HOURS = 12;
 
+async function oceanGrid(name, from, every, read) {
+  const [west, south, east, north] = PACIFIC, start = new Date(from).toISOString().slice(0, 19);
+  return parseGrids(await read(`${OCEAN_MODEL}?${name}[(${start}Z):${OCEAN_STEP_HOURS}:(last)][(0.0)][(${south}):${every}:(${north})][(${west}):${every}:(${east})]`))[name];
+}
+
 /** The model has a point every half degree and every hour. We take every second point, and steps that include the current hour. */
 export async function loadPacific(read = fetchBytes, now = Date.now()) {
-  const [west, south, east, north] = PACIFIC, from = new Date(Math.floor(now / HOUR - HISTORY_HOURS) * HOUR).toISOString().slice(0, 19);
-  const { Thgt } = parseGrids(await read(`${OCEAN_MODEL}?Thgt[(${from}Z):${OCEAN_STEP_HOURS}:(last)][(0.0)][(${south}):2:(${north})][(${west}):2:(${east})]`));
+  const Thgt = await oceanGrid("Thgt", Math.floor(now / HOUR - HISTORY_HOURS) * HOUR, 2, read);
   const times = Thgt.time.map(t => t * 1000);
   if (times.at(-1) < now) throw new Error("the ocean wave model has not run recently");
   return { times, lats: Thgt.latitude, lons: Thgt.longitude, heights: Thgt.values };
 }
 
-let keptPacific = null;
-export async function pacificWaves() {
-  if (!keptPacific || Date.now() - keptPacific.at >= WAVES_KEEP_MS) keptPacific = { waves: await withRetries(() => loadPacific(), RETRY_WAITS), at: Date.now() };
-  return keptPacific.waves;
+/** The directions that the strongest waves come from, every 4 degrees. The server cannot thin out one field more than another in the same request. */
+export async function loadPacificDirections({ times }, read = fetchBytes) {
+  const Tdir = await oceanGrid("Tdir", times[0], 8, read);
+  return { lats: Tdir.latitude, lons: Tdir.longitude, directions: Tdir.values };
 }
+
+function keep(load) {
+  let kept = null;
+  return async source => {
+    if (!kept || kept.source !== source || Date.now() - kept.at >= WAVES_KEEP_MS) kept = { value: await withRetries(() => load(source), RETRY_WAITS), source, at: Date.now() };
+    return kept.value;
+  };
+}
+export const pacificWaves = keep(() => loadPacific());
+export const pacificDirections = keep(waves => loadPacificDirections(waves));
 
 const worthShowing = found => found.filter(s => s.height >= MIN_HEIGHT_FT);
 

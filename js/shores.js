@@ -1,5 +1,5 @@
 // Boxes and views are in Web Mercator metres: west, south, east, north. `view` is the part that wide screens and phones show.
-// `model` is the area of wave data to request, in degrees. PacIOOS covers -158.35 to -157.6 and 21.2 to 21.75.
+// `model` is the area of wave data to request, in degrees. West and south must be whole steps of 0.01 from -158.35 and 21.2, so that every page uses the same model points. PacIOOS covers -158.35 to -157.6 and 21.2 to 21.75.
 // `dial` is the center of the swell compass, as shares of the view. It sits on land, so that it hides no water.
 // `photo_span` is the south and north edge of photos/<key>-land.webp, which has the same west and east edges as `box`.
 // The photos are transparent over the sea, so that the wave colors show.
@@ -31,7 +31,7 @@ export const SHORES = {
     map: {
       box: [-17604200, 2413000, -17561900, 2441700],
       view: { wide: [-17604200, 2415900, -17561900, 2443900], phone: [-17604200, 2416600, -17561900, 2446600] },
-      model: [-158.145, 21.2, -157.76, 21.4],
+      model: [-158.15, 21.2, -157.76, 21.4],
       dial: { wide: [0.457, 0.27], phone: [0.42, 0.3] },
       buoy_label: "below",
       photo_span: [2404000, 2450600],
@@ -48,12 +48,12 @@ export const SHORES = {
     map: {
       box: [-17628600, 2419800, -17578600, 2453700],
       view: { wide: [-17627000, 2420200, -17578600, 2453700], phone: [-17627000, 2421000, -17578600, 2456500] },
-      model: [-158.345, 21.23, -157.91, 21.53],
+      model: [-158.35, 21.23, -157.91, 21.53],
       dial: { wide: [0.76, 0.3], phone: [0.635, 0.32] },
       buoy_label: "left",
       photo_span: [2402900, 2458000],
-      places: [["Makaha", -158.222, 21.477, "right", "left"], ["Waianae", -158.192, 21.445], ["Ko Olina", -158.126, 21.336], ["Barbers Point", -158.107, 21.297]],
-      onPhones: ["Makaha"],
+      places: [["Makaha", -158.222, 21.477, "right", "left"], ["Waianae", -158.192, 21.445], ["Tracks", -158.132, 21.360], ["Ko Olina", -158.126, 21.336], ["Barbers Point", -158.107, 21.297]],
+      onPhones: ["Makaha", "Tracks"],
     },
   },
   east: {

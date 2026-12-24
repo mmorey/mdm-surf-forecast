@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { joinWarnings, loadAll, loadBuoy, loadForecast, loadWaves, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadWaves, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy } from "../js/parse.js";
 import { directionAt, heightAt, spotFeet, stepAt } from "../js/waves.js";
@@ -267,4 +267,11 @@ test("a warning for several shores shows once", () => {
   const joined = joinWarnings([["North Shore", { list: [flood(["Tides", "North"])] }], ["West Side", { list: [surf, flood(["Tides", "West"])] }]]);
   assert.deepEqual(joined.map(w => [w.event, w.where, w.text]), [
     ["High Surf Warning", "for the west side", ["Big"]], ["Coastal Flood Statement", "for all shores", ["Tides", "North", "West"]]]);
+});
+
+test("every map uses the same model points", () => {
+  for (const { map: { model } } of Object.values(SHORES)) for (const edge of [0, 1]) {
+    const steps = (model[edge] - ISLAND[edge]) / 0.01;
+    assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6);
+  }
 });

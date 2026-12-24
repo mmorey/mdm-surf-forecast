@@ -570,7 +570,7 @@ function drawDial(layer, { narrow, cx, cy, radius, polar }) {
 
 function drawPlaces(layer, { width, narrow, at }, step) {
   const dot = (x, y, side, label, attrs) => {
-    layer.append(svg("circle", { cx: x, cy: y, r: 3, fill: "#fff", ...attrs }));
+    layer.append(svg("circle", { cx: x, cy: y, r: 3, fill: "#fff", class: "dot", ...attrs }));
     const [dx, dy, anchor] = { left: [-8, 4, "end"], right: [8, 4, "start"], below: [0, 18, "middle"] }[side];
     const text = svg("text", { x: x + dx, y: y + dy, "text-anchor": anchor }, label);
     layer.append(text);
@@ -588,6 +588,13 @@ function drawPlaces(layer, { width, narrow, at }, step) {
   }
   dot(...at(...shore.buoy.at), COAST.buoy_label, "Buoy", { r: 4, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 });
   return heights;
+}
+
+/** The arrow sits across the ring, beyond the longest wedge. Without a direction, only the label shows, at the right. */
+function drawWind(layer, { narrow, radius, polar }, { direction }) {
+  const size = narrow ? 24 : 44, [x, y] = polar(direction ?? 90, radius);
+  if (direction != null) layer.append(mapArrow(x, y, direction, size, narrow ? 5 : 8, "var(--air)"));
+  return { x, y, reach: size / 2 + 2, box: { x: x - size / 2, y: y - size / 2, width: size, height: size } };
 }
 
 function placeWind(layer, { width, height, cx, cy, radius }, { x, y, reach }, lines) {
@@ -636,20 +643,17 @@ function showMap(swells, strongest, breeze, t) {
       if (width >= 880) write(196, y, kj(s.energy));
     });
   }
-  const heights = drawPlaces(layer, map, step), labelBoxes = () => [...layer.querySelectorAll("text:not(.degree)")].map(t => t.getBBox()), names = labelBoxes();
+  const heights = drawPlaces(layer, map, step), labelBoxes = () => [...layer.querySelectorAll("text:not(.degree)")].map(t => t.getBBox()), dots = [...layer.querySelectorAll(".dot")].map(d => d.getBBox()), names = [...labelBoxes(), ...dots], wind = breeze && drawWind(layer, map, breeze);
+  if (wind) names.push(wind.box);
   const labelled = narrow ? byEnergy.slice(0, PHONE_PERIODS) : swells;
   for (const { x, y, s } of placePeriods(labelled.map(s => ({ s, reach: reachOf(s) })), { cx, cy, limit: narrow ? radius + 12 : radius - 8, polar }, names))
     write(x, y + 5, sec(s.period), { "text-anchor": "middle", class: "period" });
 
   const blocked = labelBoxes();
 
-  if (breeze) {
-    const from = breeze.direction ?? 90, size = narrow ? 24 : 44, [x, y] = polar(from, radius + size / 2 + 2);
-    if (breeze.direction != null) {
-      layer.append(mapArrow(x, y, from, size, narrow ? 5 : 8, "var(--air)"));
-      blocked.push({ x: x - size / 2, y: y - size / 2, width: size, height: size });
-    }
-    blocked.push(placeWind(layer, map, { x, y, reach: size / 2 + 2 }, [mph(breeze.speed), breeze.source]));
+  if (wind) {
+    if (breeze.direction != null) blocked.push(wind.box);
+    blocked.push(placeWind(layer, map, wind, [mph(breeze.speed), breeze.source]));
     spoken.push(`wind ${mph(breeze.speed)}${breeze.direction == null ? "" : ` from ${compass(breeze.direction)}`}, ${breeze.source}`);
   }
   for (const mark of layer.querySelectorAll(".degree")) if (blocked.some(b => overlap(mark.getBBox(), b))) mark.remove();

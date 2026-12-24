@@ -65,11 +65,11 @@ export function energyKj(height, period) {
 /** What each band of the spectrum holds on its own. */
 export function bandDetails(freqs, density, directions) {
   const widths = bandWidths(freqs);
-  return freqs.map((f, k) => {
-    const period = 1 / f, height = heightFt(density[k] * widths[k]);
-    return { period, density: density[k], height, energy: energyKj(height, period), direction: directions[k] };
-  });
+  return freqs.map((f, k) => ({ period: 1 / f, density: density[k], height: heightFt(density[k] * widths[k]), direction: directions[k] }));
 }
+
+/** The part of a swell's energy that one of its bands holds, from 0 to 1. */
+export const shareOf = (band, { lo, hi }, bands) => band.height ** 2 / sum(bands.slice(lo, hi).map(b => b.height ** 2));
 
 export const kind = period => period < CHOP_BELOW_S ? "chop" : period >= MAIN_FROM_S ? "main" : "wind";
 

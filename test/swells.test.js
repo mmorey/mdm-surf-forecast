@@ -81,6 +81,8 @@ test("bands add up to the height of all waves", () => {
   const bands = swells.bandDetails(FREQS, density, FREQS.map(() => 320));
   near(swells.combine(bands.map(b => b.height)), swells.heightFt(density.reduce((total, d, k) => total + d * widths[k], 0)));
   assert.equal(bands[3].direction, 320);
+  const [found] = swells.split(FREQS, density, FREQS.map(() => 320));
+  near(bands.slice(found.lo, found.hi).reduce((total, b) => total + swells.shareOf(b, found, bands), 0), 1);
 });
 
 test("flat sea has no swells", () => {

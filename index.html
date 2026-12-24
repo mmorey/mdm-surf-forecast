@@ -107,6 +107,7 @@
 <script type="module">
 import { SHORES } from "./js/shores.js";
 import { loadAll } from "./js/sources.js";
+import { shareOf } from "./js/swells.js";
 import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
 import { nights, sunDays } from "./js/sun.js";
 
@@ -307,8 +308,12 @@ function showSpectrum({ spectrum, swells }) {
   addHover(host, f, bands.map(b => x(b.period)), i => {
     const b = bands[i], found = owners(b), [s] = found;
     const rows = [{ value: b.density.toFixed(2), label: "m²/Hz", color: s ? `var(--${s.kind})` : "var(--ink-2)", at: b.density },
-      { value: ft(b.height), label: b.direction == null ? compass(null) : `from ${compass(b.direction)}${found.length > 1 ? " on average" : ""}` }, { value: kj(b.energy), label: "" }];
-    if (s) rows.push({ heading: found.length > 1 ? "Part of these swells" : "Part of this swell" });
+      { value: ft(b.height), label: b.direction == null ? compass(null) : `from ${compass(b.direction)}${found.length > 1 ? " on average" : ""}` }];
+    if (s) {
+      const share = shareOf(b, s, spectrum), percent = share < 0.01 ? "under 1%" : `${Math.round(share * 100)}%`;
+      rows.push({ value: kj(share * found.reduce((total, o) => total + o.energy, 0)), label: `or ${percent} of ${found.length > 1 ? "these swells" : "this swell"}` });
+      rows.push({ heading: found.length > 1 ? "The whole swells" : "The whole swell" });
+    }
     for (const o of found) rows.push({ value: ft(o.height), label: `at ${sec(o.period)}, ${compass(o.direction)}` }, { value: kj(o.energy), label: "" });
     return { title: `Only ${b.period.toFixed(1)} s`, rows };
   });

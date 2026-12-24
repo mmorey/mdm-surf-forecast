@@ -1,5 +1,7 @@
 # Oahu surf report
 
+Live at https://oahuswell.com.
+
 A static site that shows swell, wind and tide from public data for the north, south, west and east shores of Oahu. [method.html](method.html) explains the method and the sources.
 
 ## How it works

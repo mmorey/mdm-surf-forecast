@@ -372,7 +372,7 @@
 
   <section>
     <h2>How the forecast differs</h2>
-    <p>NOAA's wave model splits its own forecast into swells, so our method is not used there. We convert the heights to feet and turn the directions around, because the model lists where waves are going and buoys list where they come from.</p>
+    <p>NOAA's wave model splits its own forecast into swells, so our method is not used there. The next section compares the two methods. We convert the heights to feet and turn the directions around, because the model lists where waves are going and buoys list where they come from.</p>
     <p>The model is too coarse to see Oahu, so it also lists groundswell that the island blocks, such as a northwest groundswell at the south shore. We leave out a groundswell when it would have to cross the island to reach the buoy, with 30° of allowance because waves bend around land. We checked this over 8 days in December 2026. For the south shore buoy, the typical groundswell error dropped from 1.2 ft to 0.3 ft. The other shores hardly changed. We keep shorter waves, because local wind makes them on every side of the island. For the south shore, the forecast for all waves was still about 1.3 ft too high on average.</p>
     <svg class="diagram" viewBox="0 0 360 244" role="img" aria-label="Map view of the south shore buoy. Swell from the open sea to the south counts. A northwest groundswell is left out because Oahu is in the way.">
       <path d="M180 122L263.2 133.7A84 84 0 0 1 96 122Z" fill="var(--main)" fill-opacity="0.3"/>
@@ -398,6 +398,77 @@
     <p>On the map, each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. The purple arrow points the way the wind blows.</p>
     <p>The slider under the map shows buoy readings for the past and the model for the future. Every time uses the same wedge scale, so a swell grows and fades as you move the slider. Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach.</p>
     <p>The arrows under the chart show one swell only: the groundswell with the most energy at that time. When a different swell becomes the strongest, the direction can jump.</p>
+  </section>
+
+  <section id="noaa">
+    <h2>How NOAA splits swells</h2>
+    <p>NOAA also finds peaks and cuts at the valleys. The main difference is that its model knows the energy at each period and direction, so it splits a map. The buoy gives one average direction for each period, so we split a curve.</p>
+    <svg class="diagram" viewBox="0 0 360 294" role="img" aria-label="Three swells seen two ways. On NOAA's map of period and direction they are three separate hills. On our curve of period only, the two wind swells near 9 seconds share one hump, so they look like one swell.">
+      <text x="1.0" y="14.0" class="ink" font-weight="600">NOAA: period and direction together</text>
+      <rect x="44" y="26" width="300" height="128" fill="none" stroke="var(--axis)"/>
+      <text x="38.0" y="49.2" text-anchor="end">NW</text>
+      <text x="38.0" y="82.8" text-anchor="end">N</text>
+      <text x="38.0" y="116.4" text-anchor="end">NE</text>
+      <text x="38.0" y="150.0" text-anchor="end">E</text>
+      <ellipse cx="266.1" cy="48.9" rx="34.0" ry="17.0" fill="var(--main)" fill-opacity="0.15"/>
+      <ellipse cx="266.1" cy="48.9" rx="22.4" ry="11.2" fill="var(--main)" fill-opacity="0.3"/>
+      <ellipse cx="266.1" cy="48.9" rx="11.2" ry="5.6" fill="var(--main)" fill-opacity="0.6"/>
+      <ellipse cx="140.2" cy="82.5" rx="26.0" ry="13.0" fill="var(--wind)" fill-opacity="0.15"/>
+      <ellipse cx="140.2" cy="82.5" rx="17.2" ry="8.6" fill="var(--wind)" fill-opacity="0.3"/>
+      <ellipse cx="140.2" cy="82.5" rx="8.6" ry="4.3" fill="var(--wind)" fill-opacity="0.6"/>
+      <ellipse cx="129.8" cy="123.6" rx="26.0" ry="14.0" fill="var(--wind)" fill-opacity="0.15"/>
+      <ellipse cx="129.8" cy="123.6" rx="17.2" ry="9.2" fill="var(--wind)" fill-opacity="0.3"/>
+      <ellipse cx="129.8" cy="123.6" rx="8.6" ry="4.6" fill="var(--wind)" fill-opacity="0.6"/>
+      <text x="306.1" y="52.9" class="ink" font-weight="600">1</text>
+      <text x="172.2" y="86.5" class="ink" font-weight="600">2</text>
+      <text x="161.8" y="127.6" class="ink" font-weight="600">3</text>
+      <text x="1.0" y="182.0" class="ink" font-weight="600">Our method: period only</text>
+      <path d="M44.0 270L44.0 270.0L48.1 270.0L52.2 270.0L56.3 270.0L60.4 270.0L64.5 270.0L68.6 270.0L72.7 269.9L76.8 269.8L80.9 269.6L85.0 269.1L89.1 268.4L93.2 267.1L97.3 265.1L101.4 262.1L105.4 258.1L109.5 252.9L113.6 246.8L117.7 240.1L121.8 233.4L125.9 227.6L130.0 223.4L134.1 221.4L138.2 222.0L142.3 224.9L146.4 229.9L150.5 236.2L154.6 243.0L158.7 249.5L162.8 255.3L166.9 260.0L171.0 263.5L175.1 266.1L179.2 267.7L183.3 268.8L187.4 269.4L191.5 269.7L195.6 269.9L199.7 269.9L203.8 270.0L207.9 269.9L207.9 270Z" fill="var(--wind)" fill-opacity="0.12"/>
+      <path d="M44.0 270.0L48.1 270.0L52.2 270.0L56.3 270.0L60.4 270.0L64.5 270.0L68.6 270.0L72.7 269.9L76.8 269.8L80.9 269.6L85.0 269.1L89.1 268.4L93.2 267.1L97.3 265.1L101.4 262.1L105.4 258.1L109.5 252.9L113.6 246.8L117.7 240.1L121.8 233.4L125.9 227.6L130.0 223.4L134.1 221.4L138.2 222.0L142.3 224.9L146.4 229.9L150.5 236.2L154.6 243.0L158.7 249.5L162.8 255.3L166.9 260.0L171.0 263.5L175.1 266.1L179.2 267.7L183.3 268.8L187.4 269.4L191.5 269.7L195.6 269.9L199.7 269.9L203.8 270.0L207.9 269.9" fill="none" stroke="var(--wind)" stroke-width="2"/>
+      <path d="M207.9 270L207.9 269.9L211.3 269.9L214.7 269.8L218.1 269.6L221.5 269.2L224.9 268.4L228.3 267.3L231.7 265.5L235.1 262.9L238.5 259.2L241.9 254.5L245.3 248.7L248.7 242.2L252.1 235.3L255.5 228.8L258.9 223.3L262.3 219.5L265.7 218.0L269.1 219.0L272.5 222.3L275.9 227.4L279.3 233.8L282.7 240.6L286.1 247.3L289.5 253.3L292.9 258.3L296.4 262.2L299.8 265.0L303.2 267.0L306.6 268.2L310.0 269.0L313.4 269.5L316.8 269.7L320.2 269.9L323.6 269.9L327.0 270.0L330.4 270.0L333.8 270.0L337.2 270.0L340.6 270.0L344.0 270.0L344.0 270Z" fill="var(--main)" fill-opacity="0.12"/>
+      <path d="M207.9 269.9L211.3 269.9L214.7 269.8L218.1 269.6L221.5 269.2L224.9 268.4L228.3 267.3L231.7 265.5L235.1 262.9L238.5 259.2L241.9 254.5L245.3 248.7L248.7 242.2L252.1 235.3L255.5 228.8L258.9 223.3L262.3 219.5L265.7 218.0L269.1 219.0L272.5 222.3L275.9 227.4L279.3 233.8L282.7 240.6L286.1 247.3L289.5 253.3L292.9 258.3L296.4 262.2L299.8 265.0L303.2 267.0L306.6 268.2L310.0 269.0L313.4 269.5L316.8 269.7L320.2 269.9L323.6 269.9L327.0 270.0L330.4 270.0L333.8 270.0L337.2 270.0L340.6 270.0L344.0 270.0" fill="none" stroke="var(--main)" stroke-width="2"/>
+      <line x1="44" x2="344" y1="270" y2="270" stroke="var(--axis)"/>
+      <line x1="207.9" x2="207.9" y1="200" y2="270" stroke="var(--ink-2)" stroke-dasharray="3 4"/>
+      <text x="266.1" y="211.0" text-anchor="middle" class="ink" font-weight="600">1</text>
+      <text x="135.0" y="212.0" text-anchor="middle" class="ink">2 and 3 look like one</text>
+      <text x="44.0" y="287.0" text-anchor="middle">6 s</text>
+      <text x="110.4" y="287.0" text-anchor="middle">8 s</text>
+      <text x="161.9" y="287.0" text-anchor="middle">10 s</text>
+      <text x="239.6" y="287.0" text-anchor="middle">14 s</text>
+      <text x="322.0" y="287.0" text-anchor="middle">20 s</text>
+    </svg>
+    <p class="muted">Simplified, using the periods and directions from the example below.</p>
+    <ol>
+      <li><strong>Make the map.</strong> The model works out the wave energy for 50 periods in each of 36 directions.</li>
+      <li><strong>Find the borders.</strong> On the map, each swell is a hill. The code turns the map upside down and floods it. Where the water from two basins meets is the border between two swells. This is called the watershed method.</li>
+      <li><strong>Mark the wind sea.</strong> When the local wind drives more than a third of a swell's energy, the swell counts as wind sea. All the wind sea is joined into one.</li>
+      <li><strong>List the swells.</strong> The forecast file has room for six swells each hour. It leaves out swells of about 0.5 ft or less.</li>
+    </ol>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>NOAA's model</th><th>Our method</th></tr></thead>
+        <tbody>
+          <tr><td>Splits</td><td>A map of period and direction</td><td>A curve of period, with one average direction for each band</td></tr>
+          <tr><td>Same period, two directions</td><td>Can separate them</td><td>Usually shows one swell</td></tr>
+          <tr><td>Joining peaks</td><td>Only joins wind sea</td><td>Joins when the valley is shallow and the directions agree</td></tr>
+          <tr><td>Groups</td><td>Uses the wind to mark wind sea</td><td>Fixed limits at 6 and 10 seconds</td></tr>
+          <tr><td>Period</td><td>Estimates the peak between bands</td><td>The strongest band</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>The same hour, both ways</h3>
+    <p>This is Waimea Bay at 1:00 PM HST on December 23, 2026, the same time as the <a href="#example">worked example</a>. NOAA's numbers are from the forecast run that started at 8:00 AM.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>NOAA's forecast</th><th>Our split of the buoy reading</th></tr></thead>
+        <tbody>
+          <tr><td>Groundswell</td><td>6.3 ft at 15.7 s from 320°</td><td>7.7 ft at 16.7 s from 317°</td></tr>
+          <tr><td>Wind swell</td><td>2.9 ft at 8.7 s from 60°, and 2.6 ft at 9.1 s from 5°</td><td>3.6 ft at 9.1 s from 32°</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>NOAA's two wind swells combine to 3.8 ft from about 36°, which is close to our single one. Ours may be two swells blended together. The forecast is a prediction, so it does not prove that.</p>
+    <p>We cannot use NOAA's method on the buoy directly, because the buoy does not measure the full map. The map can be estimated, but an estimate can add false swells or blur real ones. The details here come from NOAA's <a href="https://github.com/NOAA-EMC/WW3/blob/develop/model/src/w3partmd.F90">published model code</a>.</p>
   </section>
 
   <section>

@@ -1,0 +1,142 @@
+const ZONE = "Pacific/Honolulu";
+const FORECAST_OFFICE = "https://www.weather.gov/hfo/";
+const HALVES = { AM: "morning", PM: "afternoon" };
+export const halfDay = (day, half) => day === "Today" ? `This ${HALVES[half]}` : day === "Tonight" ? `Tonight ${half === "PM" ? "before" : "after"} midnight` : `${day} ${HALVES[half]}`;
+const KINDS = { main: "groundswell", wind: "wind swell" };
+const POINTS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+export const $ = id => document.getElementById(id);
+export const ft = h => `${h.toFixed(1).replace(/^-0\.0$/, "0.0")} ft`;
+export const sec = p => `${Math.round(p)} s`;
+export const mph = v => `${Math.round(v)} mph`;
+export const kj = e => `${Math.round(e).toLocaleString("en-US")} kJ`;
+export const point = d => POINTS[Math.round(d / 22.5) % 16];
+export const degrees = d => `${Math.round(d) % 360}°`;
+export const compass = d => d == null ? "direction unknown" : `${point(d)} ${degrees(d)}`;
+export const swellName = s => s.direction == null ? `${KINDS[s.kind]}, direction unknown` : `${point(s.direction)} ${KINDS[s.kind]}`;
+export const ARROW = "M0 12L8 -9L0 -4L-8 -9Z";
+export function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+}
+export function svg(tag, attrs = {}, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text != null) node.textContent = text;
+  return node;
+}
+export const local = (time, options) => new Intl.DateTimeFormat("en-US", { timeZone: ZONE, ...options }).format(new Date(time));
+export const hourOf = time => Number(local(time, { hour: "numeric", hourCycle: "h23" }));
+
+export function arrow(direction, kind) {
+  const icon = svg("svg", { viewBox: "-16 -16 32 32", class: "arrow", "aria-hidden": "true" });
+  if (direction != null) icon.append(svg("path", { d: ARROW, fill: `var(--${kind})`, transform: `rotate(${direction})` }));
+  return icon;
+}
+
+export const dayAndTime = t => `${local(t, { weekday: "short" })} ${local(t, { hour: "numeric", minute: "2-digit" }).replace(":00", "")}`;
+
+export const clock = t => local(t, { hour: "numeric", minute: "2-digit" });
+
+let shownWarnings;
+/** `list` is null when the warnings could not be loaded. A warning can say `where` it applies. */
+export function showWarnings(list) {
+  const box = $("warnings"), current = (list ?? []).filter(w => !w.ends || Date.parse(w.ends) > Date.now());
+  const unknown = !list;
+  // Drawing the same warnings again would close one that the reader has open.
+  const key = JSON.stringify([unknown, current.map(w => [w, Date.parse(w.starts) > Date.now()])]);
+  if (key === shownWarnings) return;
+  shownWarnings = key;
+  if (unknown) return box.replaceChildren(el("p", { class: "warning" }, "Surf warnings could not be loaded. Check the ", el("a", { href: FORECAST_OFFICE }, "National Weather Service"), "."));
+  box.replaceChildren(...current.map(({ event, starts, ends, text, where }) => {
+    const from = starts && Date.parse(starts) > Date.now() ? ` from ${dayAndTime(starts)}` : "", until = ends ? ` until ${dayAndTime(ends)}` : "";
+    return el("details", { class: event.endsWith("Warning") ? "warning severe" : "warning" },
+      el("summary", {}, el("strong", {}, event), (where ? ` ${where}` : "") + from + until), ...text.map(p => el("p", {}, p)),
+      el("p", {}, el("a", { href: FORECAST_OFFICE }, "National Weather Service in Honolulu")));
+  }));
+}
+
+const SHORE = ["onshore", "cross-onshore", "cross-shore", "cross-offshore", "offshore"];
+export function shoreWind(direction, beachFaces) {
+  const gap = Math.abs((direction - beachFaces + 540) % 360 - 180);
+  return SHORE[Math.round(gap / 45)];
+}
+export const capital = text => text[0].toUpperCase() + text.slice(1);
+
+export const timed = rows => (rows ?? []).map(h => ({ ...h, t: Date.parse(h.time) }));
+export const isStale = wind => Date.now() - Date.parse(wind.history.at(-1).time) > 3 * 36e5;
+
+export const nearest = (rows, t) => rows.reduce((best, h) => !best || Math.abs(h.t - t) < Math.abs(best.t - t) ? h : best, null);
+
+export function showDays(t0, t1, now) {
+  const root = $("time-days"), width = root.clientWidth, thumb = 24;
+  const x = t => thumb / 2 + (t - t0) / (t1 - t0) * (width - thumb), dayWidth = x(t0 + 864e5) - x(t0);
+  root.setAttribute("viewBox", `0 0 ${width} 20`);
+  root.replaceChildren();
+  for (let t = Math.ceil(t0 / 36e5) * 36e5; t <= t1; t += 36e5) if (hourOf(t) === 0) {
+    root.append(svg("line", { x1: x(t), x2: x(t), y1: 0, y2: 5, stroke: "var(--axis)" }));
+    if (x(t) + dayWidth <= width) root.append(svg("text", { x: x(t) + dayWidth / 2, y: 16, "text-anchor": "middle" },
+      local(t, dayWidth < 60 ? { weekday: "narrow" } : { weekday: "short", day: "numeric" })));
+  }
+  root.append(svg("path", { d: `M${x(now)} 0L${x(now) - 5} 8H${x(now) + 5}Z`, fill: "var(--ink)" }));
+}
+
+export function shoreLinks(shores, current) {
+  const link = (href, label, key) => el("a", { href, ...(key === current ? { "aria-current": "page" } : {}) }, label);
+  $("shores").append(link("./", "Oahu", null), ...Object.values(shores).map(({ key, facing }) => link(`shore.html?shore=${key}`, facing, key)));
+}
+
+const REFRESH_MS = 10 * 60 * 1000;
+/** Load now, every 10 minutes, and when the reader comes back or pulls the page down. */
+export function keepFresh(load) {
+  let loading = null, refreshed;
+  const refresh = () => loading ??= update().finally(() => { loading = null; });
+  async function update() {
+    refreshed = Date.now();
+    await load();
+    $("checked").textContent = `Last checked ${local(Date.now(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+  }
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+  // Phones pause timers while the page is in the background.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - refreshed > REFRESH_MS / 2) refresh(); });
+  // Browsers have their own pull to refresh, but iPhone home screen apps do not.
+  if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) pullToRefresh(refresh);
+}
+
+function pullToRefresh(refresh) {
+  const TRIGGER_PX = 64, HOLD_PX = 44, pull = $("pull");
+  let start = null, pulled = 0, busy = false;
+  const settle = height => { pull.classList.remove("pulling"); pull.style.height = `${height}px`; };
+  addEventListener("touchstart", e => {
+    pulled = 0;
+    const [{ clientX: x, clientY: y }] = e.touches;
+    start = !busy && scrollY <= 0 && e.touches.length === 1 && !e.target.closest("input") ? { x, y } : null;
+  }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (!start) return;
+    const down = e.touches[0].clientY - start.y, across = Math.abs(e.touches[0].clientX - start.x);
+    if (!pulled && down <= across) { start = null; return; }
+    if (e.cancelable) e.preventDefault();
+    pulled = Math.max(1, Math.min(down / 2, TRIGGER_PX * 1.5));
+    pull.classList.add("pulling");
+    pull.style.height = `${pulled}px`;
+    pull.textContent = pulled >= TRIGGER_PX ? "Release to refresh" : "Pull to refresh";
+  }, { passive: false });
+  addEventListener("touchend", async () => {
+    if (!start) return;
+    start = null;
+    if (pulled < TRIGGER_PX) return settle(0);
+    busy = true;
+    pull.textContent = "Refreshing…";
+    settle(HOLD_PX);
+    try {
+      await refresh();
+    } finally {
+      busy = false;
+      settle(0);
+    }
+  });
+  addEventListener("touchcancel", () => { start = null; if (!busy) settle(0); });
+}

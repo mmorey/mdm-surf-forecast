@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadAll, loadBuoy, loadForecast, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadWaves, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy } from "../js/parse.js";
+import { directionAt, heightAt, spotFeet, stepAt } from "../js/waves.js";
 
 const SPECTRA = `Dataset {
     Int32 waveTime[waveTime = 3];
@@ -207,4 +208,63 @@ test("warnings come before advisories, and cancelled ones are dropped", () => {
   const { list } = readWarnings({ features: [row("Coastal Flood Statement"), row("High Surf Advisory"), row("High Surf Warning"), row("High Surf Watch", { messageType: "Cancel" })] });
   assert.deepEqual(list.map(w => w.event), ["High Surf Warning", "High Surf Advisory", "Coastal Flood Statement"]);
   assert.deepEqual(list[0], { event: "High Surf Warning", starts: "2026-12-23T16:00Z", ends: null, text: ["What: Surf of 20 feet.", "Stay out."] });
+});
+
+const HOUR = 36e5;
+const START = Date.parse("2026-12-24T00:00:00Z");
+function gridReply(names, times, lats, lons, valueAt) {
+  const size = times.length * lats.length * lons.length, chunks = [];
+  const array = (values, bytes, write) => {
+    const view = new DataView(new ArrayBuffer(8 + values.length * bytes));
+    view.setUint32(0, values.length);
+    view.setUint32(4, values.length);
+    values.forEach((v, i) => view[write](8 + i * bytes, v));
+    chunks.push(new Uint8Array(view.buffer));
+  };
+  const dims = `[time = ${times.length}][depth = 1][latitude = ${lats.length}][longitude = ${lons.length}]`;
+  const header = names.map(name => `  GRID {\n    ARRAY:\n      Float32 ${name}${dims};\n    MAPS:\n      Float64 time[time = ${times.length}];\n      Float32 depth[depth = 1];\n      Float32 latitude[latitude = ${lats.length}];\n      Float32 longitude[longitude = ${lons.length}];\n  } ${name};\n`).join("");
+  chunks.push(new TextEncoder().encode(`Dataset {\n${header}} swan_oahu;\n\nData:\n`));
+  for (const name of names) {
+    array(Array.from({ length: size }, (_, i) => valueAt(name, Math.floor(i / lats.length / lons.length), Math.floor(i / lons.length) % lats.length, i % lons.length)), 4, "setFloat32");
+    array(times.map(t => t / 1000), 8, "setFloat64");
+    for (const values of [[0], lats, lons]) array(values, 4, "setFloat32");
+  }
+  return Buffer.concat(chunks);
+}
+const toArrayBuffer = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+
+test("nearshore waves are read from the binary reply", async () => {
+  const lats = Array.from({ length: 56 }, (_, i) => 21.2 + i * 0.01), lons = Array.from({ length: 75 }, (_, i) => 201.65 + i * 0.01);
+  let asked;
+  const waves = await loadWaves([-158.35, 21.2, -157.61, 21.75], undefined, async url => {
+    asked = url;
+    return toArrayBuffer(gridReply(["shgt", "pdir"], [START, START + 3 * HOUR], lats, lons, (name, t, y, x) => name === "pdir" ? 315 : x < 5 ? NaN : 1 + t));
+  }, START);
+  assert.match(asked, /\?shgt\[\(2026-12-22T00:00:00Z\):3:\(last\)\].*,pdir\[/);
+  assert.deepEqual(waves.times, [START, START + 3 * HOUR]);
+  assert.ok(Math.abs(heightAt(waves, 1, -158, 21.5).ft - 6.56) < 0.01);
+  assert.equal(heightAt(waves, 0, -158.33, 21.5), null);
+  assert.equal(directionAt(waves, 0, -158, 21.5), 315);
+  assert.ok(Math.abs(spotFeet(waves, 0, -158, 21.5) - 3.28) < 0.01);
+  // The rounded coordinates must not move the last points off the grid.
+  assert.ok(heightAt(waves, 0, waves.lons.at(-1) - 1e-6, waves.lats.at(-1) - 1e-6));
+});
+
+test("an old nearshore run is an error", async () => {
+  const reply = toArrayBuffer(gridReply(["shgt"], [START], [21.2, 21.3], [202, 202.1], () => 1));
+  await assert.rejects(loadWaves([-158, 21.2, -157.9, 21.3], ["shgt"], async () => reply, START + HOUR), /not run recently/);
+});
+
+test("the model time must be close to the chosen time", () => {
+  const waves = { times: [START, START + 3 * HOUR] };
+  assert.equal(stepAt(waves, START + 2 * HOUR), 1);
+  assert.equal(stepAt(waves, START + 7 * HOUR), null);
+});
+
+test("a warning for several shores shows once", () => {
+  const flood = text => ({ event: "Coastal Flood Statement", starts: null, ends: "2026-12-26T18:00:00Z", text });
+  const surf = { event: "High Surf Warning", starts: null, ends: "2026-12-26T04:00:00Z", text: ["Big"] };
+  const joined = joinWarnings([["North Shore", { list: [flood(["Tides", "North"])] }], ["West Side", { list: [surf, flood(["Tides", "West"])] }]]);
+  assert.deepEqual(joined.map(w => [w.event, w.where, w.text]), [
+    ["High Surf Warning", "for the west side", ["Big"]], ["Coastal Flood Statement", "for all shores", ["Tides", "North", "West"]]]);
 });

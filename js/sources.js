@@ -1,9 +1,10 @@
-import { MOMENTS, parseBulletin, parseBuoy, parseSurfForecast, parseWarning, stamp } from "./parse.js";
+import { MOMENTS, parseBulletin, parseBuoy, parseGrids, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import * as swells from "./swells.js";
 
 // NDBC and NOMADS publish the same data, but they do not allow browser requests.
 const CDIP = "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime";
 const WAVE_MODEL = "https://noaa-gfs-bdp-pds.s3.amazonaws.com";
+const NEARSHORE_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_oahu.dods";
 const MPH_PER_KMH = 0.621371;
 const HOUR = 36e5;
 const READINGS_PER_HOUR = 2;
@@ -19,11 +20,12 @@ async function request(url) {
 }
 const fetchJson = async url => (await request(url)).json();
 const fetchText = async url => (await request(url)).text();
+const fetchBytes = async url => (await request(url)).arrayBuffer();
 
-export async function loadBuoy({ cdip }, read = fetchText) {
+export async function loadBuoy({ cdip }, read = fetchText, hours = HISTORY_HOURS) {
   const file = `${CDIP}/${cdip}p1_rt.nc`;
   const count = Number((await read(`${file}.dds`)).match(/waveTime\[waveTime = (\d+)\]/)[1]);
-  const rows = `[${Math.max(0, count - 1 - HISTORY_HOURS * READINGS_PER_HOUR)}:1:${count - 1}]`;
+  const rows = `[${Math.max(0, count - 1 - hours * READINGS_PER_HOUR)}:1:${count - 1}]`;
   const grid = name => `${name}.${name}${rows}`;
   const grids = ["waveEnergyDensity", ...MOMENTS].map(grid);
   return parseBuoy(await read(`${file}.ascii?waveTime${rows},waveFlagPrimary${rows},waveFrequency,${grids}`));
@@ -40,6 +42,30 @@ export async function loadForecast({ ndbc }, read = fetchText, now = Date.now())
     }
   }
   throw new Error("no recent forecast bulletin found");
+}
+
+/** `area` is west, south, east, north in degrees. The model has a point every 0.005 degrees, and we take every second one. */
+export async function loadWaves([west, south, east, north], names = ["shgt", "pdir"], read = fetchBytes, now = Date.now()) {
+  const from = new Date(Math.floor(now / HOUR - HISTORY_HOURS) * HOUR).toISOString().slice(0, 19);
+  const rows = `[(${from}Z):3:(last)][(0.0)][(${south}):2:(${north})][(${360 + west}):2:(${360 + east})]`;
+  return readWaves(parseGrids(await read(`${NEARSHORE_MODEL}?${names.map(name => name + rows)}`)), now);
+}
+
+export function readWaves({ shgt, pdir }, now = Date.now()) {
+  const times = shgt.time.map(t => t * 1000);
+  if (times.at(-1) < now) throw new Error("the nearshore wave model has not run recently");
+  return { times, lats: shgt.latitude, lons: shgt.longitude.map(lon => lon - 360), heights: shgt.values, directions: pdir?.values };
+}
+
+// The model runs once a day and its server is small, so a page that stays open must not ask every 10 minutes.
+const WAVES_KEEP_MS = 2 * HOUR;
+const keptWaves = new Map();
+async function wavesFor(area, names) {
+  const key = area.join(), kept = keptWaves.get(key);
+  if (kept && Date.now() - kept.at < WAVES_KEEP_MS) return kept.waves;
+  const waves = await loadWaves(area, names);
+  keptWaves.set(key, { at: Date.now(), waves });
+  return waves;
 }
 
 const worthShowing = found => found.filter(s => s.height >= MIN_HEIGHT_FT);
@@ -124,7 +150,7 @@ function tideUrl({ id }) {
 
 const loadWind = async ({ id, rows }) => readObservations(await fetchJson(`https://api.weather.gov/stations/${id}/observations?limit=${rows}`));
 
-export const sourcesFor = ({ buoy, beach, winds, tide, facing }) => ({
+export const sourcesFor = ({ buoy, beach, winds, tide, facing, map }) => ({
   buoy: async () => readBuoy(await loadBuoy(buoy)),
   forecast: async () => readForecast(await loadForecast(buoy), buoy.open_sea),
   wind: () => loadWind(winds[0]),
@@ -133,9 +159,43 @@ export const sourcesFor = ({ buoy, beach, winds, tide, facing }) => ({
   tide: async () => readTides(await fetchJson(tideUrl(tide))),
   surf_warnings: async () => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`)),
   surf_heights: async () => readSurf(await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest"), facing),
+  waves: () => wavesFor(map.model),
 });
 
-const labelOf = (name, station) => name === "second_wind" ? `${station.winds[1].name} wind` : name.replace("_", " ");
+export const ISLAND = [-158.35, 21.2, -157.605, 21.75];
+// One recent reading is enough here. A few more allow for readings that the buoy or the station marks as bad.
+const LATEST_HOURS = 3;
+const LATEST_ROWS = 12;
+
+/** Only the newest values, for the page that shows every shore. */
+export function overviewSources(shores) {
+  const all = Object.values(shores), each = (name, load) => all.map(shore => [`${shore.key}_${name}`, () => load(shore)]);
+  return Object.fromEntries([
+    ["waves", () => wavesFor(ISLAND, ["shgt"])],
+    ["surf_heights", async () => {
+      const product = await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest");
+      return Object.fromEntries(all.map(({ key, facing }) => [key, readSurf(product, facing)]));
+    }],
+    ...each("buoy", async ({ buoy }) => readBuoy(await loadBuoy(buoy, fetchText, LATEST_HOURS))),
+    ...each("wind", ({ winds: [station] }) => loadWind({ ...station, rows: Math.min(station.rows, LATEST_ROWS) })),
+    ...each("warnings", async ({ beach }) => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`))),
+  ]);
+}
+
+/** Join the warnings of every shore, so that one for several shores shows once. Their texts differ a little, so each paragraph shows once too. */
+export function joinWarnings(byShore) {
+  const joined = new Map();
+  for (const [name, { list }] of byShore) for (const { text, ...warning } of list) {
+    const key = JSON.stringify([warning.event, warning.ends]), found = joined.get(key) ?? { ...warning, text: new Set(), shores: new Set() };
+    text.forEach(p => found.text.add(p));
+    found.shores.add(name.toLowerCase());
+    joined.set(key, found);
+  }
+  return [...joined.values()].sort((a, b) => rankOf(a) - rankOf(b)).map(({ shores, text, ...warning }) =>
+    ({ ...warning, text: [...text], where: shores.size === byShore.length ? "for all shores" : `for the ${[...shores].join(" and ")}` }));
+}
+
+const labelOf = (name, station) => name === "waves" ? "PacIOOS nearshore wave" : `NOAA ${name === "second_wind" ? `${station.winds[1].name} wind` : name.replaceAll("_", " ")}`;
 
 /** Phones cut connections when a page goes to the background, so one failure is not worth reporting. */
 async function withRetries(load, waits) {
@@ -164,7 +224,7 @@ export async function loadAll(station, last, show, sources = sourcesFor(station)
       data[name] = await withRetries(sources[name], waits);
     } catch (reason) {
       console.warn(name, reason);
-      errors.push(`NOAA ${labelOf(name, station)} data could not be updated.`);
+      errors.push(`${labelOf(name, station)} data could not be updated.`);
     }
     pending.delete(name);
     show(data);

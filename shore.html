@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oahu surf report</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Oahu Surf">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="pull" class="muted" role="status"></div>
+<main>
+  <header class="top">
+    <div>
+      <h1 id="place">Swell report</h1>
+      <p class="muted" id="checked">Loading…</p>
+    </div>
+    <a href="method.html" id="method">How it works</a>
+  </header>
+  <nav class="shores" id="shores" aria-label="Shore"></nav>
+  <div class="notice" id="notice" role="status"></div>
+  <div id="warnings" role="status"></div>
+  <section>
+    <h2>Outlook</h2>
+    <p class="muted" id="sun"></p>
+    <div id="outlook"></div>
+  </section>
+  <section>
+    <h2>Swell and wind</h2>
+    <div class="legend" id="map-legend"></div>
+    <div class="map" id="map"></div>
+    <div class="time" id="time" hidden>
+      <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
+      <p class="muted" id="time-swells"></p>
+      <input type="range" id="time-slider" step="1800000" aria-label="Time shown on the map">
+      <svg id="time-days" height="20" aria-hidden="true"></svg>
+    </div>
+    <p class="muted" id="map-note">Each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. Move the slider to see the last 2 days and the next 7 days. The purple arrow points the way the wind blows. The moving lines travel the way the strongest waves travel, and each spot shows the wave height about a mile offshore.</p>
+  </section>
+  <section>
+    <h2>Surf height at the beach</h2>
+    <p class="muted" id="surf-note"></p>
+    <div class="surf" id="surf"></div>
+    <details id="surf-outlook" hidden><summary>Forecaster's outlook</summary><div></div></details>
+  </section>
+  <div class="now">
+    <section>
+      <h2>In the water now</h2>
+      <p class="muted" id="updated"></p>
+      <div id="swells"></div>
+    </section>
+    <section>
+      <h2>Energy by period</h2>
+      <p class="muted" id="peak-note">Each peak is a swell.</p>
+      <div class="plot" id="spectrum" tabindex="0" role="img"></div>
+    </section>
+  </div>
+  <section>
+    <h2>Wind now</h2>
+    <div class="pair" id="wind"></div>
+  </section>
+  <section>
+    <h2>Tide now</h2>
+    <div class="pair" id="tide"></div>
+  </section>
+  <section>
+    <h2>Swell: last 2 days and next 7 days</h2>
+    <p class="muted">Wave height at the buoy. Shaded bands are night.</p>
+    <div class="legend" id="legend"></div>
+    <div class="plot" id="timeline" tabindex="0" role="img" aria-label="Height of all waves and of all groundswell, with the direction of the strongest groundswell. The forecast table has the same forecast."></div>
+    <p class="muted">Degrees show where the strongest groundswell comes from: 270° is west, 0° is north. Arrows point the way it travels.</p>
+  </section>
+  <section>
+    <h2>Wind: last 2 days and next 7 days</h2>
+    <p class="muted" id="wind-note"></p>
+    <div class="legend" id="wind-legend"></div>
+    <div class="plot" id="wind-timeline" tabindex="0" role="img" aria-label="Wind speed and gusts, with wind direction. The forecast table has the same wind forecast."></div>
+    <p class="muted">Degrees show where the wind comes from. Arrows point the way it blows.</p>
+  </section>
+  <section>
+    <h2>Tide: last 2 days and next 7 days</h2>
+    <p class="muted"><span id="tide-note"></span> 0 ft is the average of the lower daily low tides.</p>
+    <div class="plot" id="tide-timeline" tabindex="0" role="img" aria-label="Predicted tide height. The forecast table has the same predictions."></div>
+  </section>
+  <section>
+    <h2>Forecast</h2>
+    <p class="muted" id="cycle"></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Day</th><th>Time</th><th>Strongest swell</th><th>Second swell</th><th>All waves</th><th>Wind</th><th>Tide</th></tr></thead>
+        <tbody id="forecast"></tbody>
+      </table>
+    </div>
+  </section>
+  <footer class="muted">
+    <p>Swell heights, including the outlook, are for open water at the buoy. Heights on the map are for open water about a mile from each spot. Only "Surf height at the beach" shows breaking wave size.</p>
+    <p>Groundswell is 10 seconds or longer. Wind swell is 6 to 10 seconds. Chop is under 6 seconds.</p>
+    <p>Data: <a id="buoy-link"></a> and the NOAA GFS wave model. Moving waves and heights at the spots: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model, University of Hawaii. <span id="land-sources"></span> Surf height and warnings: National Weather Service in Honolulu. Map photo: USGS The National Map. The swell split is our own estimate.</p>
+  </footer>
+</main>
+<script type="module">
+import { SHORES } from "./js/shores.js";
+import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, ft, halfDay, hourOf, isStale, keepFresh, kj, local, mph, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed } from "./js/page.js";
+import { loadAll } from "./js/sources.js";
+import { shareOf } from "./js/swells.js";
+import { moveCrests } from "./js/crests.js";
+import { spotFeet, stepAt } from "./js/waves.js";
+import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
+import { nights, sunDays } from "./js/sun.js";
+
+const wanted = new URLSearchParams(location.search).get("shore");
+const shore = Object.hasOwn(SHORES, wanted) ? SHORES[wanted] : SHORES.north;
+
+const LINES = {
+  height: { label: "All waves", color: "var(--ink-2)" },
+  main: { label: "All groundswell, 10 s or longer", color: "var(--main)" },
+};
+const WIND_LINES = {
+  gust: { label: "Gusts", color: "var(--ink-2)", forecastOnly: true },
+  speed: { label: "Wind speed", color: "var(--air)" },
+};
+const zone = shore.timezone;
+const beachAt = shore.beach.point.split(",").map(Number);
+let data;
+const missing = (...sources) => sources.some(name => data.pending.has(name)) ? "Loading…" : "No data available.";
+
+const dateOf = t => local(t, { month: "short", day: "numeric" });
+
+function showSun() {
+  const now = Date.now(), days = sunDays(now, now + 864e5, beachAt);
+  const day = days.find(d => d.set > now), tomorrow = dateOf(day.set) !== dateOf(now);
+  $("sun").textContent = `${tomorrow ? "Tomorrow: sunrise" : "Sunrise"} ${clock(day.rise)}, sunset ${clock(day.set)}`;
+}
+
+function showOutlook({ forecast }) {
+  showSun();
+  if (!forecast) return $("outlook").replaceChildren(el("p", { class: "swell" }, missing("forecast")));
+  const events = swellEvents(forecast.hours, Date.now());
+  $("outlook").replaceChildren(...events.map(e => el("div", { class: "swell lesser" }, arrow(e.direction, "main"),
+    el("div", {}, el("strong", {}, `${point(e.direction)} groundswell, ${Math.round(e.height)} ft at ${sec(e.period)}`), el("p", {}, describeEvent(e, Date.now(), zone))))));
+  if (!events.length) $("outlook").append(el("p", { class: "swell" }, `No groundswell of ${EVENT_MIN_HEIGHT_FT} ft or more in the 7-day forecast.`));
+}
+
+function showSurf(surf) {
+  $("surf-outlook").hidden = !surf?.discussion.length;
+  if (!surf) {
+    $("surf-note").textContent = "";
+    return $("surf").replaceChildren(el("p", {}, missing("surf_heights")));
+  }
+  $("surf-note").textContent = `All ${shore.facing.toLowerCase()}-facing shores of Oahu, from trough to crest. Issued ${dayAndTime(surf.issued)}.`;
+  $("surf").replaceChildren(...surf.periods.map(({ day, half, low, high }) => el("div", {},
+    el("strong", {}, low === high ? `${low} ft` : `${low} to ${high} ft`), el("p", { class: "muted" }, halfDay(day, half)))));
+  $("surf-outlook").lastElementChild.replaceChildren(...surf.discussion.map(p => el("p", {}, p)));
+}
+
+function showSwells({ swells, chop, height }) {
+  const box = $("swells");
+  box.replaceChildren();
+  for (const kind of ["main", "wind"])
+    for (const s of swells.filter(s => s.kind === kind))
+      box.append(el("div", { class: kind === "main" ? "swell" : "swell lesser" }, arrow(s.direction, kind),
+        el("div", {}, el("strong", {}, `${ft(s.height)} at ${sec(s.period)}`), el("p", { class: "muted" }, swellName(s))),
+        el("div", { class: "side" }, el("div", {}, s.direction == null ? "" : degrees(s.direction)), el("div", {}, kj(s.energy)))));
+  if (!box.children.length) box.append(el("p", { class: "swell" }, "No swell of 6 seconds or longer right now."));
+  box.append(el("p", { class: "muted", style: "padding-top:12px" }, `Chop under 6 s: ${ft(chop)}. Everything combined: ${ft(height)}.`));
+}
+
+function niceStep(max) { return [0.5, 1, 2, 5, 10, 20, 50, 100].find(s => max / s <= 5) || 200; }
+
+function frame(host, height, max, unit, bottom = 28, min = 0) {
+  const width = Math.max(host.clientWidth, 280), m = { l: 30, r: 12, t: 24, b: bottom };
+  const step = niceStep(max), top = Math.ceil(max / step) * step, low = Math.floor(min / step) * step;
+  const y = v => height - m.b - (v - low) / (top - low) * (height - m.t - m.b);
+  const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, height });
+  for (let v = low; v <= top + 1e-9; v += step) {
+    root.append(svg("line", { x1: m.l, x2: width - m.r, y1: y(v), y2: y(v), stroke: v > low ? "var(--grid)" : "var(--axis)" }));
+    root.append(svg("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, v));
+  }
+  root.append(svg("text", { x: 0, y: 12 }, unit));
+  host.replaceChildren(root);
+  return { root, width, height, m, y };
+}
+
+function addHover(host, { root, width, height, m, y }, xs, describe) {
+  const line = svg("line", { y1: m.t, y2: height - m.b, stroke: "var(--ink-2)", visibility: "hidden" });
+  const dots = svg("g"), tip = el("div", { class: "tip", hidden: "" });
+  root.append(line, dots);
+  host.append(tip);
+  let current = xs.length - 1;
+  const show = i => {
+    current = i;
+    const { title, rows } = describe(i);
+    line.setAttribute("x1", xs[i]); line.setAttribute("x2", xs[i]); line.setAttribute("visibility", "visible");
+    dots.replaceChildren(...rows.filter(r => r.at != null).map(r =>
+      svg("circle", { cx: xs[i], cy: y(r.at), r: 4, fill: r.color, stroke: "var(--surface)", "stroke-width": 2 })));
+    tip.replaceChildren(el("div", { class: "muted" }, title), ...rows.map(r => {
+      if (r.heading) return el("div", { class: "muted heading" }, r.heading);
+      const row = el("div");
+      if (r.color) row.append(el("span", { class: "key", style: `background:${r.color}` }));
+      row.append(el("strong", {}, r.value), ` ${r.label}`);
+      return row;
+    }));
+    tip.hidden = false;
+    const x = xs[i] / width * host.clientWidth;
+    const left = x + 12 + tip.offsetWidth > host.clientWidth ? x - 12 - tip.offsetWidth : x + 12;
+    tip.style.left = `${Math.max(0, left)}px`;
+  };
+  const hide = () => { tip.hidden = true; line.setAttribute("visibility", "hidden"); dots.replaceChildren(); };
+  host.onpointermove = e => {
+    const x = (e.clientX - host.getBoundingClientRect().left) / host.clientWidth * width;
+    show(xs.reduce((best, v, i) => Math.abs(v - x) < Math.abs(xs[best] - x) ? i : best, 0));
+  };
+  host.onpointerleave = host.onblur = hide;
+  host.onfocus = () => { if (host.matches(":focus-visible")) show(current); };
+  host.onkeydown = e => {
+    const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (move) { e.preventDefault(); show(Math.min(xs.length - 1, Math.max(0, current + move))); }
+  };
+}
+
+function showSpectrum({ spectrum, swells }) {
+  const host = $("spectrum");
+  const bands = spectrum.map((b, i) => ({ ...b, i })).filter(b => b.period >= 3 && b.period <= 25).reverse();
+  const f = frame(host, 320, Math.max(...bands.map(b => b.density), 0.5), "m²/Hz");
+  const span = Math.log(25 / 3);
+  const x = p => f.m.l + Math.log(p / 3) / span * (f.width - f.m.l - f.m.r);
+  for (const p of [3, 4, 6, 8, 10, 14, 20])
+    f.root.append(svg("text", { x: x(p), y: f.height - 8, "text-anchor": "middle" }, `${p} s`));
+  const owners = b => swells.filter(s => b.i >= s.lo && b.i < s.hi);
+  const parts = swells.filter((s, i) => swells.findIndex(o => o.lo === s.lo) === i);
+  $("peak-note").textContent = parts.length < swells.length ? "Each peak is a swell, or two swells from different directions." : "Each peak is a swell.";
+  for (const s of parts) {
+    const part = bands.filter(b => b.i >= s.lo && b.i <= s.hi);
+    if (part.length < 2) continue;
+    const line = part.map((b, i) => `${i ? "L" : "M"}${x(b.period)} ${f.y(b.density)}`).join("");
+    const color = `var(--${s.kind})`;
+    f.root.append(svg("path", { d: `${line}L${x(part.at(-1).period)} ${f.y(0)}L${x(part[0].period)} ${f.y(0)}Z`, fill: color, "fill-opacity": 0.12 }));
+    f.root.append(svg("path", { d: line, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round" }));
+  }
+  const placed = [];
+  for (const s of swells) {
+    const peak = bands.reduce((a, b) => Math.abs(b.period - s.period) < Math.abs(a.period - s.period) ? b : a);
+    const px = x(peak.period);
+    if (s.kind === "chop" || placed.some(p => Math.abs(p - px) < 28)) continue;
+    placed.push(px);
+    f.root.append(svg("text", { x: px, y: f.y(peak.density) - 8, "text-anchor": "middle", style: "fill:var(--ink)" }, sec(s.period)));
+  }
+  host.setAttribute("aria-label", "Energy by wave period. Peaks: " + swells.map(s => `${ft(s.height)} at ${sec(s.period)}`).join(", "));
+  addHover(host, f, bands.map(b => x(b.period)), i => {
+    const b = bands[i], found = owners(b), [s] = found;
+    const rows = [{ value: b.density.toFixed(2), label: "m²/Hz", color: s ? `var(--${s.kind})` : "var(--ink-2)", at: b.density },
+      { value: ft(b.height), label: b.direction == null ? compass(null) : `from ${compass(b.direction)}${found.length > 1 ? " on average" : ""}` }];
+    if (s) {
+      const share = shareOf(b, s, spectrum), percent = share < 0.01 ? "under 1%" : `${Math.round(share * 100)}%`;
+      rows.push({ value: kj(share * found.reduce((total, o) => total + o.energy, 0)), label: `or ${percent} of ${found.length > 1 ? "these swells" : "this swell"}` });
+      rows.push({ heading: found.length > 1 ? "The whole swells" : "The whole swell" });
+    }
+    for (const o of found) rows.push({ value: ft(o.height), label: `at ${sec(o.period)}, ${compass(o.direction)}` }, { value: kj(o.energy), label: "" });
+    return { title: `Only ${b.period.toFixed(1)} s`, rows };
+  });
+}
+
+function arrowHours(dayWidth) {
+  const fits = hours => dayWidth * hours / 24 >= 29;
+  if (fits(12)) return h => hourOf(h.time) % 12 === 6;
+  const noon = h => hourOf(h.time) === 12;
+  return fits(24) ? noon : h => noon(h) && Number(local(h.time, { day: "numeric" })) % 2 === 0;
+}
+
+function labelTurns(f, turns, x, showTimes, small) {
+  const labels = turns.map(h => {
+    const lines = [ft(h.height).replace(" ft", ""), ...(showTimes ? [local(h.t, { hour: "numeric", minute: "2-digit" })] : [])];
+    const y = f.y(h.height) + (h.high ? -7 - 13 * (lines.length - 1) : 16);
+    const nodes = lines.map((line, i) => svg("text", { y: y + 13 * i, "text-anchor": "middle", class: small ? "turn small" : "turn", style: i ? "" : "fill:var(--ink)" }, line));
+    f.root.append(...nodes);
+    const half = Math.max(...nodes.map(n => n.getComputedTextLength())) / 2;
+    return { nodes, y, half, high: h.high, x: Math.min(f.width - half, Math.max(f.m.l + half, x(h.t))) };
+  });
+  for (const high of [true, false]) {
+    const row = labels.filter(l => l.high === high);
+    for (let pass = 0; pass < 20; pass++) for (let i = 1; i < row.length; i++) {
+      const [a, b] = [row[i - 1], row[i]], short = a.half + b.half + 3 - (b.x - a.x);
+      if (short > 0 && Math.abs(a.y - b.y) < 13 * a.nodes.length) { a.x -= short / 2; b.x += short / 2; }
+    }
+  }
+  for (const { nodes, x } of labels) for (const n of nodes) n.setAttribute("x", x);
+}
+
+function drawTimeline(host, { past, next, span: [t0, t1], unit, lines, pastLabel, nextLabel = "Forecast", phaseInTooltip = true, direction, color, describe, sources, turns = [] }) {
+  const all = [...past, ...next];
+  if (all.length < 2) return host.replaceChildren(el("p", { class: "muted" }, missing(...sources)));
+  const values = all.flatMap(h => Object.keys(lines).map(k => h[k] ?? 0));
+  const showTimes = host.clientWidth / ((t1 - t0) / 864e5) >= 104;
+  const highest = Math.max(...values), lowest = Math.min(0, ...values);
+  const room = turns.length ? (highest - lowest) * (showTimes ? 0.25 : 0.12) : 0;
+  const f = frame(host, direction ? 344 : 260, highest + room, unit, direction ? 72 : 28, lowest - room);
+  const x = t => f.m.l + (t - t0) / (t1 - t0) * (f.width - f.m.l - f.m.r);
+  if (past.length && next.length) {
+    const end = past.at(-1).t;
+    f.root.prepend(svg("rect", { x: x(end), y: f.m.t, width: f.width - f.m.r - x(end), height: f.height - f.m.t - f.m.b, fill: "var(--page)" }));
+    f.root.append(svg("line", { x1: x(end), x2: x(end), y1: f.m.t, y2: f.height - f.m.b, stroke: "var(--axis)" }));
+    f.root.append(svg("text", { x: x(end) - 8, y: 14, "text-anchor": "end" }, pastLabel), svg("text", { x: x(end) + 8, y: 14 }, nextLabel));
+  }
+  const dayWidth = x(t0 + 864e5) - x(t0);
+  const floor = f.height - f.m.b;
+  const gridAt = f.root.querySelector("line");
+  for (const [from, to] of nights(t0, t1, beachAt))
+    gridAt.before(svg("rect", { class: "night", x: x(from), y: f.m.t, width: x(to) - x(from), height: floor - f.m.t }));
+  for (let t = Math.ceil(t0 / 36e5) * 36e5; t <= t1; t += 36e5) if (hourOf(t) === 0) {
+    f.root.append(svg("line", { x1: x(t), x2: x(t), y1: floor, y2: floor + 5, stroke: "var(--axis)" }));
+    if (x(t) + dayWidth <= f.width) f.root.append(svg("text", { x: x(t) + dayWidth / 2, y: floor + 20, "text-anchor": "middle" },
+      local(t, dayWidth < 60 ? { weekday: "narrow" } : { weekday: "short", day: "numeric" })));
+  }
+  if (direction) for (const h of all.filter((h, i) => hourOf(h.time) !== hourOf(all[i - 1]?.time ?? 0)).filter(arrowHours(dayWidth))) {
+    if (direction(h) == null || x(h.t) > f.width - 14) continue;
+    f.root.append(svg("path", { d: ARROW, fill: color, transform: `translate(${x(h.t)} ${floor + 40}) rotate(${direction(h)}) scale(0.7)` }));
+    f.root.append(svg("text", { x: x(h.t), y: floor + 66, "text-anchor": "middle" }, degrees(direction(h))));
+  }
+  for (const [key, { color, forecastOnly }] of Object.entries(lines)) for (const part of forecastOnly ? [next] : [past, next]) {
+    const known = part.filter(h => h[key] != null);
+    if (known.length < 2) continue;
+    f.root.append(svg("path", { d: known.map((h, i) => `${i ? "L" : "M"}${x(h.t)} ${f.y(h[key])}`).join(""), fill: "none",
+      stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  }
+  labelTurns(f, turns, x, showTimes, dayWidth < 60);
+  addHover(host, f, all.map(h => x(h.t)), i => ({
+    title: `${local(all[i].t, { weekday: "short", hour: "numeric" })}${phaseInTooltip ? `, ${(i < past.length ? pastLabel : nextLabel).toLowerCase()}` : ""}`,
+    rows: describe(all[i]),
+  }));
+}
+
+const after = (rows, past) => rows.filter(h => !past.length || h.t > past.at(-1).t);
+
+function chartSpan({ buoy, forecast, wind, wind_forecast }) {
+  const swell = [...timed(buoy?.history), ...timed(forecast?.hours)];
+  const times = (swell.length ? swell : [...timed(wind?.history), ...timed(wind_forecast?.hours)]).map(h => h.t);
+  return [Math.min(...times), Math.max(...times)];
+}
+
+function showTimeline({ buoy, forecast }, span) {
+  const past = timed(buoy?.history);
+  drawTimeline($("timeline"), {
+    sources: ["buoy", "forecast"],
+    past, next: after(timed(forecast?.hours), past), span, unit: "Feet", lines: LINES, pastLabel: "Buoy",
+    direction: h => h.strongest?.direction, color: "var(--main)",
+    describe: h => [...Object.entries(LINES).map(([k, { label, color }]) => ({ value: ft(h[k]), label: label.toLowerCase(), color, at: h[k] })),
+      ...(h.strongest ? [{ value: compass(h.strongest.direction), label: `strongest groundswell, ${ft(h.strongest.height)} at ${sec(h.strongest.period)}` }] : [])],
+  });
+}
+
+function showWindTimeline({ station, wind, wind_forecast }, span) {
+  const inSpan = rows => timed(rows).filter(h => h.t >= span[0] && h.t <= span[1]);
+  const past = inSpan(wind?.history);
+  drawTimeline($("wind-timeline"), {
+    sources: ["wind", "wind_forecast"],
+    past, next: after(inSpan(wind_forecast?.hours), past), span, unit: "mph", lines: WIND_LINES, pastLabel: "Measured",
+    direction: h => h.direction, color: "var(--air)",
+    describe: h => [...Object.entries(WIND_LINES).filter(([k]) => h[k] != null).map(([k, { label, color }]) => ({ value: mph(h[k]), label: label.toLowerCase(), color, at: h[k] })),
+      ...(h.direction != null ? [{ value: compass(h.direction), label: shoreWind(h.direction, station.beach.faces) }] : [])],
+  });
+}
+
+function tideAt(turns, t) {
+  const i = turns.findIndex(h => h.t > t);
+  if (i < 1) return null;
+  const a = turns[i - 1], b = turns[i];
+  const share = (1 - Math.cos(Math.PI * (t - a.t) / (b.t - a.t))) / 2;
+  return { t, height: a.height + (b.height - a.height) * share, rising: b.high, next: turns.slice(i, i + 2) };
+}
+const describeTide = h => h ? `${ft(h.height)}, ${h.rising ? "rising" : "falling"}` : missing("tide");
+const heightAndTime = h => `${ft(h.height)} at ${local(h.t, { hour: "numeric", minute: "2-digit" })}`;
+const turnText = h => `${h.high ? "high" : "low"} ${heightAndTime(h)}`;
+
+function showTide({ station, tide }) {
+  const now = tideAt(timed(tide?.turns), Date.now());
+  if (!now) return $("tide").replaceChildren(el("p", { class: "swell" }, missing("tide")));
+  const { name, miles } = station.tide;
+  const row = (icon, title, label) => el("div", { class: "swell" }, icon, el("div", {}, el("strong", {}, title), el("p", { class: "muted" }, label)));
+  const [first, second] = now.next;
+  $("tide").replaceChildren(
+    row(arrow(now.rising ? 180 : 0, "tide"), describeTide(now), `Predicted for ${name}, ${miles} miles away`),
+    row(arrow(null), heightAndTime(first), `Next ${first.high ? "high" : "low"} tide${second ? `, then ${turnText(second)}` : ""}`));
+}
+
+function showTideTimeline({ tide }, span) {
+  const turns = timed(tide?.turns), points = turns.filter(h => h.t >= span[0] && h.t <= span[1]).map(h => ({ ...h, turn: true }));
+  for (let t = span[0]; t <= span[1]; t += 36e5) {
+    const h = tideAt(turns, t);
+    if (h) points.push(h);
+  }
+  points.sort((a, b) => a.t - b.t);
+  const color = "var(--tide)", now = Date.now(), here = [tideAt(turns, now)].filter(h => h && h.t <= span[1]);
+  drawTimeline($("tide-timeline"), {
+    sources: ["tide"],
+    past: [...points.filter(h => h.t < now), ...here], next: [...here, ...points.filter(h => h.t > now)], span, unit: "Feet", turns: points.filter(h => h.turn),
+    lines: { height: { color } }, pastLabel: "Earlier", nextLabel: "From now", phaseInTooltip: false,
+    describe: h => [{ value: ft(h.height), label: h.turn ? (h.high ? "high tide" : "low tide") + `, ${local(h.t, { hour: "numeric", minute: "2-digit" })}` : (h.rising ? "rising" : "falling"), color, at: h.height }],
+  });
+}
+
+function showWind(data) {
+  const { station } = data;
+  $("wind").replaceChildren(...WINDS.map((source, i) => {
+    const { name, from_beach } = station.winds[i];
+    const h = data[source]?.history.at(-1);
+    if (!h) return el("div", { class: "swell" }, arrow(null), el("div", {}, el("p", {}, name), el("p", { class: "muted" }, missing(source))));
+    return el("div", { class: "swell" }, arrow(h.direction, "air"),
+      el("div", {}, el("p", {}, name), el("strong", {}, mph(h.speed)), h.direction == null ? "" : el("p", {}, capital(shoreWind(h.direction, station.beach.faces))),
+        el("p", { class: "muted" }, `${from_beach} of ${station.beach.name}, ${local(h.time, { hour: "numeric", minute: "2-digit" })}`)),
+      el("div", { class: "side" }, el("div", {}, h.direction == null ? "" : compass(h.direction)), el("div", {}, h.gust == null ? "" : `Gusts ${mph(h.gust)}`)));
+  }));
+}
+
+function showForecast({ station, forecast: { cycle, hours }, wind_forecast: wind, tide }) {
+  const turns = timed(tide?.turns);
+  const windAt = new Map((wind?.hours ?? []).map(h => [h.time, h]));
+  const describeWind = h => h ? `${mph(h.speed)}${h.direction == null ? "" : ` ${point(h.direction)}, ${shoreWind(h.direction, station.beach.faces)}`}` : wind ? "No data" : missing("wind_forecast");
+  $("cycle").textContent = `NOAA wave model run from ${local(cycle, { weekday: "short", hour: "numeric" })}`;
+  const describe = s => s ? `${ft(s.height)} at ${sec(s.period)}, ${compass(s.direction)}` : "None";
+  let day;
+  $("forecast").replaceChildren(...hours.filter(h => Date.parse(h.time) > Date.now() && [6, 12, 18].includes(hourOf(h.time))).map(h => {
+    const label = local(h.time, { weekday: "short", month: "short", day: "numeric" });
+    const surf = h.swells.filter(s => s.kind !== "chop");
+    const row = el("tr", label !== day ? { class: "day-start" } : {}, el("th", { scope: "row" }, label !== day ? label : ""),
+      ...[local(h.time, { hour: "numeric" }), describe(surf[0]), describe(surf[1]), ft(h.height), describeWind(windAt.get(h.time)), describeTide(tideAt(turns, Date.parse(h.time)))].map(v => el("td", {}, v)));
+    day = label;
+    return row;
+  }));
+}
+
+const COAST = shore.map, EARTH_RADIUS = 6378137, METRES_PER_DEGREE = EARTH_RADIUS * Math.PI / 180;
+const photo = svg("image", { mask: "url(#coast-mask)", preserveAspectRatio: "none", href: `photos/${shore.key}.webp` });
+photo.addEventListener("error", () => { $("map-note").prepend("The coastline photo could not be loaded. "); });
+
+function mapArrow(x, y, direction, length, thickness, color) {
+  const w = thickness / 2, head = thickness * 1.3 + 4, tip = length / 2, neck = tip - head * 1.3;
+  return svg("path", { d: `M${-w} ${-tip}H${w}V${neck}H${head}L0 ${tip}L${-head} ${neck}H${-w}Z`, fill: color,
+    stroke: "#fff", "stroke-width": 1.5, "stroke-linejoin": "round", transform: `translate(${x} ${y}) rotate(${direction})` });
+}
+
+const PERIOD_BOX = { halfWidth: 17, halfHeight: 8 };
+// Each label takes the free spot nearest the tip of its wedge, clear of the other labels, the place names, the wedges and the center.
+// A spot off the swell's own direction costs more, so labels in a crowd keep the order of their wedges.
+function placePeriods(wedges, { cx, cy, limit, polar }, names) {
+  const { halfWidth, halfHeight } = PERIOD_BOX, placed = [], corners = [-1, -0.5, 0, 0.5, 1];
+  const turnFrom = (s, dx, dy) => Math.abs((Math.atan2(dx, -dy) * 180 / Math.PI - s.direction + 900) % 360 - 180);
+  const onWedge = (x, y) => wedges.some(({ s, reach }) => corners.some(i => corners.some(j => {
+    const dx = x + i * halfWidth - cx, dy = y + j * halfHeight - cy;
+    return Math.hypot(dx, dy) < reach + 2 && turnFrom(s, dx, dy) < 8;
+  })));
+  const onLabel = (x, y) => placed.some(p => Math.abs(p.x - x) < 2 * halfWidth && Math.abs(p.y - y) < 2 * halfHeight);
+  const onName = (x, y) => names.some(n => overlap({ x: x - halfWidth, y: y - halfHeight, width: 2 * halfWidth, height: 2 * halfHeight }, n));
+  const onCenter = (x, y) => Math.abs(x - cx) < halfWidth + 6 && Math.abs(y - cy) < halfHeight + 6;
+  for (const { s, reach } of [...wedges].sort((a, b) => b.reach - a.reach)) {
+    const angle = s.direction * Math.PI / 180;
+    const gap = Math.abs(Math.sin(angle)) * halfWidth + Math.abs(Math.cos(angle)) * halfHeight + 3;
+    const [idealX, idealY] = polar(s.direction, reach + gap);
+    let best = { x: idealX, y: idealY, cost: Infinity };
+    for (let dx = -72; dx <= 72; dx += 3) for (let dy = -72; dy <= 72; dy += 3) {
+      const x = idealX + dx, y = idealY + dy, cost = Math.hypot(dx, dy) + 0.4 * turnFrom(s, x - cx, y - cy);
+      if (cost < best.cost && Math.hypot(x - cx, y - cy) < limit && !onLabel(x, y) && !onName(x, y) && !onCenter(x, y) && !onWedge(x, y)) best = { x, y, cost };
+    }
+    placed.push({ ...best, s });
+  }
+  return placed;
+}
+
+const WINDS = ["wind", "second_wind"];
+function windNow({ station, wind, wind_forecast }) {
+  if (wind && !isStale(wind)) return { ...wind.history.at(-1), source: `at ${station.winds[0].name}` };
+  if (data.pending.has("wind")) return null;
+  return forecastWind(wind_forecast, Date.now());
+}
+
+function forecastWind(wind_forecast, t) {
+  const hour = timed(wind_forecast?.hours).findLast(h => h.t <= t);
+  return hour ? { ...hour, source: "forecast" } : null;
+}
+
+function windAt({ station, wind, wind_forecast }, t) {
+  const reading = nearest(timed(wind?.history), t);
+  if (reading && Math.abs(reading.t - t) <= 1.5 * 36e5 && t <= Date.now()) return { ...reading, source: `at ${station.winds[0].name}` };
+  return forecastWind(wind_forecast, t);
+}
+
+const onMap = swells => swells.filter(s => s.kind !== "chop" && s.direction != null).slice(0, 5);
+
+let picked = null;
+function moments({ buoy, forecast }) {
+  const past = timed(buoy?.history).map(h => ({ ...h, source: "measured" }));
+  return [...past, ...after(timed(forecast?.hours), past).map(h => ({ ...h, source: "forecast" }))];
+}
+
+function showMoment() {
+  const all = moments(data), latest = data.buoy ? Date.parse(data.buoy.time) : null;
+  let moment = picked == null ? null : nearest(all, picked);
+  if (moment?.t === latest) moment = null;
+  const swells = onMap(moment ? moment.swells : data.buoy?.swells ?? []);
+  // One scale for every time lets a swell grow and fade as the slider moves.
+  const strongest = Math.max(...all.flatMap(h => onMap(h.swells)).map(s => s.energy));
+  const narrow = showMap(swells, strongest, moment ? windAt(data, moment.t) : windNow(data), moment?.t ?? Date.now());
+
+  $("time").hidden = all.length < 2;
+  if (all.length < 2) return;
+  const slider = $("time-slider"), [t0, t1] = [all[0].t, all.at(-1).t], now = latest ?? Date.now();
+  slider.min = t0;
+  slider.max = t1;
+  slider.value = picked ?? now;
+  const day = t => `${local(t, { weekday: "short" })} ${local(t, { day: "numeric" })}, ${local(t, { hour: "numeric", minute: "2-digit" })}`;
+  const label = moment ? `${day(moment.t)}, ${moment.source}` : `Now${latest ? `, ${day(latest)}` : ""}`;
+  $("time-label").textContent = label;
+  slider.setAttribute("aria-valuetext", label);
+  $("time-now").style.visibility = moment ? "visible" : "hidden";
+  $("time-swells").textContent = !narrow ? "" : swells.slice(0, 2).map(s => `${ft(s.height)} at ${sec(s.period)} ${point(s.direction)}`).join(", ") || "No swell of 6 seconds or longer";
+  showDays(t0, t1, now);
+}
+
+let base;
+const crestCanvas = el("canvas", { "aria-hidden": "true" });
+const crests = moveCrests(crestCanvas, (x, y) => base.toLonLat(x, y));
+function mapBase() {
+  const host = $("map"), width = Math.max(host.clientWidth, 280), narrow = width < 600;
+  if (base?.width === width) return base;
+  const screen = narrow ? "phone" : "wide", [west, south, east, north] = COAST.view[screen], [boxWest, boxSouth, boxEast, boxNorth] = COAST.box, [photoSouth, photoNorth] = COAST.photo_span;
+  const scale = (east - west) / width, height = Math.round((north - south) / scale), size = { viewBox: `0 0 ${width} ${height}` };
+  const place = (x, y) => [(x - west) / scale, (north - y) / scale];
+  const at = (lon, lat) => place(lon * METRES_PER_DEGREE, EARTH_RADIUS * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)));
+  const toLonLat = (x, y) => [(west + x * scale) / METRES_PER_DEGREE, (2 * Math.atan(Math.exp((north - y * scale) / EARTH_RADIUS)) - Math.PI / 2) * 180 / Math.PI];
+
+  const mask = svg("mask", { id: "coast-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width, height });
+  const outline = COAST.photographed.map(([x, y]) => place(boxWest + x * (boxEast - boxWest), boxNorth - y * (boxNorth - boxSouth)).join());
+  mask.append(svg("polygon", { points: outline.join(" "), fill: "#fff", filter: "url(#coast-fade)" }));
+  const fade = svg("filter", { id: "coast-fade" });
+  fade.append(svg("feGaussianBlur", { stdDeviation: width / 190 }));
+  const defs = svg("defs"), [left, top] = place(boxWest, photoNorth);
+  defs.append(fade, mask);
+  for (const [k, v] of Object.entries({ x: left, y: top, width: (boxEast - boxWest) / scale, height: (photoNorth - photoSouth) / scale })) photo.setAttribute(k, v);
+  const land = svg("svg", { ...size, "aria-hidden": "true" }), layer = svg("svg", { ...size, role: "img" });
+  land.append(defs, photo);
+
+  const cx = COAST.dial[screen][0] * width, cy = COAST.dial[screen][1] * height, radius = narrow ? 45 : Math.min(130, width * 0.12);
+  const polar = (angle, distance) => [cx + Math.sin(angle * Math.PI / 180) * distance, cy - Math.cos(angle * Math.PI / 180) * distance];
+  host.style.height = `${height}px`;
+  host.replaceChildren(land, crestCanvas, layer);
+  base = { layer, width, height, narrow, at, toLonLat, cx, cy, radius, polar };
+  crests.resize(width, height);
+  return base;
+}
+
+const overlap = (a, b, gap = 0) => a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height + gap && b.y < a.y + a.height + gap;
+
+function drawDial(layer, { narrow, cx, cy, radius, polar }) {
+  layer.append(svg("circle", { cx, cy, r: radius, fill: "#0b1a30", "fill-opacity": 0.55, stroke: "#fff", "stroke-width": 2 }));
+  const faint = { fill: "none", stroke: "#fff", "stroke-opacity": 0.35, "stroke-dasharray": "3 4" };
+  for (const share of [0.25, 0.5, 0.75]) layer.append(svg("circle", { cx, cy, r: radius * share, ...faint }));
+  for (let angle = 0; angle < 360; angle += narrow ? 90 : 45) {
+    const [x, y] = polar(angle, radius), [lx, ly] = polar(angle, radius + (angle % 180 ? 17 : 13));
+    layer.append(svg("line", { x1: cx, y1: cy, x2: x, y2: y, ...faint }));
+    layer.append(svg("text", { x: lx, y: ly + 4, "text-anchor": "middle", class: "degree" }, `${angle}°`));
+  }
+}
+
+function drawPlaces(layer, { width, narrow, at }, step) {
+  const dot = (x, y, side, label, attrs) => {
+    layer.append(svg("circle", { cx: x, cy: y, r: 3, fill: "#fff", ...attrs }));
+    const [dx, dy, anchor] = { left: [-8, 4, "end"], right: [8, 4, "start"], below: [0, 18, "middle"] }[side];
+    const text = svg("text", { x: x + dx, y: y + dy, "text-anchor": anchor }, label);
+    layer.append(text);
+    return text;
+  };
+  const heights = [];
+  for (const [name, lon, lat, wideSide = "right", phoneSide = wideSide] of COAST.places.filter(([name]) => !narrow || COAST.onPhones.includes(name))) {
+    const [x, y] = at(lon, lat), feet = step == null ? null : spotFeet(data.waves, step, lon, lat);
+    const text = dot(x, y, narrow ? phoneSide : wideSide, narrow ? name.replace(/ (Bay|Beach)$/, "") : name);
+    if (feet == null) continue;
+    text.append(" ", svg("tspan", { class: "period" }, ft(feet)));
+    heights.push(`${name} ${ft(feet)}`);
+    const box = text.getBBox(), overRight = box.x + box.width > width - 4;
+    if (overRight || box.x < 4) for (const [k, v] of Object.entries({ x: overRight ? width - 6 : 6, y: y + 20, "text-anchor": overRight ? "end" : "start" })) text.setAttribute(k, v);
+  }
+  dot(...at(...shore.buoy.at), COAST.buoy_label, "Buoy", { r: 4, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 });
+  return heights;
+}
+
+function placeWind(layer, { width, height, cx, cy, radius }, { x, y, reach }, lines) {
+  const label = svg("text", { "text-anchor": "middle" });
+  label.append(...lines.map((line, i) => svg("tspan", { x: 0, dy: i ? 15 : 0, class: i ? "" : "big" }, line)));
+  layer.append(label);
+  const box = label.getBBox(), taken = [...layer.querySelectorAll("text:not(.degree)")].filter(t => t !== label).map(t => t.getBBox());
+  let best = { dx: x, dy: y, cost: Infinity };
+  for (let dx = 4 - box.x; dx <= width - 4 - box.x - box.width; dx += 4) for (let dy = 4 - box.y; dy <= height - 4 - box.y - box.height; dy += 4) {
+    const spot = { x: box.x + dx, y: box.y + dy, width: box.width, height: box.height }, middle = [spot.x + spot.width / 2, spot.y + spot.height / 2];
+    const cost = Math.hypot(middle[0] - x, middle[1] - y);
+    const near = (px, py, room) => Math.hypot(Math.max(spot.x - px, 0, px - spot.x - spot.width), Math.max(spot.y - py, 0, py - spot.y - spot.height)) < room;
+    if (cost < best.cost && !near(cx, cy, radius + 3) && !near(x, y, reach) && !taken.some(t => overlap(spot, t, 3))) best = { dx, dy, cost };
+  }
+  label.setAttribute("transform", `translate(${best.dx} ${best.dy})`);
+  return { x: box.x + best.dx, y: box.y + best.dy, width: box.width, height: box.height };
+}
+
+const PHONE_PERIODS = 3;
+function showMap(swells, strongest, breeze, t) {
+  const map = mapBase(), { layer, width, narrow, cx, cy, radius, polar } = map, spoken = [];
+  const write = (x, y, text, attrs) => layer.append(svg("text", { x, y, ...attrs }, text));
+  const step = data.waves ? stepAt(data.waves, t) : null;
+  layer.replaceChildren();
+  crests.show(data.waves, step);
+
+  // A wedge's area grows with the square of its length, so the root makes the area show the energy.
+  const reachOf = s => radius * 0.74 * Math.sqrt(s.energy / strongest), byEnergy = [...swells].sort((a, b) => b.energy - a.energy);
+  drawDial(layer, map);
+  for (const s of byEnergy) {
+    const reach = reachOf(s);
+    const [x1, y1] = polar(s.direction - 6, reach), [x2, y2] = polar(s.direction + 6, reach);
+    layer.append(svg("path", { d: `M${cx} ${cy}L${x1} ${y1}A${reach} ${reach} 0 0 1 ${x2} ${y2}Z`, fill: `var(--${s.kind})`, "fill-opacity": 0.9,
+      stroke: "#fff", "stroke-width": 1.5, "stroke-linejoin": "round" }));
+  }
+  layer.append(svg("circle", { cx, cy, r: narrow ? 3 : 5, fill: "var(--ocean)", stroke: "#fff", "stroke-width": 2 }));
+  swells.forEach(s => spoken.push(`${ft(s.height)} ${swellName(s)} at ${sec(s.period)}`));
+  if (!narrow && swells.length) {
+    layer.append(svg("rect", { x: 8, y: 14, width: width >= 880 ? 250 : 186, height: swells.length * 24 + 6, rx: 6, fill: "#0b1a30", "fill-opacity": 0.5 }));
+    swells.forEach((s, i) => {
+      const y = 34 + i * 24;
+      layer.append(svg("rect", { x: 16, y: y - 10, width: 10, height: 10, rx: 2, fill: `var(--${s.kind})`, stroke: "#fff" }));
+      write(34, y, ft(s.height), { class: "period" });
+      write(82, y, sec(s.period), { class: "period" });
+      write(122, y, compass(s.direction));
+      if (width >= 880) write(196, y, kj(s.energy));
+    });
+  }
+  const heights = drawPlaces(layer, map, step), labelBoxes = () => [...layer.querySelectorAll("text:not(.degree)")].map(t => t.getBBox()), names = labelBoxes();
+  const labelled = narrow ? byEnergy.slice(0, PHONE_PERIODS) : swells;
+  for (const { x, y, s } of placePeriods(labelled.map(s => ({ s, reach: reachOf(s) })), { cx, cy, limit: narrow ? radius + 12 : radius - 8, polar }, names))
+    write(x, y + 5, sec(s.period), { "text-anchor": "middle", class: "period" });
+
+  const blocked = labelBoxes();
+
+  if (breeze) {
+    const from = breeze.direction ?? 90, size = narrow ? 24 : 44, [x, y] = polar(from, radius + size / 2 + 2);
+    if (breeze.direction != null) {
+      layer.append(mapArrow(x, y, from, size, narrow ? 5 : 8, "var(--air)"));
+      blocked.push({ x: x - size / 2, y: y - size / 2, width: size, height: size });
+    }
+    blocked.push(placeWind(layer, map, { x, y, reach: size / 2 + 2 }, [mph(breeze.speed), breeze.source]));
+    spoken.push(`wind ${mph(breeze.speed)}${breeze.direction == null ? "" : ` from ${compass(breeze.direction)}`}, ${breeze.source}`);
+  }
+  for (const mark of layer.querySelectorAll(".degree")) if (blocked.some(b => overlap(mark.getBBox(), b))) mark.remove();
+  if (heights.length) spoken.push(`Wave height about a mile offshore: ${heights.join(", ")}`);
+  layer.setAttribute("aria-label", `Map of the ${shore.name}. ${spoken.join(". ")}.`);
+  return narrow;
+}
+
+function drawCharts() {
+  if (data) showMoment();
+  if (data?.buoy) showSpectrum(data.buoy);
+  if (!data) return;
+  const span = chartSpan(data);
+  showTimeline(data, span);
+  showWindTimeline(data, span);
+  showTideTimeline(data, span);
+}
+
+function show(latest) {
+  data = latest;
+  const problems = [...data.errors], { station, buoy, forecast } = data;
+  if (buoy) {
+    $("updated").textContent = `${station.buoy.name} ${station.buoy.ndbc}, ${local(buoy.time, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+    if (Date.now() - Date.parse(buoy.time) > 3 * 36e5) problems.push("The latest buoy reading is more than 3 hours old.");
+    showSwells(buoy);
+  } else {
+    $("updated").textContent = "";
+    $("swells").replaceChildren(el("p", { class: "swell" }, missing("buoy")));
+  }
+  for (const [i, source] of WINDS.entries())
+    if (data[source] && isStale(data[source])) problems.push(`The latest wind reading at ${station.winds[i].name} is more than 3 hours old.`);
+  if (data.surf_warnings || !data.pending.has("surf_warnings")) showWarnings(data.surf_warnings?.list ?? null);
+  showOutlook(data);
+  showSurf(data.surf_heights);
+  if (data.surf_heights && Date.now() - Date.parse(data.surf_heights.issued) > 24 * 36e5) problems.push("The surf height forecast is more than 24 hours old.");
+  showWind(data);
+  showTide(data);
+  if (forecast && Date.now() - Date.parse(forecast.cycle) > 24 * 36e5) problems.push("The swell forecast is more than 24 hours old.");
+  if (forecast) showForecast(data);
+  else $("cycle").textContent = missing("forecast");
+  drawCharts();
+  $("notice").textContent = problems.join(" ");
+}
+
+document.title = `${shore.name} surf report`;
+$("place").textContent = shore.name;
+shoreLinks(SHORES, shore.key);
+$("method").search = location.search;
+$("wind-note").textContent = `Measured at ${shore.winds[0].name}, then the forecast for ${shore.beach.name}`;
+$("tide-note").textContent = `Predicted height at ${shore.tide.name}.`;
+$("buoy-link").textContent = `CDIP station ${shore.buoy.cdip}`;
+$("buoy-link").href = `https://cdip.ucsd.edu/m/products/?stn=${shore.buoy.cdip}p1`;
+$("buoy-link").after(` (NOAA buoy ${shore.buoy.ndbc})`);
+$("land-sources").textContent = `Wind: ${shore.winds.map(w => w.name).join(" and ")} weather stations and the National Weather Service. Tide: NOAA predictions for ${shore.tide.name}.`;
+const MAP_KEYS = { main: { label: "Groundswell", color: "var(--main)" }, wind: { label: "Wind swell", color: "var(--wind)" }, air: { label: "Wind", color: "var(--air)" } };
+for (const [id, lines] of [["map-legend", MAP_KEYS], ["legend", LINES], ["wind-legend", WIND_LINES]])
+  $(id).append(...Object.values(lines).map(({ label, color }) => el("span", {}, el("span", { class: "key", style: `background:${color}` }), label)));
+$("time-slider").addEventListener("input", e => { picked = Number(e.target.value); showMoment(); });
+$("time-now").addEventListener("click", () => { picked = null; showMoment(); $("time-slider").focus(); });
+let resizing;
+addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(drawCharts, 100); });
+keepFresh(() => loadAll(shore, data, show));
+</script>
+</body>
+</html>

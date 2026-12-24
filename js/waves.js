@@ -1,0 +1,47 @@
+import { FEET } from "./swells.js";
+
+const HOUR = 36e5;
+const STEP_HOURS = 3;
+// The model is wrong or missing right at the shore, so a spot takes the average of the water about a mile away.
+const SPOT_RING_MILES = [0.7, 1.4];
+const MILES_PER_DEGREE = 69.1;
+
+// The coordinates are rounded, so the spacing comes from the whole axis and not from the first two points.
+const position = (axis, value) => (value - axis[0]) / (axis.at(-1) - axis[0]) * (axis.length - 1);
+
+/** The index of the model time nearest to `t`, or null when the model does not cover it. */
+export function stepAt({ times }, t) {
+  const step = times.reduce((best, time, i) => Math.abs(time - t) < Math.abs(times[best] - t) ? i : best, 0);
+  return Math.abs(times[step] - t) <= STEP_HOURS * HOUR ? step : null;
+}
+
+/** Wave height between the model's points. `sea` is the share of the surrounding points that are water. Null means no data. */
+export function heightAt({ lats, lons, heights }, step, lon, lat) {
+  const x = position(lons, lon), y = position(lats, lat), i = Math.floor(x), j = Math.floor(y);
+  if (i < 0 || j < 0 || i >= lons.length - 1 || j >= lats.length - 1) return null;
+  const base = (step * lats.length + j) * lons.length + i, fx = x - i, fy = y - j;
+  let total = 0, sea = 0;
+  for (const [offset, weight] of [[0, (1 - fx) * (1 - fy)], [1, fx * (1 - fy)], [lons.length, (1 - fx) * fy], [lons.length + 1, fx * fy]]) {
+    const metres = heights[base + offset];
+    if (metres >= 0) { total += metres * weight; sea += weight; }
+  }
+  return sea > 0 ? { ft: total / sea * FEET, sea } : null;
+}
+
+/** The direction the strongest waves come from at the nearest model point, or null on land. */
+export function directionAt({ lats, lons, directions }, step, lon, lat) {
+  const i = Math.round(position(lons, lon)), j = Math.round(position(lats, lat));
+  if (i < 0 || j < 0 || i >= lons.length || j >= lats.length) return null;
+  const direction = directions[(step * lats.length + j) * lons.length + i];
+  return direction >= 0 ? direction : null;
+}
+
+export function spotFeet({ lats, lons, heights }, step, lon, lat) {
+  const [near, far] = SPOT_RING_MILES, across = MILES_PER_DEGREE * Math.cos(lat * Math.PI / 180);
+  let total = 0, count = 0;
+  lats.forEach((y, j) => lons.forEach((x, i) => {
+    const miles = Math.hypot((y - lat) * MILES_PER_DEGREE, (x - lon) * across), metres = heights[(step * lats.length + j) * lons.length + i];
+    if (miles >= near && miles <= far && metres >= 0) { total += metres; count++; }
+  }));
+  return count ? total / count * FEET : null;
+}

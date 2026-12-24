@@ -22,7 +22,7 @@
 
   <section>
     <h2>Where the data comes from</h2>
-    <svg class="diagram" viewBox="0 0 360 216" role="img" aria-label="Four data sources feed your browser, which finds the swells and draws the report.">
+    <svg class="diagram" viewBox="0 0 360 270" role="img" aria-label="Five data sources feed your browser, which finds the swells and draws the report.">
       <rect x="1" y="2" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
       <text x="12" y="22" class="ink" font-weight="600">CDIP buoy</text>
       <text x="12" y="39">Wave energy</text>
@@ -43,6 +43,11 @@
       <text x="12" y="201">High and low times</text>
       <line x1="147" x2="187" y1="187" y2="130" stroke="var(--ink-2)" stroke-width="1.5"/>
       <path d="M187 130L185.5 138.4L179.6 134.2Z" fill="var(--ink-2)"/>
+      <rect x="1" y="218" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
+      <text x="12" y="238" class="ink" font-weight="600">PacIOOS model</text>
+      <text x="12" y="255">Waves near shore</text>
+      <line x1="147" x2="189" y1="241" y2="146" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M189 146L189.2 154.5L182.6 151.6Z" fill="var(--ink-2)"/>
       <rect x="192" y="62" width="92" height="90" rx="8" fill="none" stroke="var(--ink-2)"/>
       <text x="238" y="92" text-anchor="middle" class="ink" font-weight="600">Your browser</text>
       <text x="238" y="112" text-anchor="middle">finds the</text>
@@ -52,7 +57,7 @@
       <rect x="308" y="82" width="51" height="50" rx="8" fill="none" stroke="var(--ink-2)"/>
       <text x="333.5" y="111" text-anchor="middle" class="ink" font-weight="600">Report</text>
     </svg>
-    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps runs the buoys. NOAA supplies the forecast, wind and tide, and USGS supplies the coastline photo.</p>
+    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps runs the buoys. NOAA supplies the forecast, wind and tide. The Pacific Islands Ocean Observing System (PacIOOS) at the University of Hawaii supplies the waves on the maps, and USGS supplies the coastline photos.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>What</th><th>Source</th><th>Updates</th></tr></thead>
@@ -60,13 +65,14 @@
           <tr><td>Wave energy at each period</td><td>The CDIP buoy for each shore, from <a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/realtime/catalog.html">CDIP's live files</a></td><td>Every 30 minutes</td></tr>
           <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
           <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
+          <tr><td>Moving waves and heights on the maps</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
           <tr><td>Wind now</td><td>Two weather stations on land for each shore, from the National Weather Service</td><td>Every 6 minutes to every hour</td></tr>
           <tr><td>Wind forecast</td><td>National Weather Service forecast for the map square at each beach</td><td>Several times a day</td></tr>
           <tr><td>Surf height at the beach</td><td>National Weather Service <a href="https://api.weather.gov/products/types/SRF/locations/HFO/latest">Surf Zone Forecast for Hawaii</a></td><td>Two or three times a day</td></tr>
           <tr><td>Warnings</td><td>National Weather Service active alerts for the land at each beach</td><td>When they change</td></tr>
           <tr><td>Tide</td><td>NOAA tide predictions for the nearest station on each shore</td><td>Calculated ahead of time</td></tr>
           <tr><td>Sunrise and sunset</td><td>Calculated on this page from the date and the location of each beach. See <a href="#sun">how</a></td><td>Every time the page checks for new data</td></tr>
-          <tr><td>Coastline photo</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos, stored with this page</td><td>Rarely</td></tr>
+          <tr><td>Coastline photos</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos, stored with these pages</td><td>Rarely</td></tr>
         </tbody>
       </table>
     </div>
@@ -436,9 +442,34 @@
       <text x="192" y="139">Buoy</text>
     </svg>
     <p>In the chart, the buoy's groundswell line counts all energy at 10 seconds or longer. The forecast line adds up the model's swells of 10 seconds or longer. The two lines may not meet exactly where the forecast starts.</p>
-    <p>On the map, each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. The purple arrow points the way the wind blows.</p>
+    <p>On the swell compass, each wedge points to where a swell comes from. A bigger wedge is a swell with more energy, and its label is the period. The purple arrow points the way the wind blows.</p>
     <p>The slider under the map shows buoy readings for the past and the model for the future. Every time uses the same wedge scale, so a swell grows and fades as you move the slider. Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach.</p>
     <p>The arrows under the chart show one swell only: the groundswell with the most energy at that time. When a different swell becomes the strongest, the direction can jump.</p>
+  </section>
+
+  <section id="maps">
+    <h2>Waves on the maps</h2>
+    <p>The buoys float miles offshore, and the island blocks and bends the waves on their way to the beach. PacIOOS runs a wave model that calculates this. It has a point about every third of a mile around Oahu, and we use every second point and every third hour.</p>
+    <ul>
+      <li><strong>Moving lines.</strong> They travel the way the strongest waves travel at each place. Longer, brighter lines are higher waves. The model gives one direction for each point, so the lines cannot show a second swell. The swell compass shows every swell.</li>
+      <li><strong>Heights at the spots.</strong> Each one is the average of the model points 0.7 to 1.4 miles from the spot, because the model is not reliable right at the shore. This is the height in open water, not the size of the breaking waves. For breaking waves, use the surf height from the National Weather Service.</li>
+      <li><strong>Colors on the island map.</strong> Each color is a 2 ft step of the same height.</li>
+    </ul>
+    <p>The model reaches about 6 days ahead, and the slider on each shore page goes further. After the model ends, that map shows no moving lines and no heights.</p>
+    <p>We compared the model with the buoys over 6 days, and compared NOAA's forecast in the same way. Both were at most 34 hours old, so this does not show how well they do several days ahead. This is the average error in wave height:</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Buoy</th><th>PacIOOS</th><th>NOAA forecast</th></tr></thead>
+        <tbody>
+          <tr><td>North</td><td>0.7 ft</td><td>1.5 ft</td></tr>
+          <tr><td>South</td><td>1.1 ft, usually too low</td><td>1.5 ft, usually too high</td></tr>
+          <tr><td>West</td><td>0.8 ft</td><td>0.8 ft</td></tr>
+          <tr><td>East</td><td>0.8 ft</td><td>1.0 ft</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The page for all of Oahu shows the swell with the most energy at each buoy, the surf height for the present half of the day and the wind at the first station for each shore.</p>
+    <p class="muted">Data provided by PacIOOS (<a href="https://www.pacioos.org">www.pacioos.org</a>), which is a part of the U.S. Integrated Ocean Observing System (IOOS®), funded in part by NOAA Awards #NA21NOS0120091 and #NA26NOSX012C0015.</p>
   </section>
 
   <section id="outlook">
@@ -673,6 +704,6 @@
     </ul>
   </section>
 </main>
-<script>document.getElementById("back").search = location.search;</script>
+<script>if (location.search) document.getElementById("back").href = `shore.html${location.search}`;</script>
 </body>
 </html>

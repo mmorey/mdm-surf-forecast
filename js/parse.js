@@ -70,3 +70,28 @@ export function parseWarning({ event, onset, ends, description, instruction }) {
     .map(p => p.replace(/^\./, "").replace(/^\* ([A-Z])([A-Z ]*)\.\.\./, (_, first, rest) => `${first}${rest.toLowerCase()}: `));
   return { event, starts: onset ? stamp(onset) : null, ends: ends ? stamp(ends) : null, text };
 }
+
+const TYPES = { Float32: { bytes: 4, read: "getFloat32" }, Float64: { bytes: 8, read: "getFloat64" } };
+
+/** Read a binary OPeNDAP reply that holds only grids. Returns each grid's values and the values along its axes. */
+export function parseGrids(buffer) {
+  const bytes = new Uint8Array(buffer), marker = "\nData:\n";
+  let end = 0;
+  while (end < bytes.length && !marker.split("").every((c, k) => bytes[end + k] === c.charCodeAt(0))) end++;
+  const header = new TextDecoder().decode(bytes.subarray(0, end)), view = new DataView(buffer), grids = {};
+  if (!header.startsWith("Dataset")) throw new Error("reply is not an OPeNDAP grid");
+  let at = end + marker.length;
+  for (const [, body, name] of header.matchAll(/GRID \{([^}]*)\} (\w+);/gi)) {
+    const arrays = [...body.matchAll(/(Float32|Float64) (\w+)((?:\[\w+ = \d+\])+);/g)].map(([, type, label, sizes]) => {
+      const length = [...sizes.matchAll(/= (\d+)/g)].reduce((product, [, size]) => product * size, 1), { bytes: width, read } = TYPES[type];
+      if (view.getUint32(at) !== length) throw new Error(`grid ${name} has the wrong length`);
+      // The length is written twice.
+      at += 8;
+      const values = Array.from({ length }, (_, k) => view[read](at + k * width));
+      at += length * width;
+      return [label, values];
+    });
+    grids[name] = { values: arrays[0][1], ...Object.fromEntries(arrays.slice(1)) };
+  }
+  return grids;
+}

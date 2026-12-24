@@ -123,9 +123,9 @@ const VIEWS = {
   waves: { name: "Wave heights", note: `The colors show the wave height. ${SPOT_NOTE}` },
 };
 const VIEW_KEY = "island-view";
-let view = "lines";
+let view = "waves";
 // Private browsing can block storage.
-try { if (localStorage.getItem(VIEW_KEY) === "waves") view = "waves"; } catch {}
+try { if (localStorage.getItem(VIEW_KEY) === "lines") view = "lines"; } catch {}
 const otherView = () => view === "waves" ? "lines" : "waves";
 
 function showView() {

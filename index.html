@@ -59,11 +59,23 @@ const SPOTS = [
   { name: "Haleiwa", at: [-158.105, 21.595], shore: "north" },
   { name: "Makaha", at: [-158.222, 21.477], shore: "west" },
   { name: "Tracks", at: [-158.132, 21.360], shore: "west", side: "left" },
-  { name: "White Plains", at: [-158.046, 21.303], shore: "south", side: "left" },
+  { name: "White Plains", at: [-158.046, 21.303], shore: "south", side: "left", wideSide: "below" },
   { name: "Ala Moana", at: [-157.848, 21.286], shore: "south", side: "left", drop: 13 },
   { name: "Kailua", at: [-157.734, 21.398], shore: "east", side: "left" },
   { name: "Makapuu", at: [-157.656, 21.311], shore: "east", side: "left", drop: -6 },
 ];
+// These show only when the map is wide enough. Their positions come from the shore pages.
+const MORE_SPOTS = Object.entries({
+  north: { "Kaena Point": "left", Mokuleia: "above", Laniakea: "right", "Waimea Bay": "right", Pipeline: "left", "Kahuku Point": "right" },
+  west: { "Yokohama Bay": "right", Makua: "right", Waianae: "right", Nanakuli: "right", "Ko Olina": "right", "Barbers Point": "left" },
+  south: { "Ewa Beach": "right", Waikiki: "right", "Diamond Head": "left", "Sandy Beach": "right" },
+  east: { Laie: "right", Punaluu: "right", Kaaawa: "right", Kualoa: "right", "Mokapu Point": "right", Lanikai: "right", Waimanalo: "left" },
+}).flatMap(([shore, sides]) => {
+  const { places, morePlaces } = SHORES[shore].map;
+  return [...places, ...morePlaces].filter(([name]) => sides[name]).map(([name, ...at]) => ({ name, at: at.slice(0, 2), shore, side: sides[name] }));
+});
+const ROOM_FOR_MORE = 900;
+const LABEL_AT = { left: [-9, 5, "end"], right: [9, 5, "start"], above: [0, -10, "middle"], below: [0, 21, "middle"] };
 const mercator = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latitude = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
 const [WEST, SOUTH, , NORTH] = ISLAND, EAST = -157.6, TOP = mercator(NORTH), SPAN = TOP - mercator(SOUTH);
@@ -94,12 +106,13 @@ function showMap() {
   crests.show(waves, step);
   // Drawing the links again would take the focus from the one a keyboard is on.
   const focused = [...labels.children].indexOf(document.activeElement);
-  labels.replaceChildren(...SPOTS.map(({ name, at: [lon, lat], shore, side, drop = 0 }) => {
-    const [x, y] = toMap(lon, lat), left = side === "left";
-    const text = svg("text", { x: x + (left ? -9 : 9), y: y + 5 + (width < 600 ? drop : 0), "text-anchor": left ? "end" : "start" }, name);
+  const roomy = width >= ROOM_FOR_MORE;
+  labels.replaceChildren(...(roomy ? [...SPOTS, ...MORE_SPOTS] : SPOTS).map(({ name, at: [lon, lat], shore, side = "right", wideSide = side, drop = 0 }) => {
+    const [x, y] = toMap(lon, lat), [dx, dy, anchor] = LABEL_AT[roomy ? wideSide : side];
+    const text = svg("text", { x: x + dx, y: y + dy + (width < 600 ? drop : 0), "text-anchor": anchor }, name);
     const link = svg("a", { href: `shore.html?shore=${shore}` }), feet = step == null ? null : spotFeet(waves, step, lon, lat);
     if (feet != null) text.append(" ", svg("tspan", { class: "period" }, ft(feet)));
-    link.append(svg("circle", { cx: x, cy: y, r: 22, fill: "transparent" }), svg("circle", { cx: x, cy: y, r: 4, fill: "#fff" }), text);
+    link.append(svg("circle", { cx: x, cy: y, r: roomy ? 10 : 22, fill: "transparent" }), svg("circle", { cx: x, cy: y, r: 4, fill: "#fff" }), text);
     return link;
   }));
   labels.children[focused]?.focus();

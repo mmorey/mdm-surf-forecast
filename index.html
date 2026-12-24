@@ -67,6 +67,17 @@
       <input type="range" id="ocean-slider" step="43200000" aria-label="Time shown on the Pacific map">
       <svg id="ocean-days" height="20" aria-hidden="true"></svg>
     </div>
+    <div id="ocean-track" hidden>
+      <h3>When could a swell reach Oahu?</h3>
+      <p class="muted">Tap the map, or choose the highest waves. Then move the slider to follow the swell.</p>
+      <div class="picks"><span id="track-picks"></span><button type="button" id="track-clear" hidden>Clear</button></div>
+      <div id="track" role="status" hidden>
+        <strong id="track-title"></strong>
+        <div class="surf" id="track-times"></div>
+        <p id="track-note"></p>
+        <p class="muted">A swell loses most of its height on the way, so this shows when it could arrive and not how big it will be.</p>
+      </div>
+    </div>
     <p class="muted">The colors show the height of all waves together. The arrows show the way the strongest waves travel. The white dots mark the highest waves in the North Pacific and the South Pacific. Big waves far away can take days to reach Hawaii, and not all of them do.</p>
   </section>
   <footer class="muted">

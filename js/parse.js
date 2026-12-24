@@ -1,3 +1,5 @@
+import { FEET } from "./swells.js";
+
 const HOUR = 36e5;
 const FORECAST_HOURS = 168;
 const GOOD = 1;
@@ -25,7 +27,18 @@ export function parseBuoy(text) {
     moments: moments.every(m => m[i].every(present)) ? moments.map(m => m[i]) : undefined }))
     .filter((record, i) => flags[i] === GOOD && record.density.every(d => d >= 0));
   if (!records.length) throw new Error("CDIP returned no usable spectra");
-  return { records };
+  return { records, water: readWater(variables) };
+}
+
+/** The newest good water temperature in degrees Celsius, or null. */
+function readWater(variables) {
+  const [flags, celsius] = ["sstFlagPrimary", "sstSeaSurfaceTemperature"].map(name => variables.get(name)?.[0]);
+  return celsius?.findLast((_, i) => flags[i] === GOOD) ?? null;
+}
+
+export function parseHeights(text) {
+  const variables = parseOpendap(text), [times] = variables.get("waveTime"), [flags] = variables.get("waveFlagPrimary"), [metres] = variables.get("waveHs");
+  return times.map((t, i) => ({ time: stamp(t * 1000), height: metres[i] * FEET })).filter((_, i) => flags[i] === GOOD);
 }
 
 export function parseBulletin(text) {

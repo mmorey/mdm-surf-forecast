@@ -100,6 +100,16 @@ export function shoreLinks(shores, current) {
   $("shores").append(link("./", "Oahu", null), ...Object.values(shores).map(({ key, facing }) => link(`shore.html?shore=${key}`, facing, key)));
 }
 
+/** Run `start` once, when the reader is near `host` and the page has its own data. */
+export function whenNear(host, ready, start) {
+  new IntersectionObserver(async ([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    await ready;
+    start();
+  }, { rootMargin: "300px" }).observe(host);
+}
+
 const REFRESH_MS = 10 * 60 * 1000;
 /** Load now, every 10 minutes, and when the reader comes back or pulls the page down. */
 export function keepFresh(load) {

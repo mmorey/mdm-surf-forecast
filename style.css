@@ -58,6 +58,13 @@ svg .small { font-size: 10px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 td { font-size: 15px; }
 th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+.check { max-width: 520px; margin: 12px 0 16px; }
+.check[hidden] { display: none; }
+.check td:first-child { white-space: normal; padding-left: 32px; }
+.check .key { width: 22px; margin: 0 10px 0 -32px; }
+.check td:nth-child(2) { font-weight: 600; }
+.check :is(th, td):last-child { padding-right: 0; }
+.check th { white-space: normal; vertical-align: bottom; }
 th { font-size: 13px; font-weight: 500; color: var(--ink-2); }
 tr.day-start td, tr.day-start th { border-top: 1px solid var(--axis); }
 tbody th { font-size: 15px; color: var(--ink); font-weight: 600; }
@@ -115,11 +122,22 @@ a { color: inherit; }
 .ocean { margin-top: 10px; }
 .ocean circle { fill: #fff; stroke: #0b1a30; stroke-width: 1.5px; }
 .ocean path { fill: #fff; stroke: rgb(11 26 48 / 0.75); stroke-width: 2px; stroke-linejoin: round; paint-order: stroke; }
+.ocean { cursor: crosshair; }
+.ocean .track { fill: none; stroke: #ffd166; stroke-width: 2px; stroke-dasharray: 5 4; }
+.ocean .start { fill: none; stroke: #ffd166; stroke-width: 2.5px; }
+.ocean .front { fill: #ffd166; }
+#ocean-track { margin: 14px 0; }
+#ocean-track[hidden] { display: none; }
+.picks, .picks span { display: flex; flex-wrap: wrap; gap: 8px; }
+.picks { margin: 10px 0; }
+.picks button { min-height: 36px; }
+.picks button[hidden] { display: none; }
+#track { margin-top: 14px; }
 .ocean .home { stroke: var(--wind); stroke-width: 4px; }
 #ocean-status:empty { display: none; }
 .time[hidden] { display: none; }
 .time-label { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.time-label button { font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid var(--axis); border-radius: 8px; padding: 4px 10px; white-space: nowrap; cursor: pointer; }
+.time-label button, .picks button { font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid var(--axis); border-radius: 8px; padding: 4px 10px; white-space: nowrap; cursor: pointer; }
 #time-swells { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .time input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 36px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
 .time input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--axis); }

@@ -17,6 +17,11 @@ export const heightUnitName = () => metric ? "Meters" : "Feet";
 export const speedUnit = () => metric ? "km/h" : "mph";
 
 export const heightText = feet => `${fixed(chartHeight(feet), 1)}${lengthUnit()}`;
+/** The difference between two heights as `heightText` shows them, so that a reader who subtracts gets the same number. */
+export function heightGap(from, to) {
+  const [a, b] = [from, to].map(feet => Number(fixed(chartHeight(feet), 1))), gap = b - a;
+  return Math.abs(gap) < 0.05 ? "the same" : `${fixed(Math.abs(gap), 1)}${lengthUnit()} too ${gap > 0 ? "high" : "low"}`;
+}
 /** For heights that are only known to about a foot. */
 export const roughHeight = feet => `${fixed(chartHeight(feet), roughDigits())}${lengthUnit()}`;
 export const heightRange = (low, high, between = " to ") => {
@@ -27,7 +32,8 @@ export const heightRange = (low, high, between = " to ") => {
 export const tideNumber = (feet, narrow = false) => fixed(chartHeight(feet), metric && !narrow ? 2 : 1);
 export const tideText = feet => `${tideNumber(feet)}${lengthUnit()}`;
 export const speedText = mph => `${Math.round(chartSpeed(mph))}\u00a0${speedUnit()}`;
-export const distanceText = miles => metric ? `${Math.round(miles * KM_PER_MILE)} km` : `${miles} miles`;
+export const distanceText = miles => metric ? `${Math.round(miles * KM_PER_MILE).toLocaleString("en-US")} km` : `${miles.toLocaleString("en-US")} miles`;
+export const temperatureText = celsius => metric ? `${fixed(celsius, 1)}\u00a0°C` : `${Math.round(celsius * 9 / 5 + 32)}\u00a0°F`;
 export const aboutAMile = () => metric ? "about 1.5 km" : "about a mile";
 
 /** Height of one color on a map, in feet. `size` is that height in both units. */

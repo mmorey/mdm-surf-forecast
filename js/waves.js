@@ -37,13 +37,16 @@ export function insideModel({ lats, lons }, lon, lat) {
   return [clamp(lons, lon), clamp(lats, lat)];
 }
 
-/** The direction the strongest waves come from at the nearest model point, or null on land. */
-export function directionAt({ lats, lons, directions }, step, lon, lat) {
+/** The value at the nearest model point, or null on land. */
+export function nearestValue({ lats, lons }, values, step, lon, lat) {
   const i = Math.round(position(lons, lon)), j = Math.round(position(lats, lat));
   if (i < 0 || j < 0 || i >= lons.length || j >= lats.length) return null;
-  const direction = directions[(step * lats.length + j) * lons.length + i];
-  return direction >= 0 ? direction : null;
+  const value = values[(step * lats.length + j) * lons.length + i];
+  return value >= 0 ? value : null;
 }
+
+/** The direction the strongest waves come from. */
+export const directionAt = (grid, step, lon, lat) => nearestValue(grid, grid.directions, step, lon, lat);
 
 /** The highest waves inside `area`, which is west, south, east, north. */
 export function highestIn({ lats, lons, heights }, step, [west, south, east, north]) {

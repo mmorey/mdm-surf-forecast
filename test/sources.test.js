@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadWaves, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { SHORES } from "../js/shores.js";
-import { parseBulletin, parseBuoy } from "../js/parse.js";
-import { directionAt, heightAt, highestIn, insideModel, spotFeet, stepAt } from "../js/waves.js";
+import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";
+import { directionAt, heightAt, highestIn, insideModel, nearestValue, spotFeet, stepAt } from "../js/waves.js";
 
 const SPECTRA = `Dataset {
     Int32 waveTime[waveTime = 3];
@@ -53,6 +53,17 @@ test("buoy spectra skip bad readings and missing directions", () => {
   assert.deepEqual(parseBuoy(SPECTRA).records, [
     { time: "2026-12-22T22:00Z", freqs: [0.045, 0.05], density: [0.4, 1.529], directions: [null, 270], moments: undefined },
     { time: "2026-12-22T23:00Z", freqs: [0.045, 0.05], density: [0.5, 1.25], directions: [0, 90], moments: [[0.5, 0], [0, 0.8], [0.1, 0.2], [0.3, 0.4]] }]);
+});
+
+test("water temperature is the newest good reading", () => {
+  assert.equal(parseBuoy(SPECTRA).water, null);
+  const water = `sstFlagPrimary[3]\n1, 1, 4\n\nsstSeaSurfaceTemperature[3]\n24.3, 24.45, 99.0\n\n`;
+  assert.equal(parseBuoy(SPECTRA + water).water, 24.45);
+});
+
+test("wave heights alone skip bad readings", () => {
+  const reply = "Dataset {\n};\n-----------------\nwaveTime[2]\n1797976800, 1797978600\n\nwaveFlagPrimary[2]\n1, 4\n\nwaveHs[2]\n2.0, 9.0\n";
+  assert.deepEqual(parseHeights(reply), [{ time: "2026-12-22T22:00Z", height: 2 * 3.28084 }]);
 });
 
 test("buoy request covers the last two days", async () => {
@@ -272,9 +283,10 @@ test("the Pacific directions start at the same time as the heights", async () =>
   let asked;
   const directions = await loadPacificDirections({ times: [START, START + 12 * HOUR] }, async url => {
     asked = url;
-    return toArrayBuffer(gridReply(["Tdir"], [START, START + 12 * HOUR], [-2, 2], [178, 182], (_, t, y, x) => x ? 300 + t : NaN));
+    return toArrayBuffer(gridReply(["Tdir", "Tper"], [START, START + 12 * HOUR], [-2, 2], [178, 182], (name, t, y, x) => name === "Tper" ? 14 : x ? 300 + t : NaN));
   });
-  assert.match(asked, /\?Tdir\[\(2026-12-24T00:00:00Z\):12:\(last\)\]\[\(0\.0\)\]\[\(-58\):8:\(60\)\]\[\(120\):8:\(290\)\]$/);
+  assert.match(asked, /\?Tdir\[\(2026-12-24T00:00:00Z\):12:\(last\)\]\[\(0\.0\)\]\[\(-58\):8:\(60\)\]\[\(120\):8:\(290\)\],Tper\[/);
+  assert.equal(nearestValue(directions, directions.periods, 0, 182, 2), 14);
   assert.equal(directionAt(directions, 1, 182, 2), 301);
   assert.equal(directionAt(directions, 1, 178, 2), null);
   assert.equal(directionAt(directions, 2, 182, 2), null);

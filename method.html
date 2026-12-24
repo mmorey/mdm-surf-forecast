@@ -84,6 +84,7 @@
         <tbody>
           <tr><td>Wave energy at each period</td><td>The CDIP buoy for each shore, from <a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/realtime/catalog.html">CDIP's live files</a></td><td>Every 30 minutes</td></tr>
           <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
+          <tr><td>Water temperature</td><td>Same buoy and file, near the surface</td><td>Every 30 minutes</td></tr>
           <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
           <tr><td>Moving waves, colors and heights on the maps</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
           <tr><td>Wave heights on the Pacific map</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-global/">PacIOOS global wave model</a> (WaveWatch III)</td><td>Once a day, at about 1:30 PM</td></tr>
@@ -480,6 +481,8 @@
     <p>The model reaches about 6 days ahead, and the slider on each shore page goes further. After the model ends, the wave heights view shows a message in place of the colors and heights.</p>
     <p><strong>The Pacific map</strong> uses WaveWatch III, an open source wave model that NOAA develops. A team at the University of Hawaii runs it for the whole world once a day, and PacIOOS publishes the result. The model takes the winds from NOAA's weather model, the Global Forecast System (GFS). From those winds, it calculates how waves grow, travel and fade across the ocean. NOAA's own wave forecast, which we use for the 7-day forecast at the buoys, also uses WaveWatch III and GFS winds. But it is a separate run, so the two can differ a little.</p>
     <p>The PacIOOS run has a point every half degree, about 35 miles, and we use every second point and a step every 12 hours. The colors are 5 ft steps, or 1.5 m with metric units. They show the height of all waves together, not the swell that will reach Hawaii. The arrows show the way the strongest waves at that point travel. Where two swells cross, the weaker one has no arrow. Small islands and the coastlines are approximate. The land outline is from <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
+    <p><strong>When a swell could reach Oahu.</strong> Choose a place on the Pacific map, and the report draws the shortest way to Oahu. In deep water, a group of swell waves travels at 1.75 mph for each second of its period. A 15 second swell travels at 26 mph, and an 18 second swell at 31 mph, so the longest periods arrive first. From a storm 2,800 miles away, the 18 second swell needs 3.7 days and the 15 second swell needs 4.4 days. The times start at the moment that the slider shows when you choose the place. A real storm moves and sends waves for days, so use the times as a guide.</p>
+    <p>The report also compares the line with the direction of the strongest waves at that place. Up to 30° off the line, it says that they travel almost straight toward Oahu. Up to 60° off, it says partly. It says when a continent or a large island is in the way, but it does not see small islands.</p>
     <p>We compared the nearshore model with the buoys over 6 days, and compared NOAA's forecast in the same way. Both were at most 34 hours old, so this does not show how well they do several days ahead. This is the average error in wave height:</p>
     <div class="scroll">
       <table>
@@ -521,6 +524,14 @@
     </svg>
     <p>We compared 9 days of forecasts from December 2026 with the North, East and West buoys. Up to 2 days ahead, the typical peak time was 1 to 4 hours off. At 4 to 7 days ahead it was 9 to 13 hours off, and most peaks were missed by more than a day or not forecast at all. So the outlook gives a part of the day only for the next 2 days, and after that it says "around" a day.</p>
     <p>Heights are less certain. In the same test, North Shore peaks were about 2.5 ft higher at the buoy than in forecasts up to 4 days ahead.</p>
+  </section>
+
+  <section>
+    <h2>How we check the forecast</h2>
+    <p>NOAA keeps its earlier forecasts online. Each shore page loads the ones from 1, 3 and 5 days ago and draws them next to the wave height that the buoy measured. We leave out the groundswell that Oahu blocks, as we do for the current forecast.</p>
+    <p>Both sides are the significant wave height of all waves together, which is about the average of the highest third of the waves. CDIP calculates it from the energy that the buoy measures, and NOAA from the energy in its model. We compare them hour by hour, with the buoy reading nearest to each hour.</p>
+    <p>One difference remains. NOAA's model is too coarse to see Oahu, so it does not know that the island shelters a buoy from the trade wind waves. We remove only blocked groundswell, not shorter waves. The forecast for the South Shore can be too high for this reason, even when NOAA's forecast for the open ocean is good.</p>
+    <p>The table above the chart compares averages for the last 24 hours, because all three forecasts cover that time. "Too low" means that the forecast average was under the buoy average. An average can hide misses in both directions, so look at the chart too. One day is a small sample, so a good or bad day does not tell you how good NOAA's forecast usually is.</p>
   </section>
 
   <section id="noaa">

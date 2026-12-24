@@ -97,6 +97,16 @@
     <p class="muted">Degrees show where the strongest groundswell comes from: 270° is west, 0° is north. Arrows point the way it travels.</p>
   </section>
   <section>
+    <h2>How good was the forecast?</h2>
+    <p class="muted">Significant wave height at the buoy, and what NOAA's earlier forecasts said for the same hours. It is about the average of the highest third of the waves. One day is a small sample.</p>
+    <table class="check" id="check-table" hidden>
+      <thead><tr><th>Mean of the last 24 hours</th><th>Significant height</th><th>Forecast was</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="muted" id="check-note" hidden>The same forecasts over the last 5 days:</p>
+    <div class="plot" id="check-timeline" tabindex="0" role="img" aria-label="Measured wave height in the last 5 days, and the heights that three earlier forecasts gave."></div>
+  </section>
+  <section>
     <h2>Wind: last 2 days and next 7 days</h2>
     <p class="muted" id="wind-note"></p>
     <div class="legend" id="wind-legend"></div>
@@ -128,10 +138,11 @@
 </main>
 <script type="module">
 import { SHORES } from "./js/shores.js";
-import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, hourOf, isStale, keepFresh, kj, local, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed } from "./js/page.js";
+import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, hourOf, isStale, keepFresh, kj, local, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
 import "./js/settings.js";
-import { aboutAMile, chartHeight, chartSpeed, distanceText, heightRange, heightText, heightUnitName, isMetric, roughHeight, speedText, speedUnit, tideNumber, tideText } from "./js/units.js";
-import { loadAll } from "./js/sources.js";
+import { aboutAMile, chartHeight, chartSpeed, distanceText, heightGap, heightRange, heightText, heightUnitName, isMetric, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
+import { forecastCheck, loadAll } from "./js/sources.js";
+import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
 import { shareOf } from "./js/swells.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { spotFeet, stepAt } from "./js/waves.js";
@@ -148,6 +159,12 @@ const LINES = {
 const WIND_LINES = {
   gust: { label: "Gusts", color: "var(--ink-2)", forecastOnly: true },
   speed: { label: "Wind speed", color: "var(--air)" },
+};
+const daysAgo = days => days === 1 ? "1 day ago" : `${days} days ago`;
+const DASHES = { 1: null, 3: "8 4", 5: "2 4" };
+const CHECK_LINES = {
+  measured: { label: "Buoy", color: "var(--ink)" },
+  ...Object.fromEntries(DAYS_BEFORE.map(days => [`before${days}`, { label: `Forecast, ${daysAgo(days).replaceAll(" ", "\u00a0")}`, color: "var(--main)", dash: DASHES[days] }])),
 };
 const zone = shore.timezone;
 const beachAt = shore.beach.point.split(",").map(Number);
@@ -183,7 +200,7 @@ function showSurf(surf) {
   $("surf-outlook").lastElementChild.replaceChildren(...surf.discussion.map(p => el("p", {}, p)));
 }
 
-function showSwells({ swells, chop, height }) {
+function showSwells({ swells, chop, height, water }) {
   const box = $("swells");
   box.replaceChildren();
   for (const kind of ["main", "wind"])
@@ -193,6 +210,7 @@ function showSwells({ swells, chop, height }) {
         el("div", { class: "side" }, el("div", {}, s.direction == null ? "" : degrees(s.direction)), el("div", {}, kj(s.energy)))));
   if (!box.children.length) box.append(el("p", { class: "swell" }, "No swell of 6 seconds or longer right now."));
   box.append(el("p", { class: "muted", style: "padding-top:12px" }, `Chop under 6 s: ${heightText(chop)}. Everything combined: ${heightText(height)}.`));
+  if (water != null) box.append(el("p", { class: "muted", style: "padding-top:8px" }, `Water temperature: ${temperatureText(water)}.`));
 }
 
 function niceStep(max) { return [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(s => max / s <= 5) || 200; }
@@ -346,11 +364,11 @@ function drawTimeline(host, { past, next, span: [t0, t1], unit, scale, lines, pa
     f.root.append(svg("path", { d: ARROW, fill: color, transform: `translate(${x(h.t)} ${floor + 40}) rotate(${direction(h)}) scale(0.7)` }));
     f.root.append(svg("text", { x: x(h.t), y: floor + 66, "text-anchor": "middle" }, degrees(direction(h))));
   }
-  for (const [key, { color, forecastOnly }] of Object.entries(lines)) for (const part of forecastOnly ? [next] : [past, next]) {
+  for (const [key, { color, forecastOnly, dash }] of Object.entries(lines)) for (const part of forecastOnly ? [next] : [past, next]) {
     const known = part.filter(h => h[key] != null);
     if (known.length < 2) continue;
     f.root.append(svg("path", { d: known.map((h, i) => `${i ? "L" : "M"}${x(h.t)} ${f.y(h[key])}`).join(""), fill: "none",
-      stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": dash ? "butt" : "round", ...(dash ? { "stroke-dasharray": dash } : {}) }));
   }
   labelTurns(f, turns, x, showTimes, dayWidth < 60);
   addHover(host, f, all.map(h => x(h.t)), i => ({
@@ -748,7 +766,37 @@ function showView() {
   $("map-note").textContent = photoProblem + VIEWS[view].note.replace("ABOUT", aboutAMile());
 }
 
+function lineKey({ color, dash }) {
+  const [on, off] = dash?.split(" ").map(Number) ?? [1, 0];
+  return el("span", { class: "key", style: `background:repeating-linear-gradient(90deg, ${color} 0 ${on}px, transparent ${on}px ${on + off}px)` });
+}
+
+let check = null, checkFailed = false, nearCheck = false;
+function showCheck() {
+  if (!check) return $("check-timeline").replaceChildren(el("p", { class: "muted" }, checkFailed ? "The earlier forecasts could not be loaded." : "Loading…"));
+  const rows = checkRows(check, Date.now());
+  const day = lastDay(rows);
+  $("check-table").hidden = $("check-note").hidden = !day;
+  if (day) $("check-table").tBodies[0].replaceChildren(...Object.entries(CHECK_LINES).map(([k, line]) => el("tr", {},
+    el("td", {}, lineKey(line), line.label), el("td", {}, heightText(day[k])), el("td", {}, k === "measured" ? "" : heightGap(day.measured, day[k])))));
+  drawTimeline($("check-timeline"), {
+    sources: [], past: rows, next: [], span: [rows[0].t, rows.at(-1).t], unit: heightUnitName(), scale: chartHeight, lines: CHECK_LINES, phaseInTooltip: false,
+    describe: h => Object.entries(CHECK_LINES).filter(([k]) => h[k] != null).map(([k, { label, color }]) => ({ value: heightText(h[k]), label: label.toLowerCase(), color, at: h[k] })),
+  });
+}
+async function refreshCheck() {
+  if (!nearCheck) return;
+  try {
+    check = await forecastCheck(shore.buoy);
+  } catch (error) {
+    console.warn("forecast check", error);
+    checkFailed = true;
+  }
+  showCheck();
+}
+
 function drawCharts() {
+  showCheck();
   if (data) showMoment();
   if (data?.buoy) showSpectrum(data.buoy);
   if (!data) return;
@@ -802,7 +850,7 @@ $("land-sources").append("Wind: ", firstWind, " and ", secondWind, " weather sta
   el("a", { href: `https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=${shore.tide.id}` }, `NOAA predictions for ${shore.tide.name}`), ".");
 const MAP_KEYS = { main: { label: "Groundswell", color: "var(--main)" }, wind: { label: "Wind swell", color: "var(--wind)" }, air: { label: "Wind", color: "var(--air)" } };
 for (const [id, lines] of [["map-legend", MAP_KEYS], ["legend", LINES], ["wind-legend", WIND_LINES]])
-  $(id).append(...Object.values(lines).map(({ label, color }) => el("span", {}, el("span", { class: "key", style: `background:${color}` }), label)));
+  $(id).append(...Object.values(lines).map(line => el("span", {}, lineKey(line), line.label)));
 addEventListener("unitschange", () => {
   showScale();
   showView();
@@ -819,7 +867,13 @@ $("preview").addEventListener("click", () => {
 $("time-now").addEventListener("click", () => { picked = null; showMoment(); $("time-slider").focus(); });
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(drawCharts, 100); });
-keepFresh(() => loadAll(shore, data, show));
+let ready;
+keepFresh(() => {
+  const loaded = loadAll(shore, data, show);
+  loaded.then(refreshCheck);
+  return ready = loaded;
+});
+whenNear($("check-timeline"), ready, () => { nearCheck = true; refreshCheck(); });
 </script>
 </body>
 </html>

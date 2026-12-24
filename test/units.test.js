@@ -15,6 +15,8 @@ test("standard units are feet, miles and mph", () => {
   assert.equal(plain(units.tideText(1.25)), "1.3 ft");
   assert.equal(plain(units.speedText(12.6)), "13 mph");
   assert.equal(units.distanceText(8), "8 miles");
+  assert.equal(units.distanceText(2800), "2,800 miles");
+  assert.equal(plain(units.temperatureText(24.45)), "76 °F");
   assert.equal(units.bandLabel(7, STEP), "14 ft");
 });
 
@@ -27,8 +29,17 @@ test("metric units are meters, kilometers and km/h", () => {
   assert.equal(plain(units.tideText(1.25)), "0.38 m");
   assert.equal(plain(units.speedText(12.6)), "20 km/h");
   assert.equal(units.distanceText(8), "13 km");
+  assert.equal(plain(units.temperatureText(24.45)), "24.4 °C");
   assert.equal(units.bandLabel(7, STEP), "4.2 m");
   assert.ok(Math.abs(units.chartHeight(units.bandFeet(STEP) * 7) - 4.2) < 1e-9);
+});
+
+test("a height gap matches the heights that the reader sees", () => {
+  assert.equal(plain(units.heightGap(9.44, 7.96)), "1.4 ft too low");
+  assert.equal(plain(units.heightGap(2, 3.5)), "1.5 ft too high");
+  assert.equal(units.heightGap(5.01, 5.04), "the same");
+  units.setMetric(true);
+  assert.equal(plain(units.heightGap(9.84, 6.56)), "1.0 m too low");
 });
 
 test("the outlook sentence follows the units", () => {

@@ -1,4 +1,5 @@
-import { MOMENTS, parseBulletin, parseBuoy, parseGrids, parseSurfForecast, parseWarning, stamp } from "./parse.js";
+import { DAYS_BEFORE } from "./check.js";
+import { MOMENTS, parseBulletin, parseBuoy, parseGrids, parseHeights, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import * as swells from "./swells.js";
 
 // NDBC and NOMADS publish the same data, but they do not allow browser requests.
@@ -23,13 +24,24 @@ const fetchJson = async url => (await request(url)).json();
 const fetchText = async url => (await request(url)).text();
 const fetchBytes = async url => (await request(url)).arrayBuffer();
 
+const WATER_READINGS = 6;
+const lastRows = (contents, time, back) => {
+  const count = Number(contents.match(new RegExp(`${time}\\[${time} = (\\d+)\\]`))?.[1]);
+  return count ? `[${Math.max(0, count - 1 - back)}:1:${count - 1}]` : null;
+};
+
 export async function loadBuoy({ cdip }, read = fetchText, hours = HISTORY_HOURS) {
-  const file = `${CDIP}/${cdip}p1_rt.nc`;
-  const count = Number((await read(`${file}.dds`)).match(/waveTime\[waveTime = (\d+)\]/)[1]);
-  const rows = `[${Math.max(0, count - 1 - hours * READINGS_PER_HOUR)}:1:${count - 1}]`;
+  const file = `${CDIP}/${cdip}p1_rt.nc`, contents = await read(`${file}.dds`);
+  const rows = lastRows(contents, "waveTime", hours * READINGS_PER_HOUR), waterRows = lastRows(contents, "sstTime", WATER_READINGS);
   const grid = name => `${name}.${name}${rows}`;
   const grids = ["waveEnergyDensity", ...MOMENTS].map(grid);
-  return parseBuoy(await read(`${file}.ascii?waveTime${rows},waveFlagPrimary${rows},waveFrequency,${grids}`));
+  return parseBuoy(await read(`${file}.ascii?waveTime${rows},waveFlagPrimary${rows},waveFrequency,${grids}${waterRows ? `,sstFlagPrimary${waterRows},sstSeaSurfaceTemperature${waterRows}` : ""}`));
+}
+
+/** Only the total wave height, which is a much smaller request than the spectra. */
+export async function loadHeights({ cdip }, hours, read = fetchText) {
+  const file = `${CDIP}/${cdip}p1_rt.nc`, rows = lastRows(await read(`${file}.dds`), "waveTime", hours * READINGS_PER_HOUR);
+  return parseHeights(await read(`${file}.ascii?${["waveTime", "waveFlagPrimary", "waveHs"].map(name => name + rows)}`));
 }
 
 export async function loadForecast({ ndbc }, read = fetchText, now = Date.now()) {
@@ -73,23 +85,24 @@ async function wavesFor(area, names) {
 export const PACIFIC = [120, -58, 290, 60];
 const OCEAN_STEP_HOURS = 12;
 
-async function oceanGrid(name, from, every, read) {
+async function oceanGrids(names, from, every, read) {
   const [west, south, east, north] = PACIFIC, start = new Date(from).toISOString().slice(0, 19);
-  return parseGrids(await read(`${OCEAN_MODEL}?${name}[(${start}Z):${OCEAN_STEP_HOURS}:(last)][(0.0)][(${south}):${every}:(${north})][(${west}):${every}:(${east})]`))[name];
+  const rows = `[(${start}Z):${OCEAN_STEP_HOURS}:(last)][(0.0)][(${south}):${every}:(${north})][(${west}):${every}:(${east})]`;
+  return parseGrids(await read(`${OCEAN_MODEL}?${names.map(name => name + rows)}`));
 }
 
 /** The model has a point every half degree and every hour. We take every second point, and steps that include the current hour. */
 export async function loadPacific(read = fetchBytes, now = Date.now()) {
-  const Thgt = await oceanGrid("Thgt", Math.floor(now / HOUR - HISTORY_HOURS) * HOUR, 2, read);
+  const { Thgt } = await oceanGrids(["Thgt"], Math.floor(now / HOUR - HISTORY_HOURS) * HOUR, 2, read);
   const times = Thgt.time.map(t => t * 1000);
   if (times.at(-1) < now) throw new Error("the ocean wave model has not run recently");
   return { times, lats: Thgt.latitude, lons: Thgt.longitude, heights: Thgt.values };
 }
 
-/** The directions that the strongest waves come from, every 4 degrees. The server cannot thin out one field more than another in the same request. */
+/** The directions that the strongest waves come from, and their periods, every 4 degrees. The server cannot thin out one field more than another in the same request. */
 export async function loadPacificDirections({ times }, read = fetchBytes) {
-  const Tdir = await oceanGrid("Tdir", times[0], 8, read);
-  return { lats: Tdir.latitude, lons: Tdir.longitude, directions: Tdir.values };
+  const { Tdir, Tper } = await oceanGrids(["Tdir", "Tper"], times[0], 8, read);
+  return { lats: Tdir.latitude, lons: Tdir.longitude, directions: Tdir.values, periods: Tper.values };
 }
 
 function keep(load) {
@@ -102,9 +115,17 @@ function keep(load) {
 export const pacificWaves = keep(() => loadPacific());
 export const pacificDirections = keep(waves => loadPacificDirections(waves));
 
+/** What the buoy measured in the last 5 days, and the forecasts from 1, 3 and 5 days ago. */
+export const forecastCheck = keep(async buoy => {
+  const now = Date.now(), days = DAYS_BEFORE.at(-1);
+  const [measured, ...runs] = await Promise.all([loadHeights(buoy, days * 24 + 1), ...DAYS_BEFORE.map(async before =>
+    ({ days: before, ...readForecast(await loadForecast(buoy, fetchText, now - before * 24 * HOUR), buoy.open_sea) }))]);
+  return { measured, runs };
+});
+
 const worthShowing = found => found.filter(s => s.height >= MIN_HEIGHT_FT);
 
-export function readBuoy({ records }) {
+export function readBuoy({ records, water = null }) {
   let found;
   const spectra = records.map(({ time, ...spectrum }) => ({ time, ...swells.toStandardBands(spectrum) }));
   const history = spectra.map(({ time, freqs, density, directions, moments }) => {
@@ -113,7 +134,7 @@ export function readBuoy({ records }) {
   });
   const { time, height } = history.at(-1), { freqs, density, directions } = spectra.at(-1);
   return { time, height, swells: worthShowing(found), chop: swells.kindHeight(found, "chop"),
-    spectrum: swells.bandDetails(freqs, density, directions), history };
+    spectrum: swells.bandDetails(freqs, density, directions), water, history };
 }
 
 // Waves bend around the island, so swells slightly outside the open arc still arrive.

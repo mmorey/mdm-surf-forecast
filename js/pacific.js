@@ -1,16 +1,21 @@
 import { OCEAN, paintBands, showScale } from "./bands.js";
-import { $, dayAndTime, el, nearest, showDays, svg } from "./page.js";
+import { $, compass, dayAndTime, el, local, nearest, sec, showDays, svg, whenNear } from "./page.js";
 import { PACIFIC, pacificDirections, pacificWaves } from "./sources.js";
-import { roughHeight, isMetric } from "./units.js";
-import { directionAt, highestIn } from "./waves.js";
+import { bearing, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
+import { distanceText, isMetric, roughHeight } from "./units.js";
+import { directionAt, heightAt, highestIn, nearestValue } from "./waves.js";
 
 const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
 // West, south, east, north. The areas leave out the Atlantic, the Arctic and the seas behind Asia.
 const OCEANS = [{ name: "North Pacific", area: [143, 20, 236, 59], at: [205, 32] }, { name: "South Pacific", area: [155, -57, 283, -12], at: [220, -24] }];
 const OAHU = [202.03, 21.47];
 const ARROW = "M0 -8L4.5 -1H1.2V8H-1.2V-1H-4.5Z", ARROW_ROOM = 24;
+const PERIODS = [18, 15, 12];
+const SNAP_PX = 24, NEAREST_MILES = 200;
 
 let waves = null, directions = null, failed = false, picked = null, width = 0, height = 0, painted = null;
+// The place that the reader chose, and the time when its waves leave.
+let track = null, highest = [];
 const host = $("ocean"), colors = el("canvas", { "aria-hidden": "true" }), labels = svg("svg", { role: "img" });
 host.append(colors, el("img", { src: "photos/pacific-land.svg", alt: "" }), labels);
 
@@ -21,6 +26,71 @@ const moments = () => waves.times.map(t => ({ t }));
 function label(lon, lat, text, kind) {
   const [x, y] = toMap(lon, lat), left = x > width * 0.85;
   return [svg("circle", { cx: x, cy: y, r: 4, class: kind }), svg("text", { x: x + (left ? -9 : 9), y: y + 5, "text-anchor": left ? "end" : "start", class: "period" }, text)];
+}
+
+function trackLine(t) {
+  const from = [track.lon, track.lat], path = Array.from({ length: 61 }, (_, i) => toMap(...placeAlong(from, OAHU, i / 60)).map(v => v.toFixed(1)).join(" "));
+  const nodes = [svg("path", { d: `M${path.join("L")}`, class: "track" }), svg("circle", { cx: toMap(...from)[0], cy: toMap(...from)[1], r: 8, class: "start" })];
+  const fronts = PERIODS.map(period => ({ period, share: (t - track.leave) / travelMs(track.miles, period) })).filter(f => f.share > 0 && f.share < 1)
+    .map(({ period, share }) => ({ period, at: toMap(...placeAlong(from, OAHU, share)) }));
+  // Close to the start the fronts are together, so the fastest one gets its label first.
+  const taken = fronts.map(f => f.at);
+  for (const { period, at: [x, y] } of fronts) {
+    nodes.push(svg("circle", { cx: x, cy: y, r: 5, class: "front" }));
+    const spot = [x, y - 15];
+    if (taken.some(([px, py]) => (px !== x || py !== y) && Math.abs(px - spot[0]) < 26 && Math.abs(py - spot[1]) < 14)) continue;
+    taken.push(spot);
+    nodes.push(svg("text", { x, y: y - 10, "text-anchor": "middle" }, sec(period)));
+  }
+  return nodes;
+}
+
+const place = ({ lon, lat }) => `${Math.abs(Math.round(lat))}° ${lat < 0 ? "S" : "N"}, ${Math.round(lon > 180 ? 360 - lon : lon)}° ${lon > 180 ? "W" : "E"}`;
+
+const arrival = t => `${local(t, { weekday: "short" })} ${local(t, { day: "numeric" })}, ${local(t, { hour: "numeric" })}`;
+
+function describeTrack() {
+  const { lon, lat, leave, miles } = track, from = [lon, lat], step = waves.times.indexOf(leave), height = heightAt(waves, step, lon, lat);
+  if (crossesLand(waves, from, OAHU)) return "Land is in the way, so little or none of this swell would reach Oahu.";
+  const origin = directions && directionAt(directions, step, lon, lat), period = directions && nearestValue(directions, directions.periods, step, lon, lat);
+  if (origin == null || !height) return "";
+  const gap = Math.round(Math.abs((origin + 180 - bearing(from, OAHU) + 900) % 360 - 180));
+  const aim = gap <= 30 ? "They travel almost straight toward Oahu" : gap <= 60 ? "They travel partly toward Oahu" : "They do not travel toward Oahu, so expect little from them";
+  return `The strongest waves there are ${roughHeight(height.ft)} at ${sec(period)}. ${aim} (${gap}° off the line).`;
+}
+
+function showTrack() {
+  $("track").hidden = !track;
+  $("track-clear").hidden = !track;
+  for (const [i, button] of [...$("track-picks").children].entries()) {
+    const peak = highest[i];
+    button.hidden = !peak;
+    if (peak) button.textContent = `${peak.name}, ${roughHeight(peak.feet)}`;
+  }
+  if (!track) return;
+  const miles = Math.round(track.miles / 50) * 50, cell = (title, text) => el("div", {}, el("strong", {}, title), el("p", { class: "muted" }, text));
+  $("track-title").textContent = `Waves that leave ${place(track)} on ${dayAndTime(track.leave).replaceAll(" ", "\u00a0")}`;
+  $("track-times").replaceChildren(cell(distanceText(miles), `to Oahu, arriving from ${compass(bearing(OAHU, [track.lon, track.lat]))}`), ...PERIODS.map(period => {
+    const travel = travelMs(track.miles, period);
+    return cell(arrival(track.leave + travel), `${sec(period)} swell, after ${(travel / 864e5).toFixed(1)} days`);
+  }));
+  $("track-note").textContent = describeTrack();
+}
+
+function startTrack(lon, lat) {
+  const miles = milesBetween([lon, lat], OAHU);
+  if (miles < NEAREST_MILES) return;
+  track = { lon, lat, miles, leave: nearest(moments(), picked ?? Date.now()).t };
+  draw();
+}
+
+function pickPlace(event) {
+  if (!waves) return;
+  const box = host.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
+  const peak = highest.find(p => { const [px, py] = toMap(p.lon, p.lat); return Math.hypot(px - x, py - y) < SNAP_PX; });
+  if (peak) return startTrack(peak.lon, peak.lat);
+  const [lon, lat] = toLonLat(x, y);
+  if (heightAt(waves, 0, lon, lat)?.sea >= 0.5) startTrack(lon, lat);
 }
 
 /** Arrows point the way the waves travel, and leave the labels free. */
@@ -42,7 +112,7 @@ function draw() {
   height = Math.round(width * HEIGHT_SHARE);
   host.style.height = `${height}px`;
   labels.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  $("ocean-time").hidden = !waves;
+  $("ocean-time").hidden = $("ocean-track").hidden = !waves;
   const nameOf = ({ name, at }) => { const [x, y] = toMap(...at); return svg("text", { x, y, "text-anchor": "middle" }, name); };
   if (!waves) {
     $("ocean-status").textContent = failed ? "The Pacific waves could not be loaded." : "Loading…";
@@ -56,12 +126,12 @@ function draw() {
     painted = key;
     paintBands(colors, waves, step, width, height, toLonLat, OCEAN);
   }
-  const highest = OCEANS.map(({ name, area }) => ({ name, ...highestIn(waves, step, area) })).filter(p => p.feet);
+  highest = OCEANS.map(({ name, area }) => ({ name, ...highestIn(waves, step, area) })).filter(p => p.feet);
   const covered = ({ at }) => highest.some(p => {
     const [x, y] = toMap(...at), [px, py] = toMap(p.lon, p.lat);
     return Math.abs(px - x) < 100 && Math.abs(py - y) < 18;
   });
-  labels.replaceChildren(...OCEANS.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, roughHeight(p.feet), "peak")), ...label(...OAHU, "Oahu", "home"));
+  labels.replaceChildren(...(track ? trackLine(t) : []), ...OCEANS.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, roughHeight(p.feet), "peak")), ...label(...OAHU, "Oahu", "home"));
   if (directions) labels.prepend(...arrows(step));
   labels.setAttribute("aria-label", `Wave heights across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${roughHeight(p.feet)}`).join(". ")}.`);
 
@@ -73,6 +143,7 @@ function draw() {
   slider.setAttribute("aria-valuetext", $("ocean-label").textContent);
   $("ocean-now").style.visibility = picked == null ? "hidden" : "visible";
   showDays(t0, t1, now, $("ocean-days"));
+  showTrack();
 }
 
 let near = false, loading = false;
@@ -84,6 +155,7 @@ export async function refreshPacific() {
     const latest = await pacificWaves();
     if (latest !== waves) directions = null;
     waves = latest;
+    if (track && !waves.times.includes(track.leave)) track = null;
     failed = false;
     draw();
     directions = await pacificDirections(waves);
@@ -100,13 +172,14 @@ export function startPacific(ready) {
   const scale = () => showScale($("ocean-scale"), OCEAN);
   scale();
   draw();
-  new IntersectionObserver(async ([entry], observer) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
-    await ready;
-    near = true;
-    refreshPacific();
-  }, { rootMargin: "300px" }).observe(host);
+  whenNear(host, ready, () => { near = true; refreshPacific(); });
+  host.addEventListener("click", pickPlace);
+  $("track-picks").append(...OCEANS.map((_, i) => {
+    const button = el("button", { type: "button" });
+    button.addEventListener("click", () => startTrack(highest[i].lon, highest[i].lat));
+    return button;
+  }));
+  $("track-clear").addEventListener("click", () => { track = null; draw(); $("track-picks").firstElementChild.focus(); });
   addEventListener("unitschange", () => { scale(); draw(); });
   $("ocean-slider").addEventListener("input", e => { picked = nearest(moments(), Number(e.target.value)).t; draw(); });
   $("ocean-now").addEventListener("click", () => { picked = null; draw(); $("ocean-slider").focus(); });

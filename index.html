@@ -57,9 +57,21 @@
     <p class="muted" id="map-note"></p>
   </section>
   <div class="coasts" id="coasts"></div>
+  <section>
+    <h2>Waves across the Pacific</h2>
+    <div class="map ocean" id="ocean"></div>
+    <div class="scale" id="ocean-scale" aria-hidden="true"></div>
+    <p class="muted" id="ocean-status" role="status"></p>
+    <div class="time" id="ocean-time" hidden>
+      <div class="time-label"><strong id="ocean-label"></strong><button type="button" id="ocean-now" aria-label="Back to now">Now</button></div>
+      <input type="range" id="ocean-slider" step="43200000" aria-label="Time shown on the Pacific map">
+      <svg id="ocean-days" height="20" aria-hidden="true"></svg>
+    </div>
+    <p class="muted">The colors show the height of all waves together. The white dots mark the highest waves in the North Pacific and the South Pacific. Big waves far away can take days to reach Hawaii, and not all of them do.</p>
+  </section>
   <footer class="muted">
     <p>Surf is the height of breaking waves for all beaches on that side, from trough to crest. Swell is the strongest swell at the buoy in open water.</p>
-    <p>Data: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model, University of Hawaii. <a href="https://cdip.ucsd.edu/">CDIP</a> buoys. Surf height, wind and warnings: <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a>. Map photo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>.</p>
+    <p>Data: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model and <a href="https://www.pacioos.hawaii.edu/waves/model-global/">global wave model</a>, University of Hawaii. <a href="https://cdip.ucsd.edu/">CDIP</a> buoys. Surf height, wind and warnings: <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a>. Map photo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>.</p>
     <p><a href="method.html">How it works</a></p>
     <p><a href="https://oahuswell.com/">Oahu Swell</a> was created by <a href="https://matthewmorey.com/">Matthew Morey</a> and is <a href="https://github.com/mmorey/mdm-surf-forecast">open source</a>.</p>
   </footer>
@@ -68,6 +80,7 @@
 import { $, arrow, capital, dayAndTime, el, halfDay, hourOf, isStale, keepFresh, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { moveCrests } from "./js/crests.js";
+import { refreshPacific, startPacific } from "./js/pacific.js";
 import { SHORES } from "./js/shores.js";
 import "./js/settings.js";
 import { ISLAND, joinWarnings, loadAll, overviewSources } from "./js/sources.js";
@@ -260,7 +273,13 @@ $("time-slider").addEventListener("input", e => { picked = nearest(data.waves.ti
 $("time-now").addEventListener("click", () => { picked = null; showMap(); $("time-slider").focus(); });
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (data) showMap(); }, 100); });
-keepFresh(() => loadAll(null, data, show, overviewSources(SHORES)));
+let ready;
+keepFresh(() => {
+  const loaded = loadAll(null, data, show, overviewSources(SHORES));
+  loaded.then(refreshPacific);
+  return ready = loaded;
+});
+startPacific(ready);
 </script>
 </body>
 </html>

@@ -30,6 +30,6 @@ export const speedText = mph => `${Math.round(chartSpeed(mph))}\u00a0${speedUnit
 export const distanceText = miles => metric ? `${Math.round(miles * KM_PER_MILE)} km` : `${miles} miles`;
 export const aboutAMile = () => metric ? "about 1.5 km" : "about a mile";
 
-/** Height of one color on the maps, in feet. */
-export const bandFeet = () => metric ? 0.6 * FEET : 2;
-export const bandLabel = bands => metric ? `${bands ? fixed(bands * 0.6, 1) : 0} m` : `${bands * 2} ft`;
+/** Height of one color on a map, in feet. `size` is that height in both units. */
+export const bandFeet = size => metric ? size.m * FEET : size.ft;
+export const bandLabel = (bands, size) => metric ? `${bands ? fixed(bands * size.m, 1) : 0} m` : `${bands * size.ft} ft`;

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadWaves, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadWaves, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy } from "../js/parse.js";
-import { directionAt, heightAt, insideModel, spotFeet, stepAt } from "../js/waves.js";
+import { directionAt, heightAt, highestIn, insideModel, spotFeet, stepAt } from "../js/waves.js";
 
 const SPECTRA = `Dataset {
     Int32 waveTime[waveTime = 3];
@@ -253,6 +253,19 @@ test("nearshore waves are read from the binary reply", async () => {
 test("an old nearshore run is an error", async () => {
   const reply = toArrayBuffer(gridReply(["shgt"], [START], [21.2, 21.3], [202, 202.1], () => 1));
   await assert.rejects(loadWaves([-158, 21.2, -157.9, 21.3], ["shgt"], async () => reply, START + HOUR), /not run recently/);
+});
+
+test("the Pacific keeps east longitudes and has a step at the current hour", async () => {
+  let asked;
+  const waves = await loadPacific(async url => {
+    asked = url;
+    return toArrayBuffer(gridReply(["Thgt"], [START, START + 12 * HOUR], [-1, 0, 1], [179, 180, 181, 182], (_, t, y, x) => x === 0 ? NaN : t + x));
+  }, START + 0.4 * HOUR);
+  assert.match(asked, /\?Thgt\[\(2026-12-22T00:00:00Z\):12:\(last\)\]\[\(0\.0\)\]\[\(-58\):2:\(60\)\]\[\(120\):2:\(290\)\]$/);
+  const { feet, lon, lat } = highestIn(waves, 1, [178, 0, 181, 1]);
+  assert.ok(Math.abs(feet - 9.84) < 0.01);
+  assert.deepEqual([lon, lat], [181, 0]);
+  await assert.rejects(loadPacific(async () => toArrayBuffer(gridReply(["Thgt"], [START], [0, 1], [179, 180], () => 1)), START + HOUR), /not run recently/);
 });
 
 test("the model time must be close to the chosen time", () => {

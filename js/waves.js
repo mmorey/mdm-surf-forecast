@@ -45,6 +45,19 @@ export function directionAt({ lats, lons, directions }, step, lon, lat) {
   return direction >= 0 ? direction : null;
 }
 
+/** The highest waves inside `area`, which is west, south, east, north. */
+export function highestIn({ lats, lons, heights }, step, [west, south, east, north]) {
+  let best = { feet: 0 };
+  lats.forEach((lat, j) => {
+    if (lat < south || lat > north) return;
+    lons.forEach((lon, i) => {
+      const feet = heights[(step * lats.length + j) * lons.length + i] * FEET;
+      if (lon >= west && lon <= east && feet > best.feet) best = { feet, lon, lat };
+    });
+  });
+  return best;
+}
+
 export function spotFeet({ lats, lons, heights }, step, lon, lat) {
   const [near, far] = SPOT_RING_MILES, across = MILES_PER_DEGREE * Math.cos(lat * Math.PI / 180);
   let total = 0, count = 0;

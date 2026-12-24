@@ -33,7 +33,7 @@ node --test --test-name-pattern="crosses north" test/swells.test.js   # one test
 3. A source that fails keeps its last value and adds a message to `data.errors`.
 4. `keepFresh` in `js/page.js` runs the load again every 10 minutes and when the reader returns to the page.
 
-Every source loads directly in the browser, so a new source must allow requests from other sites (CORS). NDBC and NOMADS carry the same buoy and forecast data but do not allow them. The PacIOOS server is small: make one request per page and keep the 2-hour cache.
+Every source loads directly in the browser, so a new source must allow requests from other sites (CORS). NDBC and NOMADS carry the same buoy and forecast data but do not allow them. The PacIOOS server is small: make one request at a time and keep the 2-hour cache. That is why the Pacific map (`js/pacific.js`) waits for the page data and for the reader to scroll near it.
 
 ### Swells
 

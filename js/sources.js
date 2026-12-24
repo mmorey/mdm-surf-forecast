@@ -4,6 +4,7 @@ import * as swells from "./swells.js";
 // NDBC and NOMADS publish the same data, but they do not allow browser requests.
 const CDIP = "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime";
 const WAVE_MODEL = "https://noaa-gfs-bdp-pds.s3.amazonaws.com";
+const OCEAN_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ww3_global.dods";
 const NEARSHORE_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_oahu.dods";
 const MPH_PER_KMH = 0.621371;
 const HOUR = 36e5;
@@ -66,6 +67,25 @@ async function wavesFor(area, names) {
   const waves = await loadWaves(area, names);
   keptWaves.set(key, { at: Date.now(), waves });
   return waves;
+}
+
+/** The Pacific in degrees east: west, south, east, north. */
+export const PACIFIC = [120, -58, 290, 60];
+const OCEAN_STEP_HOURS = 12;
+
+/** The model has a point every half degree and every hour. We take every second point, and steps that include the current hour. */
+export async function loadPacific(read = fetchBytes, now = Date.now()) {
+  const [west, south, east, north] = PACIFIC, from = new Date(Math.floor(now / HOUR - HISTORY_HOURS) * HOUR).toISOString().slice(0, 19);
+  const { Thgt } = parseGrids(await read(`${OCEAN_MODEL}?Thgt[(${from}Z):${OCEAN_STEP_HOURS}:(last)][(0.0)][(${south}):2:(${north})][(${west}):2:(${east})]`));
+  const times = Thgt.time.map(t => t * 1000);
+  if (times.at(-1) < now) throw new Error("the ocean wave model has not run recently");
+  return { times, lats: Thgt.latitude, lons: Thgt.longitude, heights: Thgt.values };
+}
+
+let keptPacific = null;
+export async function pacificWaves() {
+  if (!keptPacific || Date.now() - keptPacific.at >= WAVES_KEEP_MS) keptPacific = { waves: await withRetries(() => loadPacific(), RETRY_WAITS), at: Date.now() };
+  return keptPacific.waves;
 }
 
 const worthShowing = found => found.filter(s => s.height >= MIN_HEIGHT_FT);
@@ -197,6 +217,7 @@ export function joinWarnings(byShore) {
 
 const labelOf = (name, station) => name === "waves" ? "PacIOOS nearshore wave" : `NOAA ${name === "second_wind" ? `${station.winds[1].name} wind` : name.replaceAll("_", " ")}`;
 
+const RETRY_WAITS = [2000, 8000];
 /** Phones cut connections when a page goes to the background, so one failure is not worth reporting. */
 async function withRetries(load, waits) {
   for (const wait of waits) {
@@ -214,7 +235,7 @@ async function withRetries(load, waits) {
  * Load every source, and call `show` with the data so far at the start and after each source answers.
  * A source that fails keeps its value from `last`.
  */
-export async function loadAll(station, last, show, sources = sourcesFor(station), waits = [2000, 8000]) {
+export async function loadAll(station, last, show, sources = sourcesFor(station), waits = RETRY_WAITS) {
   const names = Object.keys(sources), pending = new Set(names), errors = [];
   const data = { station, pending, errors };
   for (const name of names) data[name] = last?.[name] ?? null;

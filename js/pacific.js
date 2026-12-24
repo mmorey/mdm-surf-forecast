@@ -1,9 +1,9 @@
 import { OCEAN, paintBands, showScale } from "./bands.js";
 import { $, compass, dayAndTime, el, local, nearest, sec, showDays, svg, whenNear } from "./page.js";
 import { PACIFIC, pacificDirections, pacificWaves } from "./sources.js";
-import { bearing, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
+import { bearing, bestAimed, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
 import { distanceText, isMetric, roughHeight } from "./units.js";
-import { directionAt, heightAt, highestIn, nearestValue } from "./waves.js";
+import { directionAt, heightAt, highestIn } from "./waves.js";
 
 const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
 // West, south, east, north. The areas leave out the Atlantic, the Arctic and the seas behind Asia.
@@ -50,13 +50,14 @@ const place = ({ lon, lat }) => `${Math.abs(Math.round(lat))}° ${lat < 0 ? "S" 
 const arrival = t => `${local(t, { weekday: "short" })} ${local(t, { day: "numeric" })}, ${local(t, { hour: "numeric" })}`;
 
 function describeTrack() {
-  const { lon, lat, leave, miles } = track, from = [lon, lat], step = waves.times.indexOf(leave), height = heightAt(waves, step, lon, lat);
+  const from = [track.lon, track.lat];
   if (crossesLand(waves, from, OAHU)) return "Land is in the way, so little or none of this swell would reach Oahu.";
-  const origin = directions && directionAt(directions, step, lon, lat), period = directions && nearestValue(directions, directions.periods, step, lon, lat);
-  if (origin == null || !height) return "";
-  const gap = Math.round(Math.abs((origin + 180 - bearing(from, OAHU) + 900) % 360 - 180));
-  const aim = gap <= 30 ? "They travel almost straight toward Oahu" : gap <= 60 ? "They travel partly toward Oahu" : "They do not travel toward Oahu, so expect little from them";
-  return `The strongest waves there are ${roughHeight(height.ft)} at ${sec(period)}. ${aim} (${gap}° off the line).`;
+  const best = directions && bestAimed(waves, directions, waves.times.indexOf(track.leave), from, OAHU);
+  if (!best) return "";
+  const which = `The high waves near there that aim best at Oahu are ${roughHeight(best.feet)} at ${sec(best.period)}`, gap = `${Math.round(best.gap)}°`;
+  if (best.gap <= 30) return `${which}. They travel almost straight toward it (${gap} off the line).`;
+  if (best.gap <= 60) return `${which}. They travel partly toward it (${gap} off the line).`;
+  return `The high waves near there do not travel toward Oahu, so expect little from them. The closest are ${gap} off the line.`;
 }
 
 function showTrack() {

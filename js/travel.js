@@ -1,4 +1,4 @@
-import { heightAt } from "./waves.js";
+import { directionAt, heightAt, nearestValue } from "./waves.js";
 
 const EARTH_RADIUS_MILES = 3958.8;
 const GRAVITY = 9.81;
@@ -31,6 +31,22 @@ export function placeAlong(from, to, share) {
 /** The speed of a group of swell waves in deep water. Each single wave is twice as fast, but it dies out at the front of the group. */
 export const swellMph = period => GRAVITY * period / (4 * Math.PI) * MPH_PER_METRE_PER_SECOND;
 export const travelMs = (miles, period) => miles / swellMph(period) * HOUR;
+
+const STORM_RADIUS_MILES = 500, STORM_HEIGHT_SHARE = 0.6;
+/** Near the center of a storm the waves turn in every direction, so one point says little.
+ * This finds the high waves around `from` that aim best at `to`. `gap` is how many degrees they miss it by. */
+export function bestAimed(waves, directions, step, from, to) {
+  const height = heightAt(waves, step, ...from)?.ft;
+  let best = null;
+  for (const lat of directions.lats) for (const lon of directions.lons) {
+    if (milesBetween(from, [lon, lat]) > STORM_RADIUS_MILES) continue;
+    const origin = directionAt(directions, step, lon, lat), feet = heightAt(waves, step, lon, lat)?.ft;
+    if (origin == null || !(feet >= height * STORM_HEIGHT_SHARE)) continue;
+    const gap = Math.abs((origin + 180 - bearing([lon, lat], to) + 900) % 360 - 180);
+    if (!best || gap < best.gap) best = { gap, feet, period: nearestValue(directions, directions.periods, step, lon, lat) };
+  }
+  return best;
+}
 
 const LAND_STEP_DEG = 0.5, NEAR_ENDS_DEG = 4;
 /** The model has a point every degree here, so this finds continents and large islands but not small ones. */

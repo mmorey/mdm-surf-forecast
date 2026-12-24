@@ -32,13 +32,17 @@
   </details>
   <section>
     <h2 id="map-title">Waves around the island</h2>
-    <div class="map island" id="map"></div>
+    <div class="map-frame">
+      <div class="map island" id="map"></div>
+      <button type="button" id="preview"><span class="map" id="preview-map"></span><b id="preview-name"></b></button>
+    </div>
+    <div class="scale" id="scale" aria-hidden="true"></div>
     <div class="time" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
       <input type="range" id="time-slider" step="10800000" aria-label="Time shown on the map">
       <svg id="time-days" height="20" aria-hidden="true"></svg>
     </div>
-    <p class="muted" id="map-note">The moving lines travel the way the strongest waves travel. Longer, brighter lines are higher waves. Each spot shows the wave height about a mile offshore, not the size of breaking waves. Select a spot to open its shore.</p>
+    <p class="muted" id="map-note"></p>
   </section>
   <div class="coasts" id="coasts"></div>
   <footer class="muted">
@@ -48,6 +52,7 @@
 </main>
 <script type="module">
 import { $, arrow, capital, dayAndTime, el, ft, halfDay, hourOf, isStale, keepFresh, mph, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
+import { paintBands, showScale } from "./js/bands.js";
 import { moveCrests } from "./js/crests.js";
 import { SHORES } from "./js/shores.js";
 import { ISLAND, joinWarnings, loadAll, overviewSources } from "./js/sources.js";
@@ -55,8 +60,8 @@ import { spotFeet, stepAt } from "./js/waves.js";
 
 const SHORE_LIST = Object.values(SHORES);
 const SPOTS = [
-  { name: "Sunset Beach", at: [-158.041, 21.679], shore: "north" },
-  { name: "Haleiwa", at: [-158.105, 21.595], shore: "north" },
+  { name: "Sunset Beach", at: [-158.041, 21.679], shore: "north", phoneSide: "left" },
+  { name: "Haleiwa", at: [-158.105, 21.595], shore: "north", phoneSide: "below" },
   { name: "Makaha", at: [-158.222, 21.477], shore: "west" },
   { name: "Tracks", at: [-158.132, 21.360], shore: "west", side: "left" },
   { name: "White Plains", at: [-158.046, 21.303], shore: "south", side: "left", wideSide: "below" },
@@ -87,9 +92,50 @@ const toMap = (lon, lat) => [(MARGIN + PHOTO * (lon - WEST) / (EAST - WEST)) * w
 const toLonLat = (x, y) => [WEST + (x / width - MARGIN) / PHOTO * (EAST - WEST), latitude(TOP - (y / height - MARGIN) / PHOTO * SPAN)];
 
 let width = 0, height = 0;
-const water = el("canvas", { "aria-hidden": "true" }), photo = el("img", { src: "photos/oahu.webp", alt: "", style: `inset: ${MARGIN * 100}%; width: ${PHOTO * 100}%; height: ${PHOTO * 100}%` }), labels = svg("svg", { role: "group", "aria-label": "Waves around the island. Wave height at each spot" });
-$("map").append(photo, water, labels);
-const crests = moveCrests(water, toLonLat);
+/** One picture of the island. The page has two: the map and the small preview of the other view. */
+function islandPicture(host) {
+  const colors = el("canvas", { "aria-hidden": "true" }), lines = el("canvas", { "aria-hidden": "true" });
+  host.append(colors, el("img", { src: "photos/oahu.webp", alt: "", style: `inset: ${MARGIN * 100}%; width: ${PHOTO * 100}%; height: ${PHOTO * 100}%` }), lines);
+  let w = 0, h = 0, painted = null;
+  const place = (x, y) => toLonLat(x * width / w, y * height / h), crests = moveCrests(lines, place);
+  return {
+    resize(newWidth, newHeight) {
+      [w, h] = [newWidth, newHeight];
+      crests.resize(w, h);
+    },
+    show(shown, waves, step) {
+      const colored = shown === "waves", key = [waves?.times[step], w].join();
+      colors.style.visibility = colored ? "" : "hidden";
+      crests.show(waves, colored ? null : step);
+      if (!colored || key === painted) return;
+      painted = key;
+      paintBands(colors, waves, step, w, h, place);
+    },
+  };
+}
+const MAIN = islandPicture($("map")), PREVIEW = islandPicture($("preview-map"));
+const labels = svg("svg", { role: "group" });
+$("map").append(labels);
+
+const SPOT_NOTE = "Each spot shows the wave height about a mile offshore, not the size of breaking waves. Select a spot to open its shore.";
+const VIEWS = {
+  lines: { name: "Wave direction", note: `The moving lines travel the way the strongest waves travel. Longer, brighter lines are higher waves. ${SPOT_NOTE}` },
+  waves: { name: "Wave heights", note: `The colors show the wave height. ${SPOT_NOTE}` },
+};
+const VIEW_KEY = "island-view";
+let view = "lines";
+// Private browsing can block storage.
+try { if (localStorage.getItem(VIEW_KEY) === "waves") view = "waves"; } catch {}
+const otherView = () => view === "waves" ? "lines" : "waves";
+
+function showView() {
+  const { name, note } = VIEWS[view], other = VIEWS[otherView()].name;
+  labels.setAttribute("aria-label", `${name} around the island. Wave height at each spot`);
+  $("preview-name").textContent = other;
+  $("preview").setAttribute("aria-label", `Show ${other.toLowerCase()}`);
+  $("scale").hidden = view !== "waves";
+  $("map-note").textContent = note;
+}
 
 let data, picked = null;
 const missing = name => data.pending.has(name) ? "Loading…" : "No data available.";
@@ -98,18 +144,22 @@ function showMap() {
   const { waves } = data, wide = Math.max($("map").clientWidth, 280);
   if (wide !== width) {
     [width, height] = [wide, Math.round(wide * HEIGHT_SHARE)];
-    crests.resize(width, height);
+    const small = width < 600 ? 106 : 180, smallHeight = Math.round(small * HEIGHT_SHARE);
+    MAIN.resize(width, height);
+    PREVIEW.resize(small, smallHeight);
+    $("preview").style.cssText = `right: 8px; top: 8px; width: ${small}px; height: ${smallHeight}px`;
   }
   const t = picked ?? Date.now(), step = waves ? stepAt(waves, t) : null;
   $("map").style.height = `${height}px`;
   labels.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  crests.show(waves, step);
+  MAIN.show(view, waves, step);
+  PREVIEW.show(otherView(), waves, step);
   // Drawing the links again would take the focus from the one a keyboard is on.
   const focused = [...labels.children].indexOf(document.activeElement);
-  const roomy = width >= ROOM_FOR_MORE;
-  labels.replaceChildren(...(roomy ? [...SPOTS, ...MORE_SPOTS] : SPOTS).map(({ name, at: [lon, lat], shore, side = "right", wideSide = side, drop = 0 }) => {
-    const [x, y] = toMap(lon, lat), [dx, dy, anchor] = LABEL_AT[roomy ? wideSide : side];
-    const text = svg("text", { x: x + dx, y: y + dy + (width < 600 ? drop : 0), "text-anchor": anchor }, name);
+  const roomy = width >= ROOM_FOR_MORE, narrow = width < 600;
+  labels.replaceChildren(...(roomy ? [...SPOTS, ...MORE_SPOTS] : SPOTS).map(({ name, at: [lon, lat], shore, side = "right", wideSide = side, phoneSide = side, drop = 0 }) => {
+    const [x, y] = toMap(lon, lat), [dx, dy, anchor] = LABEL_AT[roomy ? wideSide : narrow ? phoneSide : side];
+    const text = svg("text", { x: x + dx, y: y + dy + (narrow ? drop : 0), "text-anchor": anchor }, narrow ? name.replace(/ Beach$/, "") : name);
     const link = svg("a", { href: `shore.html?shore=${shore}` }), feet = step == null ? null : spotFeet(waves, step, lon, lat);
     if (feet != null) text.append(" ", svg("tspan", { class: "period" }, ft(feet)));
     link.append(svg("circle", { cx: x, cy: y, r: roomy ? 10 : 22, fill: "transparent" }), svg("circle", { cx: x, cy: y, r: 4, fill: "#fff" }), text);
@@ -177,6 +227,14 @@ function show(latest) {
 }
 
 shoreLinks(SHORES, null);
+showScale();
+showView();
+$("preview").addEventListener("click", () => {
+  view = otherView();
+  try { localStorage.setItem(VIEW_KEY, view); } catch {}
+  showView();
+  if (data) showMap();
+});
 $("time-slider").addEventListener("input", e => { picked = nearest(data.waves.times.map(t => ({ t })), Number(e.target.value)).t; showMap(); });
 $("time-now").addEventListener("click", () => { picked = null; showMap(); $("time-slider").focus(); });
 let resizing;

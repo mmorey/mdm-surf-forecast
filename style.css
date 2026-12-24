@@ -119,6 +119,7 @@ details p { margin-top: 10px; font-size: 15px; }
 .island a { cursor: pointer; }
 .island a:focus-visible text, .island a:hover text { text-decoration: underline; }
 .scale { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--ink-2); font-size: 13px; }
+.scale[hidden] { display: none; }
 .scale div { display: flex; flex: 1; max-width: 360px; }
 .scale i { flex: 1; height: 10px; }
 .coasts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
@@ -149,6 +150,7 @@ details p { margin-top: 10px; font-size: 15px; }
   .overview .top, .overview .shores, .overview section, .overview #all-warnings { margin-bottom: 10px; }
   .overview section { padding: 10px; }
   .overview #map-title { display: none; }
+  .overview .map-frame { margin-top: 0; }
   .overview #all-warnings.warning { padding-block: 8px; }
   .overview .time { margin: 6px 0 0; }
   .overview footer { padding: 0 12px; }

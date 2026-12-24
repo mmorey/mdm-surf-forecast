@@ -33,10 +33,10 @@ export const SHORES = {
       view: { wide: [-17604200, 2415900, -17561900, 2443900], phone: [-17604200, 2416600, -17561900, 2446600] },
       model: [-158.15, 21.2, -157.76, 21.4],
       dial: { wide: [0.457, 0.27], phone: [0.42, 0.3] },
-      buoy_label: "below",
+      buoy_label: "right",
       photo_span: [2404000, 2450600],
-      places: [["Barbers Point", -158.107, 21.297], ["Ala Moana", -157.848, 21.286], ["Waikiki", -157.835, 21.276], ["Diamond Head", -157.810, 21.255, "left"]],
-      onPhones: ["Waikiki"],
+      places: [["Barbers Point", -158.107, 21.297], ["White Plains", -158.046, 21.303, "right", "below"], ["Ala Moana", -157.848, 21.286], ["Waikiki", -157.835, 21.276], ["Diamond Head", -157.810, 21.255, "left"]],
+      onPhones: ["White Plains", "Waikiki"],
     },
   },
   west: {

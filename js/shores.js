@@ -12,7 +12,7 @@ export const SHORES = {
     key: "north", name: "North Shore, Oahu", facing: "North", timezone: "Pacific/Honolulu",
     buoy: { ndbc: "51201", cdip: "106", name: "Waimea Bay buoy", at: [-158.118, 21.671], open_sea: [238, 73] },
     beach: { name: "Waimea Bay", faces: 315, point: "21.642,-158.066", wind_grid: "HFO/145,160" },
-    winds: [{ id: "KFWH1", name: "Kii", from_beach: "8 miles northeast", rows: 100 }, { id: "039HE", name: "Mokuleia", from_beach: "12 miles west", rows: 24 }],
+    winds: [{ id: "KFWH1", name: "Kii", miles: 8, side: "northeast", rows: 100 }, { id: "039HE", name: "Mokuleia", miles: 12, side: "west", rows: 24 }],
     tide: { id: "1612668", name: "Haleiwa", miles: 4 },
     map: {
       box: [-17621900, 2454200, -17579600, 2482900],
@@ -27,7 +27,7 @@ export const SHORES = {
     key: "south", name: "South Shore, Oahu", facing: "South", timezone: "Pacific/Honolulu",
     buoy: { ndbc: "51211", cdip: "233", name: "Pearl Harbor buoy", at: [-157.959, 21.297], open_sea: [98, 270] },
     beach: { name: "Waikiki", faces: 210, point: "21.279,-157.832", wind_grid: "HFO/155,143" },
-    winds: [{ id: "OOUH1", name: "Honolulu Harbor", from_beach: "3 miles northwest", rows: 500 }, { id: "070HE", name: "Portlock", from_beach: "7 miles east", rows: 24 }],
+    winds: [{ id: "OOUH1", name: "Honolulu Harbor", miles: 3, side: "northwest", rows: 500 }, { id: "070HE", name: "Portlock", miles: 7, side: "east", rows: 24 }],
     tide: { id: "1612340", name: "Honolulu Harbor", miles: 3 },
     map: {
       box: [-17608500, 2408000, -17544000, 2442000],
@@ -43,7 +43,7 @@ export const SHORES = {
     key: "west", name: "West Side, Oahu", facing: "West", timezone: "Pacific/Honolulu",
     buoy: { ndbc: "51212", cdip: "238", name: "Barbers Point buoy", at: [-158.149, 21.323], open_sea: [122, 334] },
     beach: { name: "Makaha", faces: 250, point: "21.477,-158.218", wind_grid: "HFO/139,152" },
-    winds: [{ id: "017HE", name: "Waianae", from_beach: "3 miles southeast", rows: 300 }, { id: "MKRH1", name: "Makua", from_beach: "4 miles north", rows: 12 }],
+    winds: [{ id: "017HE", name: "Waianae", miles: 3, side: "southeast", rows: 300 }, { id: "MKRH1", name: "Makua", miles: 4, side: "north", rows: 12 }],
     tide: { id: "1612482", name: "Waianae", miles: 3 },
     map: {
       box: [-17628600, 2414500, -17578600, 2463500],
@@ -60,7 +60,7 @@ export const SHORES = {
     key: "east", name: "East Side, Oahu", facing: "East", timezone: "Pacific/Honolulu",
     buoy: { ndbc: "51202", cdip: "098", name: "Mokapu Point buoy", at: [-157.681, 21.415], open_sea: [317, 164] },
     beach: { name: "Kailua", faces: 60, point: "21.397,-157.730", wind_grid: "HFO/160,149" },
-    winds: [{ id: "BELH1", name: "Bellows", from_beach: "2 miles southeast", rows: 100 }, { id: "065HE", name: "Makapuu", from_beach: "8 miles southeast", rows: 24 }],
+    winds: [{ id: "BELH1", name: "Bellows", miles: 2, side: "southeast", rows: 100 }, { id: "065HE", name: "Makapuu", miles: 8, side: "southeast", rows: 24 }],
     tide: { id: "1612376", name: "Waimanalo", miles: 5 },
     map: {
       box: [-17589500, 2425500, -17529000, 2480500],

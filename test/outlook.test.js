@@ -10,7 +10,7 @@ const hoursOf = heights => heights.map((height, i) => ({ time: new Date(NOW + i 
   swells: [].concat(height).map((h, k) => ({ kind: "main", height: h, period: 14, direction: k ? 190 : 330 })) }));
 const ramp = (from, to, hours) => Array.from({ length: hours }, (_, i) => from + (to - from) * i / hours);
 const eventsOf = heights => outlook.swellEvents(hoursOf(heights), NOW);
-const textOf = event => outlook.describeEvent(event, NOW, ZONE);
+const textOf = event => outlook.describeEvent(event, NOW, ZONE).replaceAll("\u00a0", " ");
 
 test("each rise and fall is one event", () => {
   const found = eventsOf([...ramp(2, 8, 24), ...ramp(8, 4, 22), ...ramp(4, 10, 24), ...ramp(10, 3, 48)]);

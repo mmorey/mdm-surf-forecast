@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Oahu Surf">
 <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="overview">
@@ -23,6 +24,7 @@
       <p class="muted" id="checked">Loading…</p>
     </div>
     <a href="method.html">How it works</a>
+    <button type="button" id="settings" aria-label="Settings" title="Settings"></button>
   </header>
   <nav class="shores" id="shores" aria-label="Shore"></nav>
   <div class="notice" id="notice" role="status"></div>
@@ -51,11 +53,13 @@
   </footer>
 </main>
 <script type="module">
-import { $, arrow, capital, dayAndTime, el, ft, halfDay, hourOf, isStale, keepFresh, mph, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
+import { $, arrow, capital, dayAndTime, el, halfDay, hourOf, isStale, keepFresh, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { moveCrests } from "./js/crests.js";
 import { SHORES } from "./js/shores.js";
+import "./js/settings.js";
 import { ISLAND, joinWarnings, loadAll, overviewSources } from "./js/sources.js";
+import { aboutAMile, heightRange, heightText, isMetric, speedText } from "./js/units.js";
 import { spotFeet, stepAt } from "./js/waves.js";
 
 const SHORE_LIST = Object.values(SHORES);
@@ -104,7 +108,7 @@ function islandPicture(host) {
       crests.resize(w, h);
     },
     show(shown, waves, step) {
-      const colored = shown === "waves", key = [waves?.times[step], w].join();
+      const colored = shown === "waves", key = [waves?.times[step], w, isMetric()].join();
       colors.style.visibility = colored ? "" : "hidden";
       crests.show(waves, colored ? null : step);
       if (!colored || key === painted) return;
@@ -117,10 +121,10 @@ const MAIN = islandPicture($("map")), PREVIEW = islandPicture($("preview-map"));
 const labels = svg("svg", { role: "group" });
 $("map").append(labels);
 
-const SPOT_NOTE = "Each spot shows the height about a mile offshore, not the size of breaking waves. Select a spot to open its shore.";
+const spotNote = () => `Each spot shows the height ${aboutAMile()} offshore, not the size of breaking waves. Select a spot to open its shore.`;
 const VIEWS = {
-  lines: { name: "Wave direction", note: `The moving lines travel the way the strongest waves travel. Longer, brighter lines are higher waves. ${SPOT_NOTE}` },
-  waves: { name: "Wave heights", note: `The colors show the wave height. ${SPOT_NOTE}` },
+  lines: { name: "Wave direction", note: "The moving lines travel the way the strongest waves travel. Longer, brighter lines are higher waves." },
+  waves: { name: "Wave heights", note: "The colors show the wave height." },
 };
 const VIEW_KEY = "island-view";
 let view = "waves";
@@ -134,7 +138,7 @@ function showView() {
   $("preview-name").textContent = other;
   $("preview").setAttribute("aria-label", `Show ${other.toLowerCase()}`);
   $("scale").hidden = view !== "waves";
-  $("map-note").textContent = note;
+  $("map-note").textContent = `${note} ${spotNote()}`;
 }
 
 let data, picked = null;
@@ -161,7 +165,7 @@ function showMap() {
     const [x, y] = toMap(lon, lat), [dx, dy, anchor] = LABEL_AT[roomy ? wideSide : narrow ? phoneSide : side];
     const text = svg("text", { x: x + dx, y: y + dy + (narrow ? drop : 0), "text-anchor": anchor }, narrow ? name.replace(/ Beach$/, "") : name);
     const link = svg("a", { href: `shore.html?shore=${shore}` }), feet = step == null ? null : spotFeet(waves, step, lon, lat);
-    if (feet != null) text.append(" ", svg("tspan", { class: "period" }, ft(feet)));
+    if (feet != null) text.append(" ", svg("tspan", { class: "period" }, heightText(feet)));
     link.append(svg("circle", { cx: x, cy: y, r: roomy ? 10 : 22, fill: "transparent" }), svg("circle", { cx: x, cy: y, r: 4, fill: "#fff" }), text);
     return link;
   }));
@@ -194,21 +198,21 @@ function showCoasts() {
     const surf = data.surf_heights?.[key];
     if (!surf) return none("Surf", "surf_heights");
     const { low, high, day, half } = surfNow(surf);
-    return cell("Surf", "", [low === high ? `${low} ft` : `${low} to ${high} ft`, halfDay(day, half)], [low === high ? `${low} ft` : `${low}–${high} ft`, ""]);
+    return cell("Surf", "", [heightRange(low, high), halfDay(day, half)], [heightRange(low, high, "–"), ""]);
   };
   const swellCell = key => {
     const buoy = data[`${key}_buoy`];
     if (!buoy) return none("Swell", `${key}_buoy`);
     const swell = buoy.swells.filter(s => s.kind !== "chop").reduce((a, b) => !a || b.energy > a.energy ? b : a, null);
     if (!swell) return cell("Swell", "", ["Flat", "No swell of 6 seconds or longer"], ["Flat", ""]);
-    return cell("Swell", arrow(swell.direction, swell.kind), [`${ft(swell.height)} at ${sec(swell.period)}`, swellName(swell)],
-      [ft(swell.height), `${sec(swell.period)}${swell.direction == null ? "" : ` ${point(swell.direction)}`}`]);
+    return cell("Swell", arrow(swell.direction, swell.kind), [`${heightText(swell.height)} at ${sec(swell.period)}`, swellName(swell)],
+      [heightText(swell.height), `${sec(swell.period)}${swell.direction == null ? "" : ` ${point(swell.direction)}`}`]);
   };
   const windCell = ({ key, beach, winds }) => {
     const wind = data[`${key}_wind`], breeze = wind && !isStale(wind) ? wind.history.at(-1) : null;
     if (!breeze) return none("Wind", `${key}_wind`);
     const side = breeze.direction == null ? "" : shoreWind(breeze.direction, beach.faces);
-    return cell("Wind", arrow(breeze.direction, "air"), [mph(breeze.speed), `${side && `${point(breeze.direction)}, ${side}, `}at ${winds[0].name}`], [mph(breeze.speed), capital(side)]);
+    return cell("Wind", arrow(breeze.direction, "air"), [speedText(breeze.speed), `${side && `${point(breeze.direction)}, ${side}, `}at ${winds[0].name}`], [speedText(breeze.speed), capital(side)]);
   };
   const head = el("div", { class: "coast-head muted", "aria-hidden": "true" }, ...["", "Surf", "Swell", "Wind"].map(label => el("span", {}, label)));
   $("coasts").replaceChildren(head, ...SHORE_LIST.map(shore => el("a", { class: "coast", href: `shore.html?shore=${shore.key}` },
@@ -229,6 +233,11 @@ function show(latest) {
 shoreLinks(SHORES, null);
 showScale();
 showView();
+addEventListener("unitschange", () => {
+  showScale();
+  showView();
+  if (data) show(data);
+});
 $("preview").addEventListener("click", () => {
   view = otherView();
   try { localStorage.setItem(VIEW_KEY, view); } catch {}

@@ -1,4 +1,5 @@
 import { combine, rank } from "./swells.js";
+import { roughHeight } from "./units.js";
 
 const HOUR = 36e5, DAY = 24 * HOUR;
 export const EVENT_MIN_HEIGHT_FT = 1;
@@ -78,8 +79,7 @@ function roughly(t, now, timeZone, before) {
 
 export function describeEvent({ builds, peak, height, drops }, now, timeZone) {
   const isNow = t => t - now < NOW_HOURS * HOUR, when = (t, before = "") => roughly(t, now, timeZone, before);
-  const left = Math.round(drops?.height);
-  const falls = drops && `${drops.height < EVENT_MIN_HEIGHT_FT ? "fades" : left === Math.round(height) ? "drops slightly" : `drops to ${left} ft`} ${when(drops.t, "by ")}`;
+  const falls = drops && `${drops.height < EVENT_MIN_HEIGHT_FT ? "fades" : roughHeight(drops.height) === roughHeight(height) ? "drops slightly" : `drops to ${roughHeight(drops.height)}`} ${when(drops.t, "by ")}`;
   if (isNow(peak)) return falls ? `At its peak now, ${falls}.` : "Stays near this height for the whole forecast.";
   const starts = builds == null || isNow(builds) ? "Building now" : `Builds from ${when(builds)}`.replace("from around", "around");
   return `${starts}, ${falls ? `peaks ${when(peak)}, ${falls}` : "and still building when the forecast ends"}.`;

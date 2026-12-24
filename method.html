@@ -11,13 +11,15 @@
 <meta name="apple-mobile-web-app-title" content="Oahu Surf">
 <meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main class="prose">
   <header>
-    <p class="muted"><a href="./" id="back">Back to the swell report</a></p>
+    <div class="top"><p class="muted"><a href="./" id="back">Back to the swell report</a></p><button type="button" id="settings" aria-label="Settings" title="Settings"></button></div>
     <h1>How the swell report works</h1>
+    <p class="muted">This page uses feet, miles and mph. The report can also show metric units, which you choose in its settings. Text from the National Weather Service always stays in feet.</p>
   </header>
 
   <section>
@@ -454,7 +456,7 @@
     <ul>
       <li><strong>Moving lines on the Oahu map.</strong> They travel the way the strongest waves travel at each place. Longer, brighter lines are higher waves. The model gives one direction for each point, so the lines cannot show a second swell. The model stops about 2.5 to 4.5 miles from the island, so the lines nearest the edge of the map repeat its outermost points. The swell compass on each shore page shows every swell.</li>
       <li><strong>Heights at the spots.</strong> Each one is the average of the model points 0.7 to 1.4 miles from the spot, because the model is not reliable right at the shore. This is the height in open water, not the size of the breaking waves. For breaking waves, use the surf height from the National Weather Service.</li>
-      <li><strong>Colors for the wave heights.</strong> Each color is a 2 ft step of wave height. The colors close to the beach come from the points that are not reliable, so trust the heights at the spots more. Where the map reaches past the model, the colors repeat its outermost points. On the shore pages, this covers the widest area on the East Side.</li>
+      <li><strong>Colors for the wave heights.</strong> Each color is a 2 ft step of wave height, or 0.6 m with metric units. The colors close to the beach come from the points that are not reliable, so trust the heights at the spots more. Where the map reaches past the model, the colors repeat its outermost points. On the shore pages, this covers the widest area on the East Side.</li>
     </ul>
     <p>The model reaches about 6 days ahead, and the slider on each shore page goes further. After the model ends, the wave heights view shows a message in place of the colors and heights.</p>
     <p>We compared the model with the buoys over 6 days, and compared NOAA's forecast in the same way. Both were at most 34 hours old, so this does not show how well they do several days ahead. This is the average error in wave height:</p>
@@ -705,6 +707,7 @@
     </ul>
   </section>
 </main>
+<script type="module" src="js/settings.js"></script>
 <script>if (location.search) document.getElementById("back").href = `shore.html${location.search}`;</script>
 </body>
 </html>

@@ -13,6 +13,7 @@ A static site that shows swell, wind and tide from public data for the north, so
 - `js/parse.js` reads the text formats and the binary PacIOOS grids.
 - `js/waves.js` reads heights and directions from the PacIOOS grid, and `js/crests.js` draws the moving lines on the overview. `js/bands.js` colors the water in the wave heights view.
 - `js/page.js` holds what both pages share.
+- `js/units.js` turns feet, miles and mph into the units that the reader chose. The rest of the code calculates in feet, miles and mph. `js/settings.js` is the settings box, and `js/theme.js` applies the chosen colors before the first paint. The browser keeps both choices.
 - `js/outlook.js` finds the swell events in the forecast and writes the outlook. `js/sun.js` calculates sunrise and sunset.
 - NDBC and NOMADS carry the same buoy and forecast data, but they do not allow browser requests.
 

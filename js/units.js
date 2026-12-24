@@ -1,0 +1,35 @@
+import { FEET } from "./swells.js";
+
+// The code calculates in feet, miles and miles per hour. Only this file turns them into what the reader chose.
+const KM_PER_MILE = 1.609344;
+let metric = false;
+export const isMetric = () => metric;
+export function setMetric(on) { metric = on; }
+
+const fixed = (value, digits) => value.toFixed(digits).replace(/^-(0(\.0+)?)$/, "$1");
+// A no-break space keeps a number and its unit on one line.
+const lengthUnit = () => metric ? "\u00a0m" : "\u00a0ft";
+const roughDigits = () => metric ? 1 : 0;
+
+export const chartHeight = feet => metric ? feet / FEET : feet;
+export const chartSpeed = mph => metric ? mph * KM_PER_MILE : mph;
+export const heightUnitName = () => metric ? "Meters" : "Feet";
+export const speedUnit = () => metric ? "km/h" : "mph";
+
+export const heightText = feet => `${fixed(chartHeight(feet), 1)}${lengthUnit()}`;
+/** For heights that are only known to about a foot. */
+export const roughHeight = feet => `${fixed(chartHeight(feet), roughDigits())}${lengthUnit()}`;
+export const heightRange = (low, high, between = " to ") => {
+  const [from, to] = [low, high].map(feet => fixed(chartHeight(feet), roughDigits()));
+  return `${from === to ? from : from + between + to}${lengthUnit()}`;
+};
+/** Tides in Hawaii differ by less than a meter, so meters need a second digit where there is room. */
+export const tideNumber = (feet, narrow = false) => fixed(chartHeight(feet), metric && !narrow ? 2 : 1);
+export const tideText = feet => `${tideNumber(feet)}${lengthUnit()}`;
+export const speedText = mph => `${Math.round(chartSpeed(mph))}\u00a0${speedUnit()}`;
+export const distanceText = miles => metric ? `${Math.round(miles * KM_PER_MILE)} km` : `${miles} miles`;
+export const aboutAMile = () => metric ? "about 1.5 km" : "about a mile";
+
+/** Height of one color on the maps, in feet. */
+export const bandFeet = () => metric ? 0.6 * FEET : 2;
+export const bandLabel = bands => metric ? `${bands ? fixed(bands * 0.6, 1) : 0} m` : `${bands * 2} ft`;

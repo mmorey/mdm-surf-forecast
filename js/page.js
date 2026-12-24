@@ -5,9 +5,7 @@ export const halfDay = (day, half) => day === "Today" ? `This ${HALVES[half]}` :
 const KINDS = { main: "groundswell", wind: "wind swell" };
 const POINTS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
 export const $ = id => document.getElementById(id);
-export const ft = h => `${h.toFixed(1).replace(/^-0\.0$/, "0.0")} ft`;
-export const sec = p => `${Math.round(p)} s`;
-export const mph = v => `${Math.round(v)} mph`;
+export const sec = p => `${Math.round(p)}\u00a0s`;
 export const kj = e => `${Math.round(e).toLocaleString("en-US")} kJ`;
 export const point = d => POINTS[Math.round(d / 22.5) % 16];
 export const degrees = d => `${Math.round(d) % 360}°`;

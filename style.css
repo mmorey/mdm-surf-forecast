@@ -51,6 +51,7 @@ svg .small { font-size: 10px; }
 .plot { position: relative; margin-top: 8px; }
 .plot:focus-visible { outline: 2px solid var(--main); outline-offset: 4px; border-radius: 4px; }
 .tip { position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 10px; font-size: 13px; white-space: nowrap; }
+.tip .heading { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--grid); }
 .tip[hidden] { display: none; }
 .scroll { overflow-x: auto; margin-top: 12px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }

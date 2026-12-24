@@ -51,9 +51,9 @@ export function readBuoy({ records }) {
     found = swells.split(freqs, density, directions, moments);
     return { time, height: swells.combine(found.map(s => s.height)), main: swells.longPeriodHeight(freqs, density), strongest: swells.strongestMain(found), swells: worthShowing(found) };
   });
-  const { time, height } = history.at(-1), { freqs, density } = spectra.at(-1);
+  const { time, height } = history.at(-1), { freqs, density, directions } = spectra.at(-1);
   return { time, height, swells: worthShowing(found), chop: swells.kindHeight(found, "chop"),
-    spectrum: freqs.map((f, k) => ({ period: 1 / f, density: density[k] })), history };
+    spectrum: swells.bandDetails(freqs, density, directions), history };
 }
 
 // Waves bend around the island, so swells slightly outside the open arc still arrive.

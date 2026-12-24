@@ -76,6 +76,13 @@ test("strongest main skips shorter swells", () => {
   assert.equal(swells.strongestMain([wind]), null);
 });
 
+test("bands add up to the height of all waves", () => {
+  const density = add(bump(0.07, 4), bump(0.2, 2)), widths = swells.bandWidths(FREQS);
+  const bands = swells.bandDetails(FREQS, density, FREQS.map(() => 320));
+  near(swells.combine(bands.map(b => b.height)), swells.heightFt(density.reduce((total, d, k) => total + d * widths[k], 0)));
+  assert.equal(bands[3].direction, 320);
+});
+
 test("flat sea has no swells", () => {
   assert.deepEqual(swells.split(FREQS, FREQS.map(() => 0), FREQS.map(() => null)), []);
 });

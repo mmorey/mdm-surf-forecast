@@ -252,6 +252,7 @@ function addHover(host, { root, width, height, m, y }, xs, describe) {
     dots.replaceChildren(...rows.filter(r => r.at != null).map(r =>
       svg("circle", { cx: xs[i], cy: y(r.at), r: 4, fill: r.color, stroke: "var(--surface)", "stroke-width": 2 })));
     tip.replaceChildren(el("div", { class: "muted" }, title), ...rows.map(r => {
+      if (r.heading) return el("div", { class: "muted heading" }, r.heading);
       const row = el("div");
       if (r.color) row.append(el("span", { class: "key", style: `background:${r.color}` }));
       row.append(el("strong", {}, r.value), ` ${r.label}`);
@@ -305,9 +306,11 @@ function showSpectrum({ spectrum, swells }) {
   host.setAttribute("aria-label", "Energy by wave period. Peaks: " + swells.map(s => `${ft(s.height)} at ${sec(s.period)}`).join(", "));
   addHover(host, f, bands.map(b => x(b.period)), i => {
     const b = bands[i], found = owners(b), [s] = found;
-    const rows = [{ value: b.density.toFixed(2), label: "m²/Hz", color: s ? `var(--${s.kind})` : "var(--ink-2)", at: b.density }];
-    for (const o of found) rows.push({ value: ft(o.height), label: `swell at ${sec(o.period)}, ${compass(o.direction)}` }, { value: kj(o.energy), label: "in this swell" });
-    return { title: `${b.period.toFixed(1)} s`, rows };
+    const rows = [{ value: b.density.toFixed(2), label: "m²/Hz", color: s ? `var(--${s.kind})` : "var(--ink-2)", at: b.density },
+      { value: ft(b.height), label: b.direction == null ? compass(null) : `from ${compass(b.direction)}${found.length > 1 ? " on average" : ""}` }, { value: kj(b.energy), label: "" }];
+    if (s) rows.push({ heading: found.length > 1 ? "Part of these swells" : "Part of this swell" });
+    for (const o of found) rows.push({ value: ft(o.height), label: `at ${sec(o.period)}, ${compass(o.direction)}` }, { value: kj(o.energy), label: "" });
+    return { title: `Only ${b.period.toFixed(1)} s`, rows };
   });
 }
 

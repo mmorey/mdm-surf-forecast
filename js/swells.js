@@ -62,6 +62,15 @@ export function energyKj(height, period) {
   return SEAWATER_DENSITY * GRAVITY * (height / FEET) ** 2 / 8 * wavelength / 1000;
 }
 
+/** What each band of the spectrum holds on its own. */
+export function bandDetails(freqs, density, directions) {
+  const widths = bandWidths(freqs);
+  return freqs.map((f, k) => {
+    const period = 1 / f, height = heightFt(density[k] * widths[k]);
+    return { period, density: density[k], height, energy: energyKj(height, period), direction: directions[k] };
+  });
+}
+
 export const kind = period => period < CHOP_BELOW_S ? "chop" : period >= MAIN_FROM_S ? "main" : "wind";
 
 function meanDirection(energy, dirs, lo, hi) {

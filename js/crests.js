@@ -1,4 +1,4 @@
-import { directionAt, heightAt } from "./waves.js";
+import { directionAt, heightAt, insideModel } from "./waves.js";
 
 const AREA_PER_CREST = 900;
 const SPEED = 16;
@@ -21,7 +21,7 @@ export function moveCrests(canvas, toLonLat) {
     context.lineCap = "round";
     crests.forEach((crest, n) => {
       crest.age += seconds;
-      const [lon, lat] = toLonLat(crest.x, crest.y), water = heightAt(waves, step, lon, lat), from = directionAt(waves, step, lon, lat);
+      const [lon, lat] = insideModel(waves, ...toLonLat(crest.x, crest.y)), water = heightAt(waves, step, lon, lat), from = directionAt(waves, step, lon, lat);
       if (!water || water.sea < MIN_SEA || from == null || crest.age > crest.life) { crests[n] = fresh(0); return; }
       const angle = from * Math.PI / 180, dx = -Math.sin(angle), dy = Math.cos(angle);
       crest.x += dx * seconds * SPEED;

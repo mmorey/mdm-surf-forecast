@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadWaves, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy } from "../js/parse.js";
-import { directionAt, heightAt, spotFeet, stepAt } from "../js/waves.js";
+import { directionAt, heightAt, insideModel, spotFeet, stepAt } from "../js/waves.js";
 
 const SPECTRA = `Dataset {
     Int32 waveTime[waveTime = 3];
@@ -274,4 +274,12 @@ test("every map uses the same model points", () => {
     const steps = (model[edge] - ISLAND[edge]) / 0.01;
     assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6);
   }
+});
+
+test("a place outside the model takes the nearest place inside it", () => {
+  const waves = { times: [0], lats: [21, 22], lons: [-158, -157], heights: [1, 2, 3, 4], directions: [10, 20, 30, 40] };
+  const place = insideModel(waves, -150, 25);
+  assert.ok(Math.abs(heightAt(waves, 0, ...place).ft - 4 * 3.28084) < 0.001);
+  assert.equal(directionAt(waves, 0, ...place), 40);
+  assert.deepEqual(insideModel(waves, -157.5, 21.5), [-157.5, 21.5]);
 });

@@ -28,6 +28,15 @@ export function heightAt({ lats, lons, heights }, step, lon, lat) {
   return sea > 0 ? { ft: total / sea * FEET, sea } : null;
 }
 
+/** The place itself, or for a place outside the model, the nearest one inside it. */
+export function insideModel({ lats, lons }, lon, lat) {
+  const clamp = (axis, value) => {
+    const [low, high] = [axis[0], axis.at(-1)], edge = (high - low) * 1e-6;
+    return Math.min(high - edge, Math.max(low + edge, value));
+  };
+  return [clamp(lons, lon), clamp(lats, lat)];
+}
+
 /** The direction the strongest waves come from at the nearest model point, or null on land. */
 export function directionAt({ lats, lons, directions }, step, lon, lat) {
   const i = Math.round(position(lons, lon)), j = Math.round(position(lats, lat));

@@ -24,7 +24,13 @@ export function svg(tag, attrs = {}, text) {
   if (text != null) node.textContent = text;
   return node;
 }
-export const local = (time, options) => new Intl.DateTimeFormat("en-US", { timeZone: ZONE, ...options }).format(new Date(time));
+// A new formatter is slow to make, and one draw of a page writes hundreds of times.
+const formatters = new Map();
+export function local(time, options) {
+  const key = JSON.stringify(options);
+  if (!formatters.has(key)) formatters.set(key, new Intl.DateTimeFormat("en-US", { timeZone: ZONE, ...options }));
+  return formatters.get(key).format(new Date(time));
+}
 export const hourOf = time => Number(local(time, { hour: "numeric", hourCycle: "h23" }));
 
 export function arrow(direction, kind) {

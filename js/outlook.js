@@ -32,7 +32,7 @@ function turningPoints(values, rise) {
   return { turns, risesFirst: turns.length > 1 && values[turns[1]] > values[turns[0]] };
 }
 
-/** Peaks of groundswell from `from` on, in time order: when each builds, peaks and drops. */
+/** Peaks of groundswell from `from` on, in time order: when each builds, peaks and drops, and its height in each hour between. */
 export function swellEvents(hours, from) {
   const rows = hours.map(h => ({ ...h, t: Date.parse(h.time) })).filter(h => h.t >= from - HOUR);
   return SIDES.flatMap(onSide => {
@@ -47,7 +47,10 @@ export function swellEvents(hours, from) {
     return turns.flatMap((i, n) => {
       if ((n % 2 === 1) !== risesFirst || values[i] < EVENT_MIN_HEIGHT_FT) return [];
       const before = turns[n - 1], next = turns[n + 1], { period, direction } = rank(found[i])[0];
+      // The first and last events also cover the hours outside the turning points, where the height changes little.
+      const from = n > 1 ? before : 0, to = n < turns.length - 2 ? next : rows.length - 1;
       return [{ peak: rows[i].t, height: values[i], period, direction,
+        curve: rows.slice(from, to + 1).map((h, k) => ({ t: h.t, height: values[from + k] })),
         builds: before == null ? null : rows[before].t,
         // The last turn is where the forecast ends, so the swell can still be rising or falling there.
         drops: next == null ? null : { t: rows[next].t, height: values[next] } }];

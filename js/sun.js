@@ -2,8 +2,10 @@ const DAY = 864e5, J2000 = Date.UTC(2000, 0, 1, 12);
 const sin = d => Math.sin(d * Math.PI / 180), cos = d => Math.cos(d * Math.PI / 180);
 // Air bends sunlight, and the sun counts as up while any part of its disc shows.
 export const HORIZON_DEG = -0.833;
+// Civil twilight: under a clear sky there is enough light to see without a lamp.
+export const TWILIGHT_DEG = -6;
 
-/** Sunrise and sunset, in ms, of the solar day whose noon is `day` days after 1 January 2000 at this longitude. */
+/** First light, sunrise, sunset and last light, in ms, of the solar day whose noon is `day` days after 1 January 2000 at this longitude. */
 function sunOf(day, [lat, lon]) {
   const n = day - lon / 360;
   const anomaly = 357.5291 + 0.98560028 * n;
@@ -11,8 +13,9 @@ function sunOf(day, [lat, lon]) {
   const longitude = anomaly + center + 282.9372;
   const noon = J2000 + (n + 0.0053 * sin(anomaly) - 0.0069 * sin(2 * longitude)) * DAY;
   const tilt = Math.asin(sin(longitude) * sin(23.44)) * 180 / Math.PI;
-  const half = Math.acos((sin(HORIZON_DEG) - sin(lat) * sin(tilt)) / (cos(lat) * cos(tilt))) / 2 / Math.PI * DAY;
-  return { rise: noon - half, set: noon + half };
+  const halfDay = height => Math.acos((sin(height) - sin(lat) * sin(tilt)) / (cos(lat) * cos(tilt))) / 2 / Math.PI * DAY;
+  const sunUp = halfDay(HORIZON_DEG), light = halfDay(TWILIGHT_DEG);
+  return { dawn: noon - light, rise: noon - sunUp, set: noon + sunUp, dusk: noon + light };
 }
 
 /** Every solar day that touches the time from t0 to t1. */

@@ -19,7 +19,7 @@ A static site that shows swell, wind and tide from public data for the north, so
 - `js/pacific.js` draws the Pacific map on the overview. The NOAA AWS mirror has the same kind of data, but it sends about 430 KB for each moment in a format that needs a JPEG 2000 decoder. PacIOOS sends about 460 KB for all of them. The arrows need a second, small request, because the server cannot thin out one field more than another. `photos/pacific-land.svg` is the Natural Earth 1:110 million land outline from 120 to 290 degrees east and 58 south to 60 north.
 - `js/page.js` holds what both pages share.
 - `js/units.js` turns feet, miles and mph into the units that the reader chose. The rest of the code calculates in feet, miles and mph. `js/settings.js` is the settings box, and `js/theme.js` applies the chosen colors before the first paint. The browser keeps both choices.
-- `js/outlook.js` finds the swell events in the forecast and writes the outlook. `js/sun.js` calculates sunrise and sunset.
+- `js/outlook.js` finds the swell events in the forecast for the outlook. `js/days.js` splits the forecast into days. `js/sun.js` calculates sunrise and sunset.
 - NDBC and NOMADS carry the same buoy and forecast data, but they do not allow browser requests.
 
 ## Run it locally

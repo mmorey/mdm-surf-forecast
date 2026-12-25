@@ -59,6 +59,7 @@ export function showWarnings(list) {
 const phone = matchMedia("(max-width: 560px)");
 /** On a phone, two or more warnings fold into one line that names the most urgent one. */
 function foldWarnings() {
+  if (!$("all-warnings")) return;
   const box = $("all-warnings"), list = [...$("warnings").children], fold = phone.matches && list.length > 1;
   const line = fold ? `${list[0].querySelector("strong").textContent} and ${list.length - 1} more` : "";
   // The same line again means nothing changed, so a list that the reader opened stays open.

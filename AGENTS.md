@@ -40,7 +40,7 @@ Every source loads directly in the browser, so a new source must allow requests 
 - `js/swells.js` splits the buoy spectrum into swells with our own method. The forecast does not use the split, because NOAA's model already lists separate swells.
 - The settings at the top of `js/swells.js` were chosen by comparison with many buoy readings. The comments there give the results. Do not tune them by eye.
 - Swell kinds are `main` (groundswell, 10 s or longer), `wind` (wind swell, 6 to 10 s) and `chop` (under 6 s).
-- `js/outlook.js` finds swell events in the forecast and writes the outlook sentences.
+- `js/outlook.js` finds swell events in the forecast, for the bars and sentences in "Next 7 days".
 
 **`method.html` must match the code.** Tests search its text for the current settings, a worked example (`test/fixtures/`) and the sun times. When you change a setting or a calculation, update the page too.
 

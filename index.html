@@ -28,7 +28,7 @@
 </head>
 <body class="overview">
 <div id="pull" class="muted" role="status"></div>
-<main>
+<main class="waiting">
   <header class="top">
     <img class="logo" src="icons/icon.svg" alt="" width="48" height="48">
     <div>
@@ -89,7 +89,7 @@
   </footer>
 </main>
 <script type="module">
-import { $, arrow, capital, dayAndTime, el, halfDay, hourOf, isStale, keepFresh, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
+import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { moveCrests } from "./js/crests.js";
 import { refreshPacific, startPacific } from "./js/pacific.js";
@@ -208,7 +208,8 @@ function showMap() {
   }));
   labels.children[focused]?.focus();
 
-  $("time").hidden = !waves;
+  $("time").hidden = !waves && !data.pending.has("waves");
+  $("time").style.visibility = waves ? "" : "hidden";
   if (!waves) return;
   const slider = $("time-slider"), [t0, t1] = [waves.times[0], waves.times.at(-1)];
   slider.min = t0;
@@ -259,6 +260,7 @@ function showCoasts() {
 
 function show(latest) {
   data = latest;
+  document.querySelector("main").classList.remove("waiting");
   const names = SHORE_LIST.map(({ key }) => `${key}_warnings`), loaded = SHORE_LIST.filter(({ key }) => data[`${key}_warnings`]);
   if (!names.some(name => data.pending.has(name)))
     showWarnings(loaded.length === SHORE_LIST.length ? joinWarnings(loaded.map(({ key, name }) => [name.replace(", Oahu", ""), data[`${key}_warnings`]])) : null);
@@ -268,6 +270,7 @@ function show(latest) {
 }
 
 shoreLinks(SHORES, null);
+holdWarnings();
 showScale();
 showView();
 addEventListener("unitschange", () => {

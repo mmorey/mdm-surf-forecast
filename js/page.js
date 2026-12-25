@@ -37,11 +37,22 @@ export const dayAndTime = t => `${local(t, { weekday: "short" })} ${local(t, { h
 
 export const clock = t => local(t, { hour: "numeric", minute: "2-digit" });
 
+const phone = matchMedia("(max-width: 560px)"), WARNINGS_KEY = `warnings:${location.pathname}${location.search}`;
+/** Keep room for as many warnings as the reader saw last time, so that the page does not jump when they load. */
+export function holdWarnings() {
+  let count = 1;
+  // Private browsing can block storage.
+  try { count = Number(localStorage.getItem(WARNINGS_KEY) ?? 1); } catch {}
+  if (phone.matches) count = Math.min(count, 1);
+  $("warnings").replaceChildren(...Array.from({ length: count }, (_, i) => el("p", { class: "warning" }, i ? "\u00a0" : "Checking for surf warnings…")));
+}
+
 let shownWarnings;
 /** `list` is null when the warnings could not be loaded. A warning can say `where` it applies. */
 export function showWarnings(list) {
   const box = $("warnings"), current = (list ?? []).filter(w => !w.ends || Date.parse(w.ends) > Date.now());
   const unknown = !list;
+  if (!unknown) try { localStorage.setItem(WARNINGS_KEY, current.length); } catch {}
   // Drawing the same warnings again would close one that the reader has open.
   const key = JSON.stringify([unknown, current.map(w => [w, Date.parse(w.starts) > Date.now()])]);
   if (key === shownWarnings) return;
@@ -56,7 +67,6 @@ export function showWarnings(list) {
   foldWarnings();
 }
 
-const phone = matchMedia("(max-width: 560px)");
 /** On a phone, two or more warnings fold into one line that names the most urgent one. */
 function foldWarnings() {
   if (!$("all-warnings")) return;

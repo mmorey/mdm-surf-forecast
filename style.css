@@ -24,10 +24,12 @@ h3 { font-size: 16px; margin: 0; }
 p { margin: 0; text-wrap: pretty; }
 .muted { color: var(--ink-2); font-size: 14px; }
 header { margin-bottom: 24px; }
+/* The boxes change size at the first draw, so showing them earlier would make the page jump. */
+.waiting > :not(header, nav) { visibility: hidden; }
 #pull { display: grid; place-items: center; height: 0; overflow: hidden; transition: height 0.2s; }
 #pull.pulling { transition: none; }
 @media (display-mode: standalone) { html { overscroll-behavior-y: none; } }
-.shores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: var(--surface); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+.shores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: var(--surface); border-radius: 12px; padding: 4px; margin-bottom: 16px; min-height: 48px; }
 .shores a { display: grid; place-items: center; min-height: 40px; border-radius: 8px; color: var(--ink-2); text-decoration: none; }
 .shores a[aria-current] { background: var(--grid); color: var(--ink); font-weight: 600; }
 .top:has(+ .shores) { margin-bottom: 16px; }
@@ -132,6 +134,10 @@ a { color: inherit; }
 /* iPhones can round a bar at top 0 down by one pixel, and the page then shows above it. */
 .stick { position: sticky; top: -2px; z-index: 2; margin: 12px -20px 0; padding: 10px 20px 8px; background: var(--surface); border-bottom: 1px solid var(--grid); }
 .linked { margin-top: 28px; }
+.linked .plot:not(:has(svg)) { min-height: 264px; }
+#tide-timeline:not(:has(svg)) { min-height: 230px; }
+#day.loading { min-height: 700px; }
+#right-now-note { min-height: 1lh; }
 .linked .plot { cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .readout { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0 20px; min-height: 24px; margin-top: 8px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 40px; }
@@ -217,6 +223,8 @@ details p { margin-top: 10px; font-size: 15px; }
 #all-warnings .warning:last-child { margin-bottom: 0; }
 #all-warnings:has(.warning) { margin-bottom: 16px; }
 @media (max-width: 560px) {
+  #right-now-note { min-height: 3lh; }
+  .tiles > :nth-child(n + 3) > :last-child { min-height: 2lh; }
   .full { display: none; }
   .brief { display: block; }
   .coasts { display: block; background: var(--surface); border-radius: 12px; padding: 8px 12px; }
@@ -233,7 +241,7 @@ details p { margin-top: 10px; font-size: 15px; }
   .overview section { padding: 10px; }
   .overview #map-title { display: none; }
   .overview .map-frame { margin-top: 0; }
-  .overview #all-warnings.warning { padding-block: 8px; }
+  .overview #all-warnings.warning, .overview p.warning { padding-block: 8px; }
   .overview .time { margin: 6px 0 0; }
   .overview footer { padding: 0 12px; }
   .overview footer .muted, .overview footer p { font-size: 12px; }

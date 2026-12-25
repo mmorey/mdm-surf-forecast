@@ -26,7 +26,7 @@
 </head>
 <body>
 <div id="pull" class="muted" role="status"></div>
-<main>
+<main class="waiting">
   <header class="top">
     <img class="logo" src="icons/icon.svg" alt="" width="48" height="48">
     <div>
@@ -127,7 +127,7 @@
 </main>
 <script type="module">
 import { SHORES } from "./js/shores.js";
-import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, hourOf, isStale, keepFresh, kj, local, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
+import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
 import "./js/settings.js";
 import { aboutAMile, chartHeight, chartSpeed, distanceText, heightGap, heightRange, heightText, heightUnitName, isMetric, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { forecastCheck, loadAll } from "./js/sources.js";
@@ -180,8 +180,7 @@ function showNow({ buoy, surf_heights: surf, tide }) {
       : buoy ? tile("Strongest swell", "None", "Nothing of 6 seconds or longer") : none("Strongest swell", "buoy"),
     breeze ? tile("Wind", speedText(breeze.speed), arrow(breeze.direction, "air"), breeze.direction == null ? breeze.source : `${point(breeze.direction)}, ${shoreWind(breeze.direction, shore.beach.faces)}, ${breeze.source}`) : none("Wind", "wind", "wind_forecast"),
     level ? tile("Tide", tideText(level.height), `${level.rising ? "Rising, high" : "Falling, low"} ${tideText(level.next[0].height)} at ${clock(level.next[0].t)}`) : none("Tide", "tide"));
-  $("right-now-note").textContent = [surf && `Surf is for all ${shore.facing.toLowerCase()}-facing shores, from trough to crest. Issued ${dayAndTime(surf.issued)}.`,
-    buoy && `Swell is in open water at the ${shore.buoy.name}, ${clock(Date.parse(buoy.time))}.`].filter(Boolean).join(" ");
+  $("right-now-note").textContent = `Surf is for all ${shore.facing.toLowerCase()}-facing shores, from trough to crest.${surf ? ` Issued ${dayAndTime(surf.issued)}.` : ""} Swell is in open water at the ${shore.buoy.name}${buoy ? `, ${clock(Date.parse(buoy.time))}` : ""}.`;
 }
 
 function showSwells({ swells, chop, height, water }) {
@@ -466,14 +465,16 @@ function showWind(data) {
 }
 
 let chosenDay = null, openEvent = null;
+const SCHEDULE_HELP = "Biggest swell at the buoy each day, and a bar for each groundswell. Choose a day or a bar to see more.";
 function showSchedule({ forecast, wind_forecast: wind, surf_heights: surf, tide }) {
+  $("day").classList.toggle("loading", !forecast && data.pending.has("forecast"));
   if (!forecast) {
-    $("cycle").textContent = missing("forecast");
+    $("cycle").textContent = data.pending.has("forecast") ? `${SCHEDULE_HELP} Loading…` : missing("forecast");
     return $("days").replaceChildren(), $("events").replaceChildren(), $("day").replaceChildren();
   }
   const now = Date.now(), days = dayParts(forecast.hours, now), turns = timed(tide?.turns), breezes = new Map((wind?.hours ?? []).map(h => [h.time, h]));
   const day = days.find(d => d.date === chosenDay) ?? days[0], today = dateOf(now);
-  $("cycle").textContent = `Biggest swell at the buoy each day, and a bar for each groundswell. Choose a day or a bar to see more. NOAA wave model run from ${local(forecast.cycle, { weekday: "short", hour: "numeric" })}.`;
+  $("cycle").textContent = `${SCHEDULE_HELP} NOAA wave model run from ${local(forecast.cycle, { weekday: "short", hour: "numeric" })}.`;
   if (!day) return $("days").replaceChildren(), $("events").replaceChildren(), $("day").replaceChildren();
   $("days").replaceChildren(...days.map(d => {
     const name = dateOf(d.date) === today ? "Today" : local(d.date, { weekday: "short" });
@@ -657,7 +658,9 @@ function showMoment() {
 
   for (const move of cursors.values()) move(moment?.t);
 
-  $("time").hidden = all.length < 2;
+  const loading = data.pending.has("buoy") || data.pending.has("forecast");
+  $("time").hidden = all.length < 2 && !loading;
+  $("time").style.visibility = all.length < 2 ? "hidden" : "";
   if (all.length < 2) return;
   const slider = $("time-slider"), [t0, t1] = [all[0].t, all.at(-1).t], now = latest ?? Date.now();
   slider.min = t0;
@@ -673,14 +676,14 @@ function showMoment() {
 }
 
 /** One picture of the coast. The page has two: the map and the small preview of the other view. */
-function coastPicture(host) {
-  const water = el("canvas", { "aria-hidden": "true" }), land = svg("svg", { "aria-hidden": "true" }), layer = svg("svg", { role: "img" });
+function coastPicture(host, spoken) {
+  const water = el("canvas", { "aria-hidden": "true" }), land = svg("svg", { "aria-hidden": "true" }), layer = svg("svg", spoken ? { role: "img" } : { "aria-hidden": "true" });
   const photo = svg("image", { preserveAspectRatio: "none", href: `photos/${shore.key}-land.webp` });
   land.append(photo);
   host.append(water, land, layer);
   return { water, land, layer, photo, painted: null };
 }
-const MAIN = coastPicture($("map")), PREVIEW = coastPicture($("preview-map"));
+const MAIN = coastPicture($("map"), true), PREVIEW = coastPicture($("preview-map"), false);
 let photoProblem = "";
 MAIN.photo.addEventListener("error", () => { photoProblem = "The coastline photo could not be loaded. "; showView(); });
 
@@ -911,6 +914,7 @@ function drawCharts() {
 
 function show(latest) {
   data = latest;
+  document.querySelector("main").classList.remove("waiting");
   const problems = [...data.errors], { station, buoy, forecast } = data;
   if (buoy) {
     $("updated").textContent = `${station.buoy.name} ${station.buoy.ndbc}, ${local(buoy.time, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
@@ -936,6 +940,7 @@ function show(latest) {
 document.title = `${shore.name} surf report`;
 $("place").textContent = shore.name;
 shoreLinks(SHORES, shore.key);
+holdWarnings();
 showScale();
 showView();
 const showDistance = () => { $("spot-distance").textContent = aboutAMile(); };

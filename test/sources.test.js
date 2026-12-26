@@ -210,6 +210,8 @@ test("surf forecast reads Oahu's north-facing shores", () => {
   assert.equal(readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: SURF }, "West").periods[3].high, 14);
   const holiday = SURF.replace("Wednesday", "Christmas Day");
   assert.equal(readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: holiday }, "North").periods[2].day, "Christmas Day");
+  const unspaced = SURF.replace(/ +Tonight +Wednesday/, "Tonight Wednesday");
+  assert.deepEqual(readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: unspaced }, "North").periods, surf.periods);
   assert.throws(() => readSurf({ issuanceTime: "2026-12-23T06:12:00+00:00", productText: SURF.replace("Oahu-", "Maui-") }, "North"), /no table/);
 });
 

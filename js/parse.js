@@ -67,7 +67,8 @@ const paragraphs = text => text.trim().split(/\n\s*\n/).map(p => p.replace(/(\w)
 /** Read the surf heights for one side of Oahu, such as "North", from the text of a Surf Zone Forecast. */
 export function parseSurfForecast(text, facing) {
   const oahu = text.split("$$").find(zone => /^Oahu-/m.test(zone));
-  const table = oahu?.match(new RegExp(String.raw`^ +([A-Z][\w' ]*?) {2,}([A-Z][\w' ]*?) *\n\s*\nShores[^]*?\n +([AP]M) +([AP]M) +([AP]M) +([AP]M) *\n[^]*?^${facing} Facing +(\S+) +(\S+) +(\S+) +(\S+)`, "m"));
+  // Some issues lose the spaces around the days, and the line is then only "Today Sunday".
+  const table = oahu?.match(new RegExp(String.raw`^ *((?:Today|Tonight)(?= )|[A-Z][\w' ]*?(?=  )) +([A-Z][\w' ]*?) *\n\s*\nShores[^]*?\n +([AP]M) +([AP]M) +([AP]M) +([AP]M) *\n[^]*?^${facing} Facing +(\S+) +(\S+) +(\S+) +(\S+)`, "m"));
   if (!table) throw new Error(`surf forecast has no table for ${facing.toLowerCase()}-facing shores of Oahu`);
   const periods = [0, 1, 2, 3].map(i => {
     const [low, high = low] = table[7 + i].split("-").map(Number);

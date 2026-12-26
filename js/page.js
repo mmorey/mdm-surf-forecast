@@ -1,3 +1,4 @@
+export { nearest, timed } from "./moments.js";
 const ZONE = "Pacific/Honolulu";
 const FORECAST_OFFICE = { name: "National Weather Service in Honolulu", href: "https://www.weather.gov/hfo/" };
 const HALVES = { AM: "morning", PM: "afternoon" };
@@ -96,10 +97,8 @@ export function shoreWind(direction, beachFaces) {
 }
 export const capital = text => text[0].toUpperCase() + text.slice(1);
 
-export const timed = rows => (rows ?? []).map(h => ({ ...h, t: Date.parse(h.time) }));
 export const isStale = wind => Date.now() - Date.parse(wind.history.at(-1).time) > 3 * 36e5;
 
-export const nearest = (rows, t) => rows.reduce((best, h) => !best || Math.abs(h.t - t) < Math.abs(best.t - t) ? h : best, null);
 
 export function showDays(t0, t1, now, root = $("time-days")) {
   const width = root.clientWidth, thumb = 24;

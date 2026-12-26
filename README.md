@@ -13,7 +13,7 @@ A static site that shows swell, wind and tide from public data for the north, so
 - `photos/` holds the coastline photos, built once from the USGS tile cache. They are transparent over the sea, beyond about 220 m from the Census Bureau 1:500,000 coastline. The USGS export service can take 30 seconds or fail, so the page does not call it.
 - `js/shores.js` lists the buoy, beach, wind stations, tide station and map for each shore. `?shore=south` (or `west`, `east`) picks one, and north is the default.
 - `js/parse.js` reads the text formats and the binary PacIOOS grids.
-- `js/waves.js` reads heights and directions from the PacIOOS grid, and `js/crests.js` draws the moving lines on the overview. `js/bands.js` colors the water in the wave heights view.
+- `js/waves.js` reads heights and directions from the PacIOOS grid, and `js/crests.js` draws the moving lines on the maps. `js/views.js` holds the two map views and the one the reader chose. `js/moments.js` finds the swells and the wind at the time on a slider. `js/bands.js` colors the water in the wave heights view.
 - `js/check.js` compares the forecasts from 1, 3 and 5 days ago with the buoy.
 - `js/travel.js` calculates how swells travel for the Pacific map.
 - `js/pacific.js` draws the Pacific map on the overview. The NOAA AWS mirror has the same kind of data, but it sends about 430 KB for each moment in a format that needs a JPEG 2000 decoder. PacIOOS sends about 460 KB for all of them. The arrows need a second, small request, because the server cannot thin out one field more than another. `photos/pacific-land.svg` is the Natural Earth 1:110 million land outline from 120 to 290 degrees east and 58 south to 60 north.

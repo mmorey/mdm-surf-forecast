@@ -21,7 +21,7 @@ node --test --test-name-pattern="crosses north" test/swells.test.js   # one test
 
 ### Pages
 
-- `index.html` is the overview of the island, `shore.html?shore=north|south|west|east` is the full report for one shore, and `method.html` explains the calculations.
+- `index.html` is the overview of the island, `shore.html?shore=north|south|west|east` is the full report for one shore, `method.html` explains the calculations, and `install.html` shows how to add the site to a Home Screen. Its pictures (`photos/install-*.webp`) are marked simulator screenshots of iOS 27 and Chrome on Android.
 - The code for each page is in an inline module script in its HTML file. Only shared or testable code is in `js/`. The tests cover `js/` modules and do not open the pages, so check a page change in a browser.
 - `js/shores.js` holds everything that differs between shores: buoy, wind stations, tide station, map area and place labels. The comment at its top explains each map field.
 - The link preview tags in each page head are fixed text, because the apps that read them do not run JavaScript. `shore.html` has no `og:url`, because one address would send every shared shore link to the north shore.

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add Oahu Swell to your Home Screen</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="How to add Oahu Swell to the Home Screen of an iPhone or an Android phone, with a picture of each step.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oahu Swell">
+<meta property="og:url" content="https://oahuswell.com/install.html">
+<meta property="og:title" content="Add Oahu Swell to your Home Screen">
+<meta property="og:description" content="How to add Oahu Swell to the Home Screen of an iPhone or an Android phone, with a picture of each step.">
+<meta property="og:image" content="https://oahuswell.com/photos/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Satellite photo of Oahu with bands of blue water around it, and the name Oahu Swell.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-title" content="Oahu Swell">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="prose">
+  <header>
+    <div class="top"><p class="muted"><a href="./">Back to the swell report</a></p><button type="button" id="settings" aria-label="Settings" title="Settings"></button></div>
+    <h1>Add Oahu Swell to your Home Screen</h1>
+    <p class="muted">The report then opens like an app, from its own icon and without the browser bars. It is free, and there is nothing to download from an app store.</p>
+  </header>
+
+  <section id="iphone">
+    <h2>iPhone</h2>
+    <ol class="steps">
+      <li>Open <a href="https://oahuswell.com/">oahuswell.com</a> in Safari. Tap the menu button beside the address.<img src="photos/install-iphone-1.webp" width="640" height="504" alt="Safari with a ring around the menu button, at the left of the address."></li>
+      <li>Tap <strong>Share</strong>.<img src="photos/install-iphone-2.webp" width="640" height="504" alt="The Safari menu with a ring around Share, the first item."></li>
+      <li>Tap <strong>View More</strong>.<img src="photos/install-iphone-3.webp" width="640" height="504" alt="The Share sheet with a ring around View More, at the bottom right." loading="lazy"></li>
+      <li>Tap <strong>Add to Home Screen</strong>.<img src="photos/install-iphone-4.webp" width="640" height="504" alt="The longer Share sheet with a ring around Add to Home Screen." loading="lazy"></li>
+      <li>Keep <strong>Open as Web App</strong> on, and tap <strong>Add</strong>.<img src="photos/install-iphone-5.webp" width="640" height="504" alt="The Add to Home Screen page with a ring around Add, at the top right." loading="lazy"></li>
+    </ol>
+    <p>These pictures show iOS 27. On older versions, only the way to <strong>Share</strong> is different:</p>
+    <ul>
+      <li><strong>iOS 26:</strong> tap the ••• button at the bottom right, and then tap <strong>Share</strong>.</li>
+      <li><strong>iOS 18:</strong> tap the Share button, the square with an arrow, at the bottom of the screen. Then scroll down to <strong>Add to Home Screen</strong>.</li>
+    </ul>
+  </section>
+
+  <section id="android">
+    <h2>Android</h2>
+    <ol class="steps">
+      <li>Open <a href="https://oahuswell.com/">oahuswell.com</a> in Chrome. Tap the menu button (⋮).<img src="photos/install-android-1.webp" width="640" height="504" alt="Chrome with a ring around the menu button, at the top right." loading="lazy"></li>
+      <li>Tap <strong>Add to Home screen</strong>.<img src="photos/install-android-2.webp" width="640" height="504" alt="The Chrome menu with a ring around Add to Home screen." loading="lazy"></li>
+      <li>Tap <strong>Install</strong>.<img src="photos/install-android-3.webp" width="640" height="504" alt="The Install app box with a ring around Install." loading="lazy"></li>
+    </ol>
+    <p>Some phones then ask you to confirm. Tap <strong>Add to home screen</strong>.</p>
+  </section>
+
+  <footer class="muted">
+    <p><a href="https://oahuswell.com/">Oahu Swell</a> was created by <a href="https://matthewmorey.com/">Matthew Morey</a> and is <a href="https://github.com/mmorey/mdm-surf-forecast">open source</a>.</p>
+  </footer>
+</main>
+<script type="module" src="js/settings.js"></script>
+<script>if (/Android/.test(navigator.userAgent)) document.getElementById("iphone").before(document.getElementById("android"));</script>
+</body>
+</html>

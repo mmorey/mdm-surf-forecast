@@ -28,14 +28,14 @@ const fetchText = async url => (await request(url)).text();
 const fetchBytes = async url => (await request(url)).arrayBuffer();
 
 const WATER_READINGS = 6;
-const lastRows = (contents, time, back) => {
+const lastRows = (contents, time, back, every = 1) => {
   const count = Number(contents.match(new RegExp(`${time}\\[${time} = (\\d+)\\]`))?.[1]);
-  return count ? `[${Math.max(0, count - 1 - back)}:1:${count - 1}]` : null;
+  return count ? `[${Math.max(0, count - 1 - back)}:${every}:${count - 1}]` : null;
 };
 
-export async function loadBuoy({ cdip }, read = fetchText, hours = HISTORY_HOURS) {
+export async function loadBuoy({ cdip }, read = fetchText, hours = HISTORY_HOURS, every = 1) {
   const file = `${CDIP}/${cdip}p1_rt.nc`, contents = await read(`${file}.dds`);
-  const rows = lastRows(contents, "waveTime", hours * READINGS_PER_HOUR), waterRows = lastRows(contents, "sstTime", WATER_READINGS);
+  const rows = lastRows(contents, "waveTime", hours * READINGS_PER_HOUR, every), waterRows = lastRows(contents, "sstTime", WATER_READINGS);
   const grid = name => `${name}.${name}${rows}`;
   const grids = ["waveEnergyDensity", ...MOMENTS].map(grid);
   return parseBuoy(await read(`${file}.ascii?waveTime${rows},waveFlagPrimary${rows},waveFrequency,${grids}${waterRows ? `,sstFlagPrimary${waterRows},sstSeaSurfaceTemperature${waterRows}` : ""}`));
@@ -225,7 +225,7 @@ export const sourcesFor = ({ buoy, beach, winds, tide, facing, map }) => ({
   surf_warnings: async () => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`)),
   surf_heights: async () => readSurf(await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest"), facing),
   brown_water: loadBrownWater,
-  waves: () => wavesFor(map.model, ["shgt"]),
+  waves: () => wavesFor(map.model, ["shgt", "pdir"]),
 });
 
 export const ISLAND = [-158.35, 21.2, -157.605, 21.75];
@@ -233,9 +233,11 @@ export const ISLAND = [-158.35, 21.2, -157.605, 21.75];
 const LATEST_HOURS = 3;
 const LATEST_ROWS = 12;
 
+const forEach = (shores, name, load) => Object.values(shores).map(shore => [`${shore.key}_${name}`, () => load(shore)]);
+
 /** Only the newest values, for the page that shows every shore. */
 export function overviewSources(shores) {
-  const all = Object.values(shores), each = (name, load) => all.map(shore => [`${shore.key}_${name}`, () => load(shore)]);
+  const all = Object.values(shores), each = (name, load) => forEach(shores, name, load);
   return Object.fromEntries([
     ["waves", () => wavesFor(ISLAND, ["shgt", "pdir"])],
     ["surf_heights", async () => {
@@ -246,6 +248,20 @@ export function overviewSources(shores) {
     ...each("buoy", async ({ buoy }) => readBuoy(await loadBuoy(buoy, fetchText, LATEST_HOURS))),
     ...each("wind", ({ winds: [station] }) => loadWind({ ...station, rows: Math.min(station.rows, LATEST_ROWS) })),
     ...each("warnings", async ({ beach }) => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`))),
+  ]);
+}
+
+// The slider on the overview moves 3 hours at a time, and a full history of 4 buoys is 2.4 MB.
+const EVERY_3_HOURS = 3 * READINGS_PER_HOUR;
+
+/** The past and the future of every shore, for the time slider on the overview. */
+export function timeSources(shores) {
+  const each = (name, load) => forEach(shores, name, load);
+  return Object.fromEntries([
+    ...each("buoy", async ({ buoy }) => readBuoy(await loadBuoy(buoy, fetchText, HISTORY_HOURS, EVERY_3_HOURS))),
+    ...each("forecast", async ({ buoy }) => readForecast(await loadForecast(buoy), buoy.open_sea)),
+    ...each("wind", ({ winds: [station] }) => loadWind(station)),
+    ...each("wind_forecast", async ({ beach }) => readWindForecast(await fetchJson(`https://api.weather.gov/gridpoints/${beach.wind_grid}`))),
   ]);
 }
 

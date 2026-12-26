@@ -1,11 +1,9 @@
+import { colorOf } from "./bands.js";
 import { directionAt, heightAt, insideModel } from "./waves.js";
 
 const AREA_PER_CREST = 900;
 const SPEED = 16;
 const FADE_SECONDS = 0.5;
-const COLOR = [205, 235, 230], DIM = [85, 176, 177];
-// Waves this high or higher get the brightest lines.
-const BRIGHT_FT = 12;
 const MIN_SEA = 0.6;
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -26,9 +24,9 @@ export function moveCrests(canvas, toLonLat) {
       const angle = from * Math.PI / 180, dx = -Math.sin(angle), dy = Math.cos(angle);
       crest.x += dx * seconds * SPEED;
       crest.y += dy * seconds * SPEED;
-      const half = 2.5 + water.ft * 0.75, bow = 1 + water.ft * 0.25, bright = Math.min(1, water.ft / BRIGHT_FT), { x, y } = crest;
+      const half = 2.5 + water.ft * 0.75, bow = 1 + water.ft * 0.25, { x, y } = crest;
       context.globalAlpha = still.matches ? 0.9 : Math.max(0, Math.min(1, crest.age / FADE_SECONDS, (crest.life - crest.age) / FADE_SECONDS));
-      context.strokeStyle = `rgb(${COLOR.map((c, i) => Math.round(DIM[i] + (c - DIM[i]) * bright))})`;
+      context.strokeStyle = colorOf(water.ft);
       context.lineWidth = 1 + water.ft * 0.1;
       context.beginPath();
       context.moveTo(x - dy * half - dx * bow, y + dx * half - dy * bow);
@@ -51,6 +49,7 @@ export function moveCrests(canvas, toLonLat) {
     } else if (onScreen) running = requestAnimationFrame(frame);
   }
   new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; run(); }).observe(canvas);
+  addEventListener("unitschange", run);
 
   return {
     resize(w, h) {

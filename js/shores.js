@@ -1,9 +1,8 @@
-// Boxes are in Web Mercator metres: west, south, east, north. The map grows past its box when the compass needs more room. On a wide screen, it also adds land at the `inland` edge to keep its height down.
+// Boxes are in Web Mercator metres: west, south, east, north. On a wide screen, the map adds land at the `inland` edge to keep its height down.
 // `model` is the area of wave data to request, in degrees. West and south must be whole steps of 0.01 from -158.35 and 21.2, so that every page uses the same model points. PacIOOS covers -158.35 to -157.6 and 21.2 to 21.75.
 // `places` give each spot a name, a position, the side of its label, and that side on a phone. `morePlaces` show only on a wide screen.
 // `firstOnPhones` are the spots that get a label first on a phone, where not every label fits.
-// `preview` is the corner of the small map: the right one, unless it would hide wedges there, as southeast swell would on the east side.
-// `list` is the top corner of the swell list on a wide screen: the left one, unless it would hide a spot or the compass there.
+// `preview` is the corner of the small map: the right one, unless `preview` is "left".
 // `photo` is the area of photos/<key>-land.webp, in the same order as `box`.
 // `coast` lists place names on the shore as patterns, without marks, to sort brown water advisories by shore. Kaena Point is on two shores, so it is left out.
 // The photos are transparent over the sea, so that the wave colors show.
@@ -34,7 +33,6 @@ export const SHORES = {
     tide: { id: "1612340", name: "Honolulu Harbor", miles: 3 },
     map: {
       box: [-17608500, 2408000, -17544000, 2442000],
-      list: "right",
       model: [-158.19, 21.2, -157.6, 21.41],
       photo: [-17608500, 2400400, -17544000, 2453900],
       places: [["Barbers Point", -158.107, 21.297, "below"], ["White Plains", -158.046, 21.303, "right", "below"], ["Ala Moana", -157.848, 21.286], ["Waikiki", -157.835, 21.276], ["Diamond Head", -157.810, 21.255, "left"], ["Makapuu Point", -157.649, 21.311, "left"]],
@@ -52,7 +50,6 @@ export const SHORES = {
     map: {
       box: [-17628600, 2414500, -17578600, 2463500],
       inland: "east",
-      list: "right",
       model: [-158.35, 21.2, -157.8, 21.65],
       photo: [-17628600, 2409600, -17556400, 2463500],
       places: [["Kaena Point", -158.281, 21.575], ["Makaha", -158.222, 21.477, "right", "left"], ["Waianae", -158.192, 21.445], ["Tracks", -158.132, 21.360], ["Ko Olina", -158.126, 21.336], ["Barbers Point", -158.107, 21.297]],
@@ -70,7 +67,6 @@ export const SHORES = {
     map: {
       box: [-17589500, 2425500, -17529000, 2480500],
       inland: "west",
-      list: "right",
       model: [-158.18, 21.2, -157.6, 21.75],
       photo: [-17610000, 2416100, -17529000, 2480500],
       places: [["Kahuku Point", -157.982, 21.711], ["Laie", -157.913, 21.648], ["Mokapu Point", -157.722, 21.459, "left"], ["Kailua", -157.734, 21.398, "left"], ["Waimanalo", -157.700, 21.340, "left"], ["Makapuu", -157.656, 21.311, "left"]],

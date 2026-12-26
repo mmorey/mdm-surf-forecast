@@ -7,6 +7,8 @@ export const COAST = scaleOf({ ft: 2, m: 0.6 }, ["#103446", "#12495a", "#14606f"
 // Storms at sea reach 50 ft, so the ocean needs larger steps, and warm colors to make the storms stand out.
 export const OCEAN = scaleOf({ ft: 5, m: 1.5 }, ["#103446", "#14606f", "#2c949b", "#8dcdca", "#f3e6a8", "#f2a65a", "#de5f3a", "#a8233d"]);
 
+export const colorOf = (feet, { size, colors } = COAST) => colors[Math.min(colors.length - 1, Math.floor(feet / bandFeet(size)))];
+
 export function showScale(host = $("scale"), { size, colors } = COAST) {
   host.replaceChildren(bandLabel(0, size), el("div", {}, ...colors.map(color => el("i", { style: `background:${color}` }))), `${bandLabel(colors.length - 1, size)} or more`);
 }

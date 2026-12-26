@@ -85,6 +85,7 @@
     <p>Surf is the height of breaking waves for all beaches on that side, from trough to crest. Swell is the strongest swell at the buoy in open water.</p>
     <p>Data: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model and <a href="https://www.pacioos.hawaii.edu/waves/model-global/">global wave model</a>, University of Hawaii. <a href="https://cdip.ucsd.edu/">CDIP</a> buoys. Surf height, wind and warnings: <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a>. Brown water advisories: <a href="https://eha-cloud.doh.hawaii.gov/cwb/">Hawaii Department of Health</a>, through <a href="https://safetoswimhawaii.com/">Safe to Swim Hawaii</a>. Map photo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>.</p>
     <p><a href="method.html">How it works</a></p>
+    <p class="install"><a href="install.html">Add it to your Home Screen</a></p>
     <p><a href="https://oahuswell.com/">Oahu Swell</a> was created by <a href="https://matthewmorey.com/">Matthew Morey</a> and is <a href="https://github.com/mmorey/mdm-surf-forecast">open source</a>.</p>
   </footer>
 </main>
@@ -95,9 +96,12 @@ import { moveCrests } from "./js/crests.js";
 import { refreshPacific, startPacific } from "./js/pacific.js";
 import { SHORES } from "./js/shores.js";
 import "./js/settings.js";
-import { ISLAND, joinWarnings, loadAll, overviewSources } from "./js/sources.js";
+import { ISLAND, joinWarnings, loadAll, overviewSources, timeSources } from "./js/sources.js";
 import { aboutAMile, heightRange, heightText, isMetric, speedText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
+import { VIEWS, keepView, keptView, otherView } from "./js/views.js";
+import { surfAt } from "./js/days.js";
+import { moments, windAt } from "./js/moments.js";
 import { spotFeet, stepAt } from "./js/waves.js";
 
 const SHORE_LIST = Object.values(SHORES);
@@ -148,6 +152,7 @@ function islandPicture(host) {
     show(shown, waves, step) {
       const colored = shown === "waves", key = [waves?.times[step], w, isMetric()].join();
       colors.style.visibility = colored ? "" : "hidden";
+      host.classList.toggle("lines", !colored);
       crests.show(waves, colored ? null : step);
       if (!colored || key === painted) return;
       painted = key;
@@ -160,27 +165,19 @@ const labels = svg("svg", { role: "group" });
 $("map").append(labels);
 
 const spotNote = () => `Each spot shows the height ${aboutAMile()} offshore, not the size of breaking waves. Select a spot to open its shore.`;
-const VIEWS = {
-  lines: { name: "Wave direction", note: "The moving lines travel the way the strongest waves travel. Longer, brighter lines are higher waves." },
-  waves: { name: "Wave heights", note: "The colors show the wave height." },
-};
-const VIEW_KEY = "island-view";
-let view = "waves";
-// Private browsing can block storage.
-try { if (localStorage.getItem(VIEW_KEY) === "lines") view = "lines"; } catch {}
-const otherView = () => view === "waves" ? "lines" : "waves";
+let view = keptView();
 
 function showView() {
-  const { name, note } = VIEWS[view], other = VIEWS[otherView()].name;
+  const { name, note } = VIEWS[view], other = VIEWS[otherView(view)].name;
   labels.setAttribute("aria-label", `${name} around the island. Wave height at each spot`);
   $("preview-name").textContent = other;
   $("preview").setAttribute("aria-label", `Show ${other.toLowerCase()}`);
-  $("scale").hidden = view !== "waves";
   $("map-note").textContent = `${note} ${spotNote()}`;
 }
 
 let data, picked = null;
-const missing = name => data.pending.has(name) ? "Loading…" : "No data available.";
+// The history and forecast of each shore. They load when the reader first moves the slider.
+let times = null, timesAsked = false;
 
 function showMap() {
   const { waves } = data, wide = Math.max($("map").clientWidth, 280);
@@ -195,7 +192,7 @@ function showMap() {
   $("map").style.height = `${height}px`;
   labels.setAttribute("viewBox", `0 0 ${width} ${height}`);
   MAIN.show(view, waves, step);
-  PREVIEW.show(otherView(), waves, step);
+  PREVIEW.show(otherView(view), waves, step);
   // Drawing the links again would take the focus from the one a keyboard is on.
   const focused = [...labels.children].indexOf(document.activeElement);
   const roomy = width >= ROOM_FOR_MORE, narrow = width < 600;
@@ -227,31 +224,47 @@ function surfNow({ periods }) {
   return first.day === "Today" && first.half === "AM" && hourOf(Date.now()) >= 12 ? second : first;
 }
 
+const SWELL_WITHIN = 3 * 36e5;
+function swellsAt(key, t) {
+  const moment = nearest(moments({ buoy: times?.[`${key}_buoy`], forecast: times?.[`${key}_forecast`] }), t);
+  return moment && Math.abs(moment.t - t) <= SWELL_WITHIN ? moment.swells : null;
+}
+
 function showCoasts() {
   // Each cell holds the full text for a card and a short one for the phone table. The style sheet shows one of them.
   const cell = (label, icon, [value, detail], [brief, note]) => el("div", { class: "swell" }, icon,
     el("div", { class: "full" }, el("p", { class: "muted" }, label), el("strong", {}, value), el("p", { class: "muted" }, detail)),
     el("div", { class: "brief" }, el("strong", {}, brief), el("p", { class: "muted" }, note)));
-  const none = (label, source) => cell(label, "", ["–", missing(source)], ["–", data.pending.has(source) ? "Loading…" : "No data"]);
+  const none = (label, ...sources) => {
+    const from = picked == null ? data : times, loading = !from || sources.some(source => from.pending.has(source));
+    return cell(label, "", ["–", loading ? "Loading…" : "No data available."], ["–", loading ? "Loading…" : "No data"]);
+  };
   const surfCell = key => {
     const surf = data.surf_heights?.[key];
-    if (!surf) return none("Surf", "surf_heights");
-    const { low, high, day, half } = surfNow(surf);
+    if (!surf) return data.pending.has("surf_heights") ? cell("Surf", "", ["–", "Loading…"], ["–", "Loading…"]) : cell("Surf", "", ["–", "No data available."], ["–", "No data"]);
+    const period = picked == null ? surfNow(surf) : surfAt(surf, picked);
+    if (!period) return cell("Surf", "", ["–", picked > Date.now() ? "No forecast yet" : "No data available."], ["–", picked > Date.now() ? "No forecast" : "No data"]);
+    const { low, high, day, half } = period;
     return cell("Surf", "", [heightRange(low, high), halfDay(day, half)], [heightRange(low, high, "–"), ""]);
   };
   const swellCell = key => {
-    const buoy = data[`${key}_buoy`];
-    if (!buoy) return none("Swell", `${key}_buoy`);
-    const swell = buoy.swells.filter(s => s.kind !== "chop").reduce((a, b) => !a || b.energy > a.energy ? b : a, null);
+    const swells = picked == null ? data[`${key}_buoy`]?.swells : swellsAt(key, picked);
+    if (!swells) return none("Swell", `${key}_buoy`, ...(picked == null ? [] : [`${key}_forecast`]));
+    const swell = swells.filter(s => s.kind !== "chop").reduce((a, b) => !a || b.energy > a.energy ? b : a, null);
     if (!swell) return cell("Swell", "", ["Flat", "No swell of 6 seconds or longer"], ["Flat", ""]);
     return cell("Swell", arrow(swell.direction, swell.kind), [`${heightText(swell.height)} at ${sec(swell.period)}`, swellName(swell)],
       [heightText(swell.height), `${sec(swell.period)}${swell.direction == null ? "" : ` ${point(swell.direction)}`}`]);
   };
-  const windCell = ({ key, beach, winds }) => {
-    const wind = data[`${key}_wind`], breeze = wind && !isStale(wind) ? wind.history.at(-1) : null;
-    if (!breeze) return none("Wind", `${key}_wind`);
+  const windNow = ({ key, winds }) => {
+    const wind = data[`${key}_wind`];
+    return wind && !isStale(wind) ? { ...wind.history.at(-1), source: `at ${winds[0].name}` } : null;
+  };
+  const windCell = shore => {
+    const { key, beach } = shore;
+    const breeze = picked == null ? windNow(shore) : windAt({ station: shore, wind: times?.[`${key}_wind`], wind_forecast: times?.[`${key}_wind_forecast`] }, picked);
+    if (!breeze) return none("Wind", `${key}_wind`, ...(picked == null ? [] : [`${key}_wind_forecast`]));
     const side = breeze.direction == null ? "" : shoreWind(breeze.direction, beach.faces);
-    return cell("Wind", arrow(breeze.direction, "air"), [speedText(breeze.speed), `${side && `${point(breeze.direction)}, ${side}, `}at ${winds[0].name}`], [speedText(breeze.speed), capital(side)]);
+    return cell("Wind", arrow(breeze.direction, "air"), [speedText(breeze.speed), `${side && `${point(breeze.direction)}, ${side}, `}${breeze.source}`], [speedText(breeze.speed), capital(side)]);
   };
   const head = el("div", { class: "coast-head muted", "aria-hidden": "true" }, ...["", "Surf", "Swell", "Wind"].map(label => el("span", {}, label)));
   $("coasts").replaceChildren(head, ...SHORE_LIST.map(shore => el("a", { class: "coast", href: `shore.html?shore=${shore.key}` },
@@ -268,7 +281,21 @@ function show(latest) {
       data.brown_water ? waterWarnings(data.brown_water, null, monthDay) : []);
   showMap();
   showCoasts();
-  $("notice").textContent = data.errors.join(" ");
+  showNotice();
+}
+
+const showNotice = () => { $("notice").textContent = [...new Set([...data.errors, ...times?.errors ?? []])].join(" "); };
+
+function loadTimes() {
+  timesAsked = true;
+  return loadAll(null, times, latest => { times = latest; if (picked != null) showCoasts(); showNotice(); }, timeSources(SHORES));
+}
+
+function pick(t) {
+  picked = t;
+  if (t != null && !timesAsked) loadTimes();
+  showMap();
+  showCoasts();
 }
 
 shoreLinks(SHORES, null);
@@ -281,19 +308,20 @@ addEventListener("unitschange", () => {
   if (data) show(data);
 });
 $("preview").addEventListener("click", () => {
-  view = otherView();
-  try { localStorage.setItem(VIEW_KEY, view); } catch {}
+  view = otherView(view);
+  keepView(view);
   showView();
   if (data) showMap();
 });
-$("time-slider").addEventListener("input", e => { picked = nearest(data.waves.times.map(t => ({ t })), Number(e.target.value)).t; showMap(); });
-$("time-now").addEventListener("click", () => { picked = null; showMap(); $("time-slider").focus(); });
+$("time-slider").addEventListener("input", e => { pick(nearest(data.waves.times.map(t => ({ t })), Number(e.target.value)).t); });
+$("time-now").addEventListener("click", () => { pick(null); $("time-slider").focus(); });
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (data) showMap(); }, 100); });
 let ready;
 keepFresh(() => {
   const loaded = loadAll(null, data, show, overviewSources(SHORES));
   loaded.then(refreshPacific);
+  if (timesAsked) loaded.then(loadTimes);
   return ready = loaded;
 });
 startPacific(ready);

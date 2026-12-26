@@ -9,9 +9,11 @@ const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EA
 // West, south, east, north. The areas leave out the Atlantic, the Arctic and the seas behind Asia.
 const OCEANS = [{ name: "North Pacific", area: [143, 20, 236, 59], at: [205, 32] }, { name: "South Pacific", area: [155, -57, 283, -12], at: [220, -24] }];
 const OAHU = [202.03, 21.47];
-const ARROW = "M0 -8L4.5 -1H1.2V8H-1.2V-1H-4.5Z", ARROW_ROOM = 24;
+const ARROW = "M0 -8L4.5 -1H1.2V8H-1.2V-1H-4.5Z", ARROW_ROOM = 24, EDGE_ROOM = 12;
 const PERIODS = [18, 15, 12];
 const SNAP_PX = 24, NEAREST_MILES = 200;
+// On a narrower map the ocean names would take the place of the arrows on the way to Oahu.
+const NAMES_FROM_PX = 560;
 
 let waves = null, directions = null, failed = false, picked = null, width = 0, height = 0, painted = null;
 // The place that the reader chose, and the time when its waves leave.
@@ -24,7 +26,7 @@ const toLonLat = (x, y) => [WEST + x / width * (EAST - WEST), NORTH - y / height
 const moments = () => waves.times.map(t => ({ t }));
 
 function label(lon, lat, text, kind) {
-  const [x, y] = toMap(lon, lat), left = x > width * 0.85;
+  const [x, trueY] = toMap(lon, lat), y = Math.min(Math.max(trueY, EDGE_ROOM), height - EDGE_ROOM), left = x > width * 0.85;
   return [svg("circle", { cx: x, cy: y, r: 4, class: kind }), svg("text", { x: x + (left ? -9 : 9), y: y + 5, "text-anchor": left ? "end" : "start", class: "period" }, text)];
 }
 
@@ -114,11 +116,12 @@ function draw() {
   host.style.height = `${height}px`;
   labels.setAttribute("viewBox", `0 0 ${width} ${height}`);
   $("ocean-time").hidden = $("ocean-track").hidden = !waves;
+  const named = width < NAMES_FROM_PX ? [] : OCEANS;
   const nameOf = ({ name, at }) => { const [x, y] = toMap(...at); return svg("text", { x, y, "text-anchor": "middle" }, name); };
   if (!waves) {
     $("ocean-status").textContent = failed ? "The Pacific waves could not be loaded." : "Loading…";
     labels.setAttribute("aria-label", "Map of the Pacific Ocean");
-    return labels.replaceChildren(...OCEANS.map(nameOf), ...label(...OAHU, "Oahu", "home"));
+    return labels.replaceChildren(...named.map(nameOf), ...label(...OAHU, "Oahu", "home"));
   }
   $("ocean-status").textContent = "";
   const now = Date.now(), { t } = nearest(moments(), picked ?? now), step = waves.times.indexOf(t);
@@ -132,7 +135,7 @@ function draw() {
     const [x, y] = toMap(...at), [px, py] = toMap(p.lon, p.lat);
     return Math.abs(px - x) < 100 && Math.abs(py - y) < 18;
   });
-  labels.replaceChildren(...(track ? trackLine(t) : []), ...OCEANS.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, roughHeight(p.feet), "peak")), ...label(...OAHU, "Oahu", "home"));
+  labels.replaceChildren(...(track ? trackLine(t) : []), ...named.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, roughHeight(p.feet), "peak")), ...label(...OAHU, "Oahu", "home"));
   if (directions) labels.prepend(...arrows(step));
   labels.setAttribute("aria-label", `Wave heights across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${roughHeight(p.feet)}`).join(". ")}.`);
 

@@ -138,7 +138,7 @@
 </main>
 <script type="module">
 import { SHORES } from "./js/shores.js";
-import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
+import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, placeTimeline, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
 import "./js/settings.js";
 import { aboutAMile, chartHeight, chartSpeed, distanceText, heightGap, heightRange, heightText, heightUnitName, isMetric, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
@@ -895,6 +895,7 @@ document.title = `${shore.name} surf report`;
 $("place").textContent = shore.name;
 shoreLinks(SHORES, shore.key);
 holdWarnings();
+placeTimeline();
 showScale();
 showView();
 const showDistance = () => { $("spot-distance").textContent = aboutAMile(); };

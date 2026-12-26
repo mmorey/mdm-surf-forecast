@@ -271,9 +271,21 @@ details p { margin-top: 10px; font-size: 15px; }
   .overview #map-title { display: none; }
   .overview .map-frame { margin-top: 0; }
   .overview #all-warnings.warning, .overview p.warning { padding-block: 8px; }
-  .stick.bar { margin-bottom: 10px; padding: 8px 10px 6px; }
+  .stick, .stick.bar { top: auto; bottom: 8px; margin: 12px 0 0; padding: 6px 12px 4px; border: 1px solid var(--axis); border-radius: 14px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); }
+  .stick.bar { margin-bottom: 10px; }
+  .stick .time-label { min-height: 26px; }
+  .stick .time-label button { padding-block: 1px; }
+  .stick input { margin: -4px 0 -8px; }
+  .stick svg { display: block; height: 18px; }
+  html:has(.stick) { scroll-padding-bottom: 110px; }
   .overview footer { padding: 0 12px; }
   .overview footer .muted, .overview footer p { font-size: 12px; }
   .coast .arrow { width: 18px; height: 18px; }
+}
+/* An installed iPhone app reaches the edge of the screen, where a swipe up goes to the Home Screen. */
+@media (max-width: 560px) and (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    .stick, .stick.bar { bottom: 28px; }
+  }
 }
 @media (max-width: 359px) { .coast .swell .muted { white-space: normal; } }

@@ -95,7 +95,7 @@ export function shoreWind(direction, beachFaces) {
   const gap = Math.abs((direction - beachFaces + 540) % 360 - 180);
   return SHORE[Math.round(gap / 45)];
 }
-export const capital = text => text[0].toUpperCase() + text.slice(1);
+export const capital = text => text.slice(0, 1).toUpperCase() + text.slice(1);
 
 export const isStale = wind => Date.now() - Date.parse(wind.history.at(-1).time) > 3 * 36e5;
 
@@ -111,6 +111,15 @@ export function showDays(t0, t1, now) {
       local(t, dayWidth < 60 ? { weekday: "narrow" } : { weekday: "short", day: "numeric" })));
   }
   root.append(svg("path", { d: `M${x(now)} 0L${x(now) - 5} 8H${x(now) + 5}Z`, fill: "var(--ink)" }));
+}
+
+/** On a phone, the timeline sticks to the bottom, near the thumb, so it goes after the content that it moves. */
+export function placeTimeline() {
+  const bar = $("time"), content = bar.parentElement, home = document.createComment("timeline");
+  bar.before(home);
+  const place = () => phone.matches ? content.append(bar) : home.after(bar);
+  place();
+  phone.addEventListener("change", place);
 }
 
 export function shoreLinks(shores, current) {

@@ -43,6 +43,7 @@
     <summary><strong id="warning-line" role="status"></strong></summary>
     <div id="warnings"></div>
   </details>
+  <div>
   <section>
     <h2 id="map-title">Waves around the island</h2>
     <div class="map-frame">
@@ -52,7 +53,6 @@
     <div class="scale" id="scale" aria-hidden="true"></div>
     <p class="muted" id="map-note"></p>
   </section>
-  <div>
     <div class="time stick bar" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
       <input type="range" id="time-slider" step="10800000" aria-label="Time shown on both maps and for each shore">
@@ -67,7 +67,7 @@
     <p class="muted" id="ocean-label"></p>
     <div id="ocean-track" hidden>
       <h3>When could a swell reach Oahu?</h3>
-      <p class="muted">Tap the map, or choose the highest waves. Then move the slider at the top to follow the swell.</p>
+      <p class="muted">Tap the map, or choose the highest waves. Then move the slider to follow the swell.</p>
       <div class="picks"><span id="track-picks"></span><button type="button" id="track-clear" hidden>Clear</button></div>
       <div id="track" role="status" hidden>
         <strong id="track-title"></strong>
@@ -92,7 +92,7 @@
   </a>
 </main>
 <script type="module">
-import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
+import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, placeTimeline, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { moveCrests } from "./js/crests.js";
 import { pacificTimes, refreshPacific, showPacificAt, startPacific } from "./js/pacific.js";
@@ -313,6 +313,7 @@ function pick(t) {
 
 shoreLinks(SHORES, null);
 holdWarnings();
+placeTimeline();
 showScale();
 showView();
 addEventListener("unitschange", () => {

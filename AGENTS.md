@@ -33,7 +33,8 @@ node --test --test-name-pattern="crosses north" test/swells.test.js   # one test
 3. A source that fails keeps its last value and adds a message to `data.errors`.
 4. `js/store.js` keeps replies in IndexedDB: the PacIOOS waves and the forecast check for 2 hours, and the other page data for 1 hour, to show on the next visit until the new values arrive. It must never hold warnings. When you change the shape of any page data, raise `VERSION` there.
 5. `keepFresh` in `js/page.js` runs the load again every 10 minutes and when the reader returns to the page.
-6. Boxes keep their space while their data loads, so that the page does not jump. `main` has the class `waiting` until the first `show`, `holdWarnings` keeps room for the warnings, and `style.css` sets minimum heights. After a layout change, check the layout shift score in Lighthouse.
+6. `placeTimeline` in `js/page.js` moves the time slider in the page: at the bottom of the screen on a phone, above the content that it moves on a wider screen.
+7. Boxes keep their space while their data loads, so that the page does not jump. `main` has the class `waiting` until the first `show`, `holdWarnings` keeps room for the warnings, and `style.css` sets minimum heights. After a layout change, check the layout shift score in Lighthouse.
 
 Every source loads directly in the browser, so a new source must allow requests from other sites (CORS). NDBC and NOMADS carry the same buoy and forecast data but do not allow them. The Hawaii Department of Health does not either, so its brown water advisories come through safetoswimhawaii.com, an independent site that can change or stop. The PacIOOS server is small: make one request at a time and keep the 2-hour cache. That is why the Pacific map (`js/pacific.js`) waits for the page data and for the reader to scroll near it.
 

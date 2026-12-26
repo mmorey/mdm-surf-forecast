@@ -63,10 +63,9 @@ function describeTrack() {
   if (blocked()) return "Land is in the way, so little or none of this swell would reach Oahu.";
   const best = bestSwell();
   if (!best) return loading ? "Loading the wave period…" : "The wave period is not available, so there is no arrival time.";
-  const which = `The high waves near there that aim best at Oahu are ${roughHeight(best.feet)} at ${sec(best.period)}`, gap = `${Math.round(best.gap)}°`;
-  if (best.gap <= 30) return `${which}. They travel almost straight toward it (${gap} off the line).`;
-  if (best.gap <= WIDEST_GAP) return `${which}. They travel partly toward it (${gap} off the line).`;
-  return `The high waves near there do not travel toward Oahu, so expect little from them. The closest are ${gap} off the line.`;
+  if (best.gap > WIDEST_GAP) return "The waves there run in many directions, but none of the high ones head toward Oahu, so expect little from them.";
+  const which = `The waves there run in many directions. The ones that point most directly at Oahu are ${roughHeight(best.feet)} at ${sec(best.period)}`;
+  return best.gap <= 30 ? `${which}, and they head almost straight for it.` : `${which}, but they head to one side of it, so less of this swell would reach Oahu.`;
 }
 
 function showTrack() {

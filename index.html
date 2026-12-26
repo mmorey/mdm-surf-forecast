@@ -295,7 +295,7 @@ const showNotice = () => { $("notice").textContent = [...new Set([...data.errors
 
 function loadTimes() {
   timesAsked = true;
-  return loadAll(null, times, latest => { times = latest; if (picked != null) showCoasts(); showNotice(); }, timeSources(SHORES));
+  return loadAll(null, times, latest => { times = latest; if (picked != null) showCoasts(); showNotice(); }, { sources: timeSources(SHORES), page: "oahu times" });
 }
 
 function pick(t) {
@@ -326,7 +326,7 @@ let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (data) showMap(); }, 100); });
 let ready;
 keepFresh(() => {
-  const loaded = loadAll(null, data, show, overviewSources(SHORES));
+  const loaded = loadAll(null, data, show, { sources: overviewSources(SHORES), page: "oahu" });
   loaded.then(refreshPacific);
   if (timesAsked) loaded.then(loadTimes);
   return ready = loaded;

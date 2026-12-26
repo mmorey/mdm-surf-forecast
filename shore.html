@@ -926,7 +926,7 @@ let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { drawCharts(); if (data) showSchedule(data); }, 100); });
 let ready;
 keepFresh(() => {
-  const loaded = loadAll(shore, data, show);
+  const loaded = loadAll(shore, data, show, { page: shore.key });
   loaded.then(refreshCheck);
   return ready = loaded;
 });

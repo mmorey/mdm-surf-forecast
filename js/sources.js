@@ -1,5 +1,6 @@
 import { DAYS_BEFORE } from "./check.js";
 import { MOMENTS, parseBulletin, parseBuoy, parseGrids, parseHeights, parseSurfForecast, parseWarning, stamp } from "./parse.js";
+import { cached, recall, remember } from "./store.js";
 import * as swells from "./swells.js";
 import { plain } from "./water.js";
 
@@ -73,16 +74,9 @@ export function readWaves({ shgt, pdir }, now = Date.now()) {
   return { times, lats: shgt.latitude, lons: shgt.longitude.map(lon => lon - 360), heights: shgt.values, directions: pdir?.values };
 }
 
-// The model runs once a day and its server is small, so a page that stays open must not ask every 10 minutes.
+// The model runs once a day and its server is small, so the pages share one reply and do not ask again for a while.
 const WAVES_KEEP_MS = 2 * HOUR;
-const keptWaves = new Map();
-async function wavesFor(area, names) {
-  const key = area.join(), kept = keptWaves.get(key);
-  if (kept && Date.now() - kept.at < WAVES_KEEP_MS) return kept.waves;
-  const waves = await loadWaves(area, names);
-  keptWaves.set(key, { at: Date.now(), waves });
-  return waves;
-}
+const wavesFor = (area, names) => cached(`waves ${area} ${names}`, WAVES_KEEP_MS, () => loadWaves(area, names));
 
 /** The Pacific in degrees east: west, south, east, north. */
 export const PACIFIC = [120, -58, 290, 60];
@@ -108,18 +102,19 @@ export async function loadPacificDirections({ times }, read = fetchBytes) {
   return { lats: Tdir.latitude, lons: Tdir.longitude, directions: Tdir.values, periods: Tper.values };
 }
 
-function keep(load) {
-  let kept = null;
-  return async source => {
-    if (!kept || kept.source !== source || Date.now() - kept.at >= WAVES_KEEP_MS) kept = { value: await withRetries(() => load(source), RETRY_WAITS), source, at: Date.now() };
-    return kept.value;
-  };
+const keep = (key, load) => cached(key, WAVES_KEEP_MS, () => withRetries(load, RETRY_WAITS));
+export const pacificWaves = () => keep("pacific", loadPacific);
+/** Directions belong to one set of heights, so they are kept under one key and used only for the same start time. */
+export async function pacificDirections(waves) {
+  const key = "pacific directions", kept = await recall(key, WAVES_KEEP_MS), from = waves.times[0];
+  if (kept?.from === from) return kept;
+  const directions = { from, ...await withRetries(() => loadPacificDirections(waves), RETRY_WAITS) };
+  remember(key, directions);
+  return directions;
 }
-export const pacificWaves = keep(() => loadPacific());
-export const pacificDirections = keep(waves => loadPacificDirections(waves));
 
 /** What the buoy measured in the last 5 days, and the forecasts from 1, 3 and 5 days ago. */
-export const forecastCheck = keep(async buoy => {
+export const forecastCheck = buoy => keep(`check ${buoy.cdip}`, async () => {
   const now = Date.now(), days = DAYS_BEFORE.at(-1);
   const [measured, ...runs] = await Promise.all([loadHeights(buoy, days * 24 + 1), ...DAYS_BEFORE.map(async before =>
     ({ days: before, ...readForecast(await loadForecast(buoy, fetchText, now - before * 24 * HOUR), buoy.open_sea) }))]);
@@ -294,23 +289,37 @@ async function withRetries(load, waits) {
   return load();
 }
 
+// Surf forecasts name their days "Today" and "Tonight", so older data could be wrong as well as old.
+const LAST_VISIT_MS = HOUR;
+// A warning must never come from an earlier visit. The waves have their own, longer limit.
+const LAST_VISIT_LEAVES_OUT = /warnings$|^brown_water$|^waves$/;
+
 /**
  * Load every source, and call `show` with the data so far at the start and after each source answers.
- * A source that fails keeps its value from `last`.
+ * A source that fails keeps its value from `last`. With a `page` name and no `last`, the values from the last visit show until the new ones arrive.
  */
-export async function loadAll(station, last, show, sources = sourcesFor(station), waits = RETRY_WAITS) {
+export async function loadAll(station, last, show, { sources = sourcesFor(station), waits = RETRY_WAITS, page = null } = {}) {
   const names = Object.keys(sources), pending = new Set(names), errors = [];
   const data = { station, pending, errors };
   for (const name of names) data[name] = last?.[name] ?? null;
-  show(data);
-  await Promise.all(names.map(async name => {
+  const stored = name => page && !LAST_VISIT_LEAVES_OUT.test(name) ? `${page} ${name}` : null;
+  async function showLastVisit() {
+    await Promise.all(names.filter(stored).map(async name => {
+      const value = await recall(stored(name), LAST_VISIT_MS);
+      if (pending.has(name)) data[name] = value;
+    }));
+    show(data);
+  }
+  const start = page && !last ? showLastVisit() : show(data);
+  await Promise.all([start, ...names.map(async name => {
     try {
       data[name] = await withRetries(sources[name], waits);
+      if (stored(name)) remember(stored(name), data[name]);
     } catch (reason) {
       console.warn(name, reason);
       errors.push(`${labelOf(name, station)} data could not be updated.`);
     }
     pending.delete(name);
     show(data);
-  }));
+  })]);
 }

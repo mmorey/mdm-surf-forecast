@@ -146,7 +146,7 @@ test("a failed source keeps its last value and reports the failure", async t => 
   t.mock.method(console, "warn", () => {});
   const sources = { buoy: async () => "new", wind_forecast: async () => { throw new Error("offline"); }, tide: async () => { throw new Error("offline"); } };
   let data;
-  await loadAll(SHORES.north, { buoy: "old", wind_forecast: "old" }, latest => { data = latest; }, sources, []);
+  await loadAll(SHORES.north, { buoy: "old", wind_forecast: "old" }, latest => { data = latest; }, { sources, waits: [] });
   assert.deepEqual([data.buoy, data.wind_forecast, data.tide], ["new", "old", null]);
   assert.deepEqual(data.errors, ["NOAA wind forecast data could not be updated.", "NOAA tide data could not be updated."]);
 });
@@ -154,7 +154,7 @@ test("a failed source keeps its last value and reports the failure", async t => 
 test("a slow source does not hold back the others", async () => {
   let answer, data;
   const sources = { wind: () => new Promise(resolve => { answer = resolve; }), tide: async () => "new" };
-  const loading = loadAll(SHORES.north, null, latest => { data = { ...latest, pending: [...latest.pending] }; }, sources);
+  const loading = loadAll(SHORES.north, null, latest => { data = { ...latest, pending: [...latest.pending] }; }, { sources });
   assert.deepEqual([data.tide, data.pending], [null, ["wind", "tide"]]);
   await new Promise(setImmediate);
   assert.deepEqual([data.wind, data.tide, data.pending], [null, "new", ["wind"]]);
@@ -165,8 +165,27 @@ test("a slow source does not hold back the others", async () => {
 
 test("a source that fails once is tried again", async () => {
   let tries = 0, data;
-  await loadAll(SHORES.north, null, latest => { data = latest; }, { tide: async () => { if (!tries++) throw new Error("offline"); return "new"; } }, [0, 0]);
+  await loadAll(SHORES.north, null, latest => { data = latest; }, { sources: { tide: async () => { if (!tries++) throw new Error("offline"); return "new"; } }, waits: [0, 0] });
   assert.deepEqual([tries, data.tide, data.errors], [2, "new", []]);
+});
+
+test("the last visit shows until each source answers, but never its warnings", async () => {
+  const names = ["tide", "surf_warnings", "north_warnings", "brown_water"], page = "test page";
+  const first = Object.fromEntries(names.map(name => [name, async () => "old"]));
+  await loadAll(SHORES.north, null, () => {}, { sources: first, page });
+  const shown = [], failing = Object.fromEntries(names.map(name => [name, async () => { throw new Error("offline"); }]));
+  await loadAll(SHORES.north, null, latest => { shown.push({ ...latest, pending: latest.pending.size }); }, { sources: failing, waits: [5], page });
+  assert.deepEqual(names.map(name => shown[0][name]), ["old", null, null, null]);
+  assert.equal(shown[0].pending, 4);
+  assert.deepEqual(names.map(name => shown.at(-1)[name]), ["old", null, null, null]);
+  assert.equal(shown.at(-1).errors.length, 4);
+});
+
+test("a new value is never replaced by the one from the last visit", async () => {
+  await loadAll(SHORES.north, null, () => {}, { sources: { tide: async () => "old" }, page: "quick" });
+  let data;
+  await loadAll(SHORES.north, null, latest => { data = latest; }, { sources: { tide: () => "new" }, page: "quick" });
+  assert.equal(data.tide, "new");
 });
 
 const SURF = `.DISCUSSION...

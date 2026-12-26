@@ -36,7 +36,8 @@ const group = ([key, { title, options, note }]) => el("fieldset", {}, el("legend
 const box = el("dialog", { id: "settings-box", "aria-labelledby": "settings-title" }), done = el("button", { type: "button" }, "Done");
 // The method page explains the calculations in feet, so it has no units to change.
 const shown = Object.entries(CHOICES).filter(([key]) => key === "theme" || !document.querySelector(".prose"));
-box.append(el("div", { class: "settings" }, el("div", { class: "settings-head" }, el("h2", { id: "settings-title" }, "Settings"), done), ...shown.map(group)));
+box.append(el("div", { class: "settings" }, el("div", { class: "settings-head" }, el("h2", { id: "settings-title" }, "Settings"), done), ...shown.map(group),
+  ...(document.querySelector(".steps") ? [] : [el("p", { class: "install" }, el("a", { href: "install.html" }, "Add Oahu Swell to your Home Screen"))])));
 document.body.append(box);
 box.addEventListener("change", choose);
 done.addEventListener("click", () => box.close());

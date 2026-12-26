@@ -92,7 +92,7 @@
   </a>
 </main>
 <script type="module">
-import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, placeTimeline, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
+import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, placeTimeline, point, problemsOf, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { moveCrests } from "./js/crests.js";
 import { pacificTimes, refreshPacific, showPacificAt, startPacific } from "./js/pacific.js";
@@ -295,7 +295,7 @@ function show(latest) {
   showNotice();
 }
 
-const showNotice = () => { $("notice").textContent = [...new Set([...data.errors, ...times?.errors ?? []])].join(" "); };
+const showNotice = () => { $("notice").textContent = [...new Set([...problemsOf(data), ...times ? problemsOf(times) : []])].join(" "); };
 
 function loadTimes() {
   timesAsked = true;

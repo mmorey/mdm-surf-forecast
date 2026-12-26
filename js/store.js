@@ -42,14 +42,16 @@ async function write(key, entry) {
   } catch {}
 }
 
-/** The value kept under `key`, or null when there is none or it is `keepMs` old. */
-export async function recall(key, keepMs) {
+/** The value kept under `key` and when it was kept, or null when there is none or it is `keepMs` old. */
+export async function recallEntry(key, keepMs) {
   const entry = memory.get(key) ?? await read(key), age = Date.now() - entry?.at;
   if (!(age >= 0 && age < keepMs)) return null;
   // The same object every time lets a page see that nothing changed.
   if (!memory.has(key)) memory.set(key, entry);
-  return memory.get(key).value;
+  return memory.get(key);
 }
+
+export const recall = async (key, keepMs) => (await recallEntry(key, keepMs))?.value ?? null;
 
 export function remember(key, value) {
   const entry = { at: Date.now(), value };

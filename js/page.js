@@ -137,15 +137,39 @@ export function whenNear(host, ready, start) {
   }, { rootMargin: "300px" }).observe(host);
 }
 
+/** What the reader must know about `data` that is missing or old. */
+export function problemsOf({ reached, pending, errors, savedAt }) {
+  const from = savedAt && `${local(savedAt, { weekday: "short" })} ${clock(savedAt)}`.replaceAll(" ", "\u00a0");
+  if (reached) return savedAt && Date.now() - savedAt > 36e5 ? [...errors, `Some of the data is from ${from}.`] : errors;
+  if (pending.size) return savedAt ? [`Still waiting for new data. Until then, this is the report from ${from}.`] : [];
+  if (!errors.length) return [];
+  return [savedAt ? `No connection. This is the report from ${from}.` : "No connection. Try again when you have a signal."];
+}
+
+/** Lets the site open without a connection. A copy would hide changes from someone who works on the site at localhost. */
+let copying = false;
+function keepCopy() {
+  if (copying || !navigator.serviceWorker || location.hostname === "localhost") return;
+  copying = true;
+  let outdated = false;
+  navigator.serviceWorker.addEventListener("message", event => { outdated ||= event.data === "new version"; });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && outdated) location.reload(); });
+  navigator.serviceWorker.register("sw.js").catch(error => console.warn("copy", error));
+}
+
 const REFRESH_MS = 10 * 60 * 1000;
 /** Load now, every 10 minutes, and when the reader comes back or pulls the page down. */
 export function keepFresh(load) {
-  let loading = null, refreshed;
+  let loading = null, refreshed, answered = false;
   const refresh = () => loading ??= update().finally(() => { loading = null; });
   async function update() {
     refreshed = Date.now();
-    await load();
-    $("checked").textContent = `Last checked ${local(Date.now(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+    navigator.serviceWorker?.controller?.postMessage("check");
+    const { reached } = await load();
+    keepCopy();
+    // Without an answer, the time of the last check that had one stays.
+    if (reached || !answered) $("checked").textContent = !reached ? "Not connected" : `Last checked ${local(Date.now(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+    answered ||= reached;
   }
   refresh();
   setInterval(refresh, REFRESH_MS);

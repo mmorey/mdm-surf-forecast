@@ -1,6 +1,6 @@
 import { DAYS_BEFORE } from "./check.js";
 import { MOMENTS, parseBulletin, parseBuoy, parseGrids, parseHeights, parseSurfForecast, parseWarning, stamp } from "./parse.js";
-import { cached, recall, remember } from "./store.js";
+import { cached, recall, recallEntry, remember } from "./store.js";
 import * as swells from "./swells.js";
 import { plain } from "./water.js";
 
@@ -76,7 +76,10 @@ export function readWaves({ shgt, pdir }, now = Date.now()) {
 
 // The model runs once a day and its server is small, so the pages share one reply and do not ask again for a while.
 const WAVES_KEEP_MS = 2 * HOUR;
-const wavesFor = (area, names) => cached(`waves ${area} ${names}`, WAVES_KEEP_MS, () => loadWaves(area, names));
+function wavesFor(area, names) {
+  const key = `waves ${area} ${names}`;
+  return Object.assign(() => cached(key, WAVES_KEEP_MS, () => loadWaves(area, names)), { saved: () => recallEntry(key, SAVED_MS) });
+}
 
 /** The Pacific in degrees east: west, south, east, north. */
 export const PACIFIC = [120, -58, 290, 60];
@@ -103,10 +106,11 @@ export async function loadPacificDirections({ times }, read = fetchBytes) {
 }
 
 const keep = (key, load) => cached(key, WAVES_KEEP_MS, () => withRetries(load, RETRY_WAITS));
-export const pacificWaves = () => keep("pacific", loadPacific);
+const orSaved = (load, key) => load().catch(async error => await recall(key, SAVED_MS) ?? Promise.reject(error));
+export const pacificWaves = () => orSaved(() => keep("pacific", loadPacific), "pacific");
 /** Directions belong to one set of heights, so they are kept under one key and used only for the same start time. */
 export async function pacificDirections(waves) {
-  const key = "pacific directions", kept = await recall(key, WAVES_KEEP_MS), from = waves.times[0];
+  const key = "pacific directions", kept = await recall(key, SAVED_MS), from = waves.times[0];
   if (kept?.from === from) return kept;
   const directions = { from, ...await withRetries(() => loadPacificDirections(waves), RETRY_WAITS) };
   remember(key, directions);
@@ -220,7 +224,7 @@ export const sourcesFor = ({ buoy, beach, winds, tide, facing, map }) => ({
   surf_warnings: async () => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`)),
   surf_heights: async () => readSurf(await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest"), facing),
   brown_water: loadBrownWater,
-  waves: () => wavesFor(map.model, ["shgt", "pdir"]),
+  waves: wavesFor(map.model, ["shgt", "pdir"]),
 });
 
 export const ISLAND = [-158.35, 21.2, -157.605, 21.75];
@@ -234,7 +238,7 @@ const forEach = (shores, name, load) => Object.values(shores).map(shore => [`${s
 export function overviewSources(shores) {
   const all = Object.values(shores), each = (name, load) => forEach(shores, name, load);
   return Object.fromEntries([
-    ["waves", () => wavesFor(ISLAND, ["shgt", "pdir"])],
+    ["waves", wavesFor(ISLAND, ["shgt", "pdir"])],
     ["surf_heights", async () => {
       const product = await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest");
       return Object.fromEntries(all.map(({ key, facing }) => [key, readSurf(product, facing)]));
@@ -282,7 +286,7 @@ async function withRetries(load, waits) {
     try {
       return await load();
     } catch (error) {
-      if (error.name === "TimeoutError") throw error;
+      if (error.name === "TimeoutError" || navigator.onLine === false) throw error;
       await new Promise(resolve => setTimeout(resolve, wait));
     }
   }
@@ -291,35 +295,59 @@ async function withRetries(load, waits) {
 
 // Surf forecasts name their days "Today" and "Tonight", so older data could be wrong as well as old.
 const LAST_VISIT_MS = HOUR;
+// Without an answer from a source, an older value is better than nothing, when the page says how old it is.
+const SAVED_MS = 24 * HOUR, SAVED_AFTER_MS = 3000;
 // A warning must never come from an earlier visit. The waves have their own, longer limit.
 const LAST_VISIT_LEAVES_OUT = /warnings$|^brown_water$|^waves$/;
 
 /**
  * Load every source, and call `show` with the data so far at the start and after each source answers.
  * A source that fails keeps its value from `last`. With a `page` name and no `last`, the values from the last visit show until the new ones arrive.
+ * `reached` tells whether any source answered, and `savedAt` is the time of the oldest value that stands in for a missing answer.
  */
-export async function loadAll(station, last, show, { sources = sourcesFor(station), waits = RETRY_WAITS, page = null } = {}) {
-  const names = Object.keys(sources), pending = new Set(names), errors = [];
-  const data = { station, pending, errors };
+export async function loadAll(station, last, show, { sources = sourcesFor(station), waits = RETRY_WAITS, page = null, savedAfter = SAVED_AFTER_MS } = {}) {
+  const names = Object.keys(sources), pending = new Set(names), failed = new Set(), errors = [];
+  const data = { station, pending, errors, reached: false, savedAt: null, times: { ...last?.times } };
   for (const name of names) data[name] = last?.[name] ?? null;
   const stored = name => page && !LAST_VISIT_LEAVES_OUT.test(name) ? `${page} ${name}` : null;
-  async function showLastVisit() {
-    await Promise.all(names.filter(stored).map(async name => {
-      const value = await recall(stored(name), LAST_VISIT_MS);
-      if (pending.has(name)) data[name] = value;
-    }));
+  const showSoFar = (late = false) => {
+    const old = names.filter(name => data[name] != null && data.times[name] && (failed.has(name) || late && pending.has(name))).map(name => data.times[name]);
+    data.savedAt = old.length ? Math.min(...old) : null;
     show(data);
+  };
+  async function fill(wanted, entryOf) {
+    await Promise.all(wanted.map(async name => {
+      const entry = await entryOf(name);
+      if (!entry || data[name] != null || !pending.has(name) && !failed.has(name)) return;
+      data[name] = entry.value;
+      data.times[name] = entry.at;
+    }));
   }
-  const start = page && !last ? showLastVisit() : show(data);
+  const savedEntry = name => sources[name].saved?.() ?? (stored(name) ? recallEntry(stored(name), SAVED_MS) : null);
+  async function showLastVisit() {
+    await fill(names.filter(stored), name => recallEntry(stored(name), LAST_VISIT_MS));
+    showSoFar();
+  }
+  const start = page && !last ? showLastVisit() : showSoFar();
+  const timer = page && !last ? setTimeout(async () => {
+    await fill([...pending], savedEntry);
+    if (pending.size) showSoFar(!data.reached);
+  }, savedAfter) : null;
   await Promise.all([start, ...names.map(async name => {
     try {
       data[name] = await withRetries(sources[name], waits);
+      data.times[name] = Date.now();
+      if (!sources[name].saved) data.reached = true;
       if (stored(name)) remember(stored(name), data[name]);
     } catch (reason) {
       console.warn(name, reason);
       errors.push(`${labelOf(name, station)} data could not be updated.`);
+      failed.add(name);
+      if (page) await fill([name], savedEntry);
     }
     pending.delete(name);
-    show(data);
+    showSoFar();
   })]);
+  clearTimeout(timer);
+  return data;
 }

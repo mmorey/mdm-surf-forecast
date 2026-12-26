@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cached, recall, remember } from "../js/store.js";
+import { cached, recall, recallEntry, remember } from "../js/store.js";
 
 const MINUTE = 6e4;
 
@@ -20,6 +20,15 @@ test("a value from the future is not used, because the clock changed", async t =
   await remember("clock", "value");
   t.mock.timers.setTime(1e12 - MINUTE);
   assert.equal(await recall("clock", MINUTE), null);
+});
+
+test("an entry says when it was kept", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1e12 });
+  await remember("entry", "value");
+  t.mock.timers.tick(9 * MINUTE);
+  assert.deepEqual(await recallEntry("entry", 10 * MINUTE), { at: 1e12, value: "value" });
+  t.mock.timers.tick(MINUTE);
+  assert.equal(await recallEntry("entry", 10 * MINUTE), null);
 });
 
 test("a load that fails is not kept", async () => {

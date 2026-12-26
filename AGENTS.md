@@ -31,12 +31,19 @@ node --test --test-name-pattern="crosses north" test/swells.test.js   # one test
 1. `js/sources.js` defines the sources: `sourcesFor(shore)` for a shore page and `overviewSources(shores)` for the overview. Its `load…` functions download, and its `read…` functions turn a reply into page data. `js/parse.js` reads the raw text and binary formats.
 2. `loadAll` calls the page's `show(data)` once at the start and again after each source answers. So `show` must work with any part of `data` missing. `data.pending` separates "Loading…" from "No data available."
 3. A source that fails keeps its last value and adds a message to `data.errors`.
-4. `js/store.js` keeps replies in IndexedDB: the PacIOOS waves and the forecast check for 2 hours, and the other page data for 1 hour, to show on the next visit until the new values arrive. It must never hold warnings. When you change the shape of any page data, raise `VERSION` there.
+4. `js/store.js` keeps replies in IndexedDB: the PacIOOS waves and the forecast check for 2 hours, and the other page data for 1 hour, to show on the next visit until the new values arrive. When a source does not answer, `loadAll` uses values up to 24 hours old and sets `data.savedAt`, and `problemsOf` in `js/page.js` tells the reader. It must never hold warnings. When you change the shape of any page data, raise `VERSION` there.
 5. `keepFresh` in `js/page.js` runs the load again every 10 minutes and when the reader returns to the page.
 6. `placeTimeline` in `js/page.js` moves the time slider in the page: at the bottom of the screen on a phone, above the content that it moves on a wider screen.
 7. Boxes keep their space while their data loads, so that the page does not jump. `main` has the class `waiting` until the first `show`, `holdWarnings` keeps room for the warnings, and `style.css` sets minimum heights. After a layout change, check the layout shift score in Lighthouse.
 
 Every source loads directly in the browser, so a new source must allow requests from other sites (CORS). NDBC and NOMADS carry the same buoy and forecast data but do not allow them. The Hawaii Department of Health does not either, so its brown water advisories come through safetoswimhawaii.com, an independent site that can change or stop. The PacIOOS server is small: make one request at a time and keep the 2-hour cache. That is why the Pacific map (`js/pacific.js`) waits for the page data and for the reader to scroll near it.
+
+### Use without a connection
+
+- `sw.js` keeps a copy of the site files, so that the site opens without a connection. It never handles weather data. It takes each page and its files from one copy. After a visit it compares the copy with the site, so a reader gets a new version on the next page or when they return to the app, not at once.
+- **Add each new file to `FILES` in `sw.js`, and each new or changed photo with its size in bytes to `PHOTOS`.** A changed photo is downloaded again only when its size there changes. `test/copy.test.js` checks both lists.
+- It is off at `localhost`, so that you always see your changes. To try it, open http://127.0.0.1:8051 instead. The built-in browser of the Claude app does not run it, so use Chrome.
+- Safari deletes the storage of a site that the reader has never tapped, so tap the page before you test there.
 
 ### Swells
 

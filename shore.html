@@ -138,7 +138,7 @@
 </main>
 <script type="module">
 import { SHORES } from "./js/shores.js";
-import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, placeTimeline, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
+import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, placeTimeline, point, problemsOf, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
 import "./js/settings.js";
 import { aboutAMile, chartHeight, chartSpeed, distanceText, heightGap, heightRange, heightText, heightUnitName, isMetric, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
@@ -869,7 +869,7 @@ function drawCharts() {
 function show(latest) {
   data = latest;
   document.querySelector("main").classList.remove("waiting");
-  const problems = [...data.errors], { station, buoy, forecast } = data;
+  const problems = [...problemsOf(data)], { station, buoy, forecast } = data;
   if (buoy) {
     $("updated").textContent = `${station.buoy.name} ${station.buoy.ndbc}, ${local(buoy.time, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
     if (Date.now() - Date.parse(buoy.time) > 3 * 36e5) problems.push("The latest buoy reading is more than 3 hours old.");

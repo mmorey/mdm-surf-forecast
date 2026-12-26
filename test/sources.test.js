@@ -181,6 +181,37 @@ test("the last visit shows until each source answers, but never its warnings", a
   assert.equal(shown.at(-1).errors.length, 4);
 });
 
+test("without an answer, data up to a day old shows with its time, but never old warnings", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1e12 });
+  const names = ["tide", "north_warnings", "brown_water"], page = "saved page";
+  await loadAll(SHORES.north, null, () => {}, { sources: Object.fromEntries(names.map(name => [name, async () => "old"])), page });
+  const offline = Object.fromEntries(names.map(name => [name, async () => { throw new Error("offline"); }]));
+  t.mock.timers.tick(20 * 36e5);
+  const saved = await loadAll(SHORES.north, null, () => {}, { sources: offline, waits: [], page });
+  assert.deepEqual([...names.map(name => saved[name]), saved.reached, saved.savedAt], ["old", null, null, false, 1e12]);
+  const again = await loadAll(SHORES.north, saved, () => {}, { sources: offline, waits: [], page });
+  assert.deepEqual([again.tide, again.savedAt], ["old", 1e12]);
+  const back = await loadAll(SHORES.north, again, () => {}, { sources: { tide: async () => "new" }, page });
+  assert.deepEqual([back.tide, back.reached, back.savedAt], ["new", true, null]);
+  t.mock.timers.tick(24 * 36e5);
+  const late = await loadAll(SHORES.north, null, () => {}, { sources: offline, waits: [], page });
+  assert.deepEqual([late.tide, late.savedAt], [null, null]);
+});
+
+test("saved data shows while the sources are slow, and gives way to the answer", async t => {
+  const now = Date.now(), shown = [];
+  t.mock.timers.enable({ apis: ["Date"], now: now - 5 * 36e5 });
+  await loadAll(SHORES.north, null, () => {}, { sources: { tide: async () => "old" }, page: "slow page" });
+  t.mock.timers.setTime(now);
+  let answer;
+  const loading = loadAll(SHORES.north, null, latest => { shown.push([latest.tide, latest.savedAt]); },
+    { sources: { tide: () => new Promise(resolve => { answer = resolve; }) }, page: "slow page", savedAfter: 5 });
+  await new Promise(resolve => setTimeout(resolve, 60));
+  answer("new");
+  await loading;
+  assert.deepEqual(shown, [[null, null], ["old", now - 5 * 36e5], ["new", null]]);
+});
+
 test("a new value is never replaced by the one from the last visit", async () => {
   await loadAll(SHORES.north, null, () => {}, { sources: { tide: async () => "old" }, page: "quick" });
   let data;

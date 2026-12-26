@@ -100,8 +100,8 @@ export const capital = text => text[0].toUpperCase() + text.slice(1);
 export const isStale = wind => Date.now() - Date.parse(wind.history.at(-1).time) > 3 * 36e5;
 
 
-export function showDays(t0, t1, now, root = $("time-days")) {
-  const width = root.clientWidth, thumb = 24;
+export function showDays(t0, t1, now) {
+  const root = $("time-days"), width = root.clientWidth, thumb = 24;
   const x = t => thumb / 2 + (t - t0) / (t1 - t0) * (width - thumb), dayWidth = x(t0 + 864e5) - x(t0);
   root.setAttribute("viewBox", `0 0 ${width} 20`);
   root.replaceChildren();

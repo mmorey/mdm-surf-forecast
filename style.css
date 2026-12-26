@@ -196,6 +196,8 @@ a { color: inherit; }
 .ocean .home { stroke: var(--wind); stroke-width: 4px; }
 #ocean-status:empty { display: none; }
 .time[hidden] { display: none; }
+/* The ring hides the cards that scroll under the rounded corners and through the gap below. */
+.stick.bar { margin: 0 0 16px; border: 0; border-radius: 12px; box-shadow: 0 0 0 10px var(--page); }
 .time-label { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .time-label button, .picks button { font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid var(--axis); border-radius: 8px; padding: 4px 10px; white-space: nowrap; cursor: pointer; }
 .time input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 36px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
@@ -269,7 +271,7 @@ details p { margin-top: 10px; font-size: 15px; }
   .overview #map-title { display: none; }
   .overview .map-frame { margin-top: 0; }
   .overview #all-warnings.warning, .overview p.warning { padding-block: 8px; }
-  .overview .time { margin: 6px 0 0; }
+  .stick.bar { margin-bottom: 10px; padding: 8px 10px 6px; }
   .overview footer { padding: 0 12px; }
   .overview footer .muted, .overview footer p { font-size: 12px; }
   .coast .arrow { width: 18px; height: 18px; }

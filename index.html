@@ -50,27 +50,24 @@
       <button type="button" id="preview"><span class="map" id="preview-map"></span><b id="preview-name"></b></button>
     </div>
     <div class="scale" id="scale" aria-hidden="true"></div>
-    <div class="time" id="time" hidden>
-      <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
-      <input type="range" id="time-slider" step="10800000" aria-label="Time shown on the map">
-      <svg id="time-days" height="20" aria-hidden="true"></svg>
-    </div>
     <p class="muted" id="map-note"></p>
   </section>
+  <div>
+    <div class="time stick bar" id="time" hidden>
+      <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
+      <input type="range" id="time-slider" step="10800000" aria-label="Time shown on both maps and for each shore">
+      <svg id="time-days" height="20" aria-hidden="true"></svg>
+    </div>
   <div class="coasts" id="coasts"></div>
   <section>
     <h2>Waves across the Pacific</h2>
     <div class="map ocean" id="ocean"></div>
     <div class="scale" id="ocean-scale" aria-hidden="true"></div>
     <p class="muted" id="ocean-status" role="status"></p>
-    <div class="time" id="ocean-time" hidden>
-      <div class="time-label"><strong id="ocean-label"></strong><button type="button" id="ocean-now" aria-label="Back to now">Now</button></div>
-      <input type="range" id="ocean-slider" step="43200000" aria-label="Time shown on the Pacific map">
-      <svg id="ocean-days" height="20" aria-hidden="true"></svg>
-    </div>
+    <p class="muted" id="ocean-label"></p>
     <div id="ocean-track" hidden>
       <h3>When could a swell reach Oahu?</h3>
-      <p class="muted">Tap the map, or choose the highest waves. Then move the slider to follow the swell.</p>
+      <p class="muted">Tap the map, or choose the highest waves. Then move the slider at the top to follow the swell.</p>
       <div class="picks"><span id="track-picks"></span><button type="button" id="track-clear" hidden>Clear</button></div>
       <div id="track" role="status" hidden>
         <strong id="track-title"></strong>
@@ -81,6 +78,7 @@
     </div>
     <p class="muted">The colors show the height of all waves together. The arrows show the way the strongest waves travel. The white dots mark the highest waves in the North Pacific and the South Pacific. Big waves far away can take days to reach Hawaii, and not all of them do.</p>
   </section>
+  </div>
   <footer class="muted">
     <p>Surf is the height of breaking waves for all beaches on that side, from trough to crest. Swell is the strongest swell at the buoy in open water.</p>
     <p>Data: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model and <a href="https://www.pacioos.hawaii.edu/waves/model-global/">global wave model</a>, University of Hawaii. <a href="https://cdip.ucsd.edu/">CDIP</a> buoys. Surf height, wind and warnings: <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a>. Brown water advisories: <a href="https://eha-cloud.doh.hawaii.gov/cwb/">Hawaii Department of Health</a>, through <a href="https://safetoswimhawaii.com/">Safe to Swim Hawaii</a>. Map photo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>.</p>
@@ -97,7 +95,7 @@
 import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { moveCrests } from "./js/crests.js";
-import { refreshPacific, startPacific } from "./js/pacific.js";
+import { pacificTimes, refreshPacific, showPacificAt, startPacific } from "./js/pacific.js";
 import { SHORES } from "./js/shores.js";
 import "./js/settings.js";
 import { ISLAND, joinWarnings, loadAll, overviewSources, timeSources } from "./js/sources.js";
@@ -210,14 +208,19 @@ function showMap() {
   }));
   labels.children[focused]?.focus();
 
-  $("time").hidden = !waves && !data.pending.has("waves");
-  $("time").style.visibility = waves ? "" : "hidden";
-  if (!waves) return;
-  const slider = $("time-slider"), [t0, t1] = [waves.times[0], waves.times.at(-1)];
+}
+
+const sliderTimes = () => data.waves?.times ?? pacificTimes();
+function showTime() {
+  const steps = sliderTimes();
+  $("time").hidden = !steps && !data.pending.has("waves");
+  $("time").style.visibility = steps ? "" : "hidden";
+  if (!steps) return;
+  const slider = $("time-slider"), [t0, t1] = [steps[0], steps.at(-1)];
   slider.min = t0;
   slider.max = t1;
-  slider.value = t;
-  $("time-label").textContent = picked == null ? "Now" : dayAndTime(waves.times[step]);
+  slider.value = picked ?? Date.now();
+  $("time-label").textContent = picked == null ? "Now" : dayAndTime(picked);
   slider.setAttribute("aria-valuetext", $("time-label").textContent);
   $("time-now").style.visibility = picked == null ? "hidden" : "visible";
   showDays(t0, t1, Date.now());
@@ -287,6 +290,7 @@ function show(latest) {
     showWarnings(loaded.length === SHORE_LIST.length ? joinWarnings(loaded.map(({ key, name }) => [name.replace(", Oahu", ""), data[`${key}_warnings`]])) : null,
       data.brown_water ? waterWarnings(data.brown_water, null, monthDay) : []);
   showMap();
+  showTime();
   showCoasts();
   showNotice();
 }
@@ -302,7 +306,9 @@ function pick(t) {
   picked = t;
   if (t != null && !timesAsked) loadTimes();
   showMap();
+  showTime();
   showCoasts();
+  showPacificAt(t);
 }
 
 shoreLinks(SHORES, null);
@@ -320,10 +326,10 @@ $("preview").addEventListener("click", () => {
   showView();
   if (data) showMap();
 });
-$("time-slider").addEventListener("input", e => { pick(nearest(data.waves.times.map(t => ({ t })), Number(e.target.value)).t); });
+$("time-slider").addEventListener("input", e => { pick(nearest(sliderTimes().map(t => ({ t })), Number(e.target.value)).t); });
 $("time-now").addEventListener("click", () => { pick(null); $("time-slider").focus(); });
 let resizing;
-addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (data) showMap(); }, 100); });
+addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (data) { showMap(); showTime(); } }, 100); });
 let ready;
 keepFresh(() => {
   const loaded = loadAll(null, data, show, { sources: overviewSources(SHORES), page: "oahu" });
@@ -331,7 +337,7 @@ keepFresh(() => {
   if (timesAsked) loaded.then(loadTimes);
   return ready = loaded;
 });
-startPacific(ready);
+startPacific(ready, () => { if (data) showTime(); });
 </script>
 </body>
 </html>

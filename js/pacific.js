@@ -1,5 +1,5 @@
 import { OCEAN, paintBands, showScale } from "./bands.js";
-import { $, compass, dayAndTime, el, local, nearest, sec, showDays, svg, whenNear } from "./page.js";
+import { $, compass, dayAndTime, el, local, nearest, sec, svg, whenNear } from "./page.js";
 import { PACIFIC, pacificDirections, pacificWaves } from "./sources.js";
 import { bearing, bestAimed, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
 import { distanceText, isMetric, roughHeight } from "./units.js";
@@ -18,7 +18,7 @@ const SNAP_PX = 24, NEAREST_MILES = 200;
 // On a narrower map the ocean names would take the place of the arrows on the way to Oahu.
 const NAMES_FROM_PX = 560;
 
-let waves = null, directions = null, failed = false, picked = null, width = 0, height = 0, painted = null;
+let waves = null, directions = null, failed = false, picked = null, shown = null, width = 0, height = 0, painted = null;
 // The place that the reader chose, and the time when its waves leave.
 let track = null, highest = [];
 const host = $("ocean"), colors = el("canvas", { "aria-hidden": "true" }), labels = svg("svg", { role: "img" });
@@ -139,7 +139,7 @@ function draw() {
   height = Math.round(width * HEIGHT_SHARE);
   host.style.height = `${height}px`;
   labels.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  $("ocean-time").hidden = $("ocean-track").hidden = !waves;
+  $("ocean-track").hidden = !waves;
   const named = width < NAMES_FROM_PX ? [] : OCEANS;
   const nameOf = ({ name, at }) => { const [x, y] = toMap(...at); return svg("text", { x, y, "text-anchor": "middle" }, name); };
   if (!waves) {
@@ -148,7 +148,7 @@ function draw() {
     return labels.replaceChildren(...named.map(nameOf), ...label(...OAHU, "Oahu", "home"));
   }
   $("ocean-status").textContent = "";
-  const now = Date.now(), { t } = nearest(moments(), picked ?? now), step = waves.times.indexOf(t);
+  const { t } = nearest(moments(), picked ?? Date.now()), step = waves.times.indexOf(t);
   const key = [t, waves.times[0], width, isMetric()].join();
   if (key !== painted) {
     painted = key;
@@ -162,19 +162,20 @@ function draw() {
   labels.replaceChildren(...(track ? trackLine(t) : []), ...named.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, roughHeight(p.feet), "peak")), ...label(...OAHU, "Oahu", "home"));
   if (directions) labels.prepend(...arrows(step));
   labels.setAttribute("aria-label", `Wave heights across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${roughHeight(p.feet)}`).join(". ")}.`);
-
-  const slider = $("ocean-slider"), [t0, t1] = [waves.times[0], waves.times.at(-1)];
-  slider.min = t0;
-  slider.max = t1;
-  slider.value = t;
-  $("ocean-label").textContent = picked == null ? `Now, ${dayAndTime(t)}` : dayAndTime(t);
-  slider.setAttribute("aria-valuetext", $("ocean-label").textContent);
-  $("ocean-now").style.visibility = picked == null ? "hidden" : "visible";
-  showDays(t0, t1, now, $("ocean-days"));
+  shown = t;
+  $("ocean-label").textContent = `Shows ${dayAndTime(t)}. This map has 12-hour steps.`;
   showTrack();
 }
 
-let near = false, loading = false;
+export const pacificTimes = () => waves?.times ?? null;
+
+/** Show the step nearest to `t`, or to the current time when `t` is null. */
+export function showPacificAt(t) {
+  picked = t;
+  if (waves && nearest(moments(), t ?? Date.now()).t !== shown) draw();
+}
+
+let near = false, loading = false, loaded = () => {};
 /** Load the ocean once the reader is near the map, or again when the kept reply is too old. */
 export async function refreshPacific() {
   if (!near || loading) return;
@@ -193,10 +194,12 @@ export async function refreshPacific() {
   }
   loading = false;
   draw();
+  loaded();
 }
 
-/** `ready` settles when the page has its own data, so that the small PacIOOS server gets one request at a time. */
-export function startPacific(ready) {
+/** `ready` settles when the page has its own data, so that the small PacIOOS server gets one request at a time. `onLoad` runs after each load. */
+export function startPacific(ready, onLoad) {
+  loaded = onLoad;
   const scale = () => showScale($("ocean-scale"), OCEAN);
   scale();
   draw();
@@ -209,8 +212,6 @@ export function startPacific(ready) {
   }));
   $("track-clear").addEventListener("click", () => { track = null; draw(); $("track-picks").firstElementChild.focus(); });
   addEventListener("unitschange", () => { scale(); draw(); });
-  $("ocean-slider").addEventListener("input", e => { picked = nearest(moments(), Number(e.target.value)).t; draw(); });
-  $("ocean-now").addEventListener("click", () => { picked = null; draw(); $("ocean-slider").focus(); });
   let resizing;
   addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(draw, 100); });
 }

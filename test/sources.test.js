@@ -4,7 +4,7 @@ import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loa
 import { shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";
-import { directionAt, heightAt, highestIn, insideModel, nearestValue, spotFeet, stepAt } from "../js/waves.js";
+import { directionAt, heightAt, highestIn, insideModel, nearestValue, peaksIn, spotFeet, stepAt } from "../js/waves.js";
 
 const SPECTRA = `Dataset {
     Int32 waveTime[waveTime = 3];
@@ -313,6 +313,13 @@ test("the Pacific keeps east longitudes and has a step at the current hour", asy
   assert.ok(Math.abs(feet - 9.84) < 0.01);
   assert.deepEqual([lon, lat], [181, 0]);
   await assert.rejects(loadPacific(async () => toArrayBuffer(gridReply(["Thgt"], [START], [0, 1], [179, 180], () => 1)), START + HOUR), /not run recently/);
+});
+
+test("each area of high waves has one peak, highest first", () => {
+  const lons = [0, 2, 4, 6, 8, 10, 12], metres = [5, 9, 6, NaN, 7, 6, 3];
+  const peaks = peaksIn({ lats: [0], lons, heights: metres }, 0, 15, 4);
+  assert.deepEqual(peaks.map(p => p.lon), [2, 8]);
+  assert.deepEqual(peaksIn({ lats: [0], lons, heights: metres }, 0, 40, 4), []);
 });
 
 test("the Pacific directions start at the same time as the heights", async () => {

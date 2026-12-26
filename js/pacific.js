@@ -3,13 +3,16 @@ import { $, compass, dayAndTime, el, local, nearest, sec, showDays, svg, whenNea
 import { PACIFIC, pacificDirections, pacificWaves } from "./sources.js";
 import { bearing, bestAimed, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
 import { distanceText, isMetric, roughHeight } from "./units.js";
-import { directionAt, heightAt, highestIn } from "./waves.js";
+import { directionAt, heightAt, highestIn, peaksIn } from "./waves.js";
 
 const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
 // West, south, east, north. The areas leave out the Atlantic, the Arctic and the seas behind Asia.
 const OCEANS = [{ name: "North Pacific", area: [143, 20, 236, 59], at: [205, 32] }, { name: "South Pacific", area: [155, -57, 283, -12], at: [220, -24] }];
 const OAHU = [202.03, 21.47];
 const ARROW = "M0 -8L4.5 -1H1.2V8H-1.2V-1H-4.5Z", ARROW_ROOM = 24, EDGE_ROOM = 12;
+const MAIN_SWELL = { feet: 15, apart: 8 };
+// How far from its peak a main swell's arrow can sit, in degrees, and the share of the peak height it must still have.
+const PEAK_REACH = 14, PEAK_SHARE = 0.4;
 const PERIODS = [18, 15, 12];
 const SNAP_PX = 24, NEAREST_MILES = 200;
 // On a narrower map the ocean names would take the place of the arrows on the way to Oahu.
@@ -96,18 +99,39 @@ function pickPlace(event) {
   if (heightAt(waves, 0, lon, lat)?.sea >= 0.5) startTrack(lon, lat);
 }
 
-/** Arrows point the way the waves travel, and leave the labels free. */
+/** For each main swell, the direction point nearest its peak where an arrow is clear of the dots and labels. */
+function peakSpots(step, texts) {
+  const dots = [...labels.querySelectorAll("circle")].map(dot => [Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy"))]), spots = [];
+  const clear = (x, y) => x > 9 && y > 9 && x < width - 9 && y < height - 9 && !dots.some(([px, py]) => Math.hypot(px - x, py - y) < 13)
+    && !texts.some(box => x > box.x - 9 && x < box.x + box.width + 9 && y > box.y - 7 && y < box.y + box.height + 7) && !spots.some(([px, py]) => Math.hypot(px - x, py - y) < 18);
+  const points = directions.lats.flatMap(lat => directions.lons.map(lon => ({ lon, lat, at: toMap(lon, lat) }))).filter(p => directionAt(directions, step, p.lon, p.lat) != null);
+  for (const peak of peaksIn(waves, step, MAIN_SWELL.feet, MAIN_SWELL.apart)) {
+    const away = p => Math.hypot(p.lon - peak.lon, p.lat - peak.lat);
+    const [best] = points.filter(p => away(p) <= PEAK_REACH && clear(...p.at) && heightAt(waves, step, p.lon, p.lat)?.ft >= peak.feet * PEAK_SHARE).sort((a, b) => away(a) - away(b));
+    if (best) spots.push(best.at);
+  }
+  return spots;
+}
+
+function arrowAt(step, x, y) {
+  const [lon, lat] = toLonLat(x, y), from = directionAt(directions, step, lon, lat);
+  if (from == null) return null;
+  // The map makes a degree of longitude as wide as a degree of latitude, so away from the equator it stretches east and west.
+  const angle = from * Math.PI / 180, turn = Math.atan2(-Math.sin(angle) / Math.cos(lat * Math.PI / 180), -Math.cos(angle)) * 180 / Math.PI;
+  return svg("path", { d: ARROW, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed()})` });
+}
+
+/** Arrows point the way the waves travel, and leave the labels free. The regular rows give way to the arrows of the main swells. */
 function arrows(step) {
-  const { lats, lons } = directions, taken = [...labels.querySelectorAll("text")].map(text => text.getBBox());
+  const { lats, lons } = directions, taken = [...labels.querySelectorAll("text")].map(text => text.getBBox()), spots = peakSpots(step, taken);
   const free = (x, y) => !taken.some(box => x > box.x - 22 && x < box.x + box.width + 10 && y > box.y - 14 && y < box.y + box.height + 14);
   const every = Math.ceil(ARROW_ROOM / (width * (lons[1] - lons[0]) / (EAST - WEST)));
-  return lats.flatMap((lat, j) => lons.map((lon, i) => {
-    const from = directionAt(directions, step, lon, lat), [x, y] = toMap(lon, lat);
-    if (j % every || i % every || from == null || x < 8 || y < 8 || x > width - 8 || y > height - 8 || !free(x, y)) return null;
-    // The map makes a degree of longitude as wide as a degree of latitude, so away from the equator it stretches east and west.
-    const angle = from * Math.PI / 180, turn = Math.atan2(-Math.sin(angle) / Math.cos(lat * Math.PI / 180), -Math.cos(angle)) * 180 / Math.PI;
-    return svg("path", { d: ARROW, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed()})` });
+  const rows = lats.flatMap((lat, j) => lons.map((lon, i) => {
+    const [x, y] = toMap(lon, lat);
+    if (j % every || i % every || spots.some(([px, py]) => Math.hypot(px - x, py - y) < 20) || x < 8 || y < 8 || x > width - 8 || y > height - 8 || !free(x, y)) return null;
+    return [x, y];
   })).filter(Boolean);
+  return [...spots, ...rows].map(([x, y]) => arrowAt(step, x, y)).filter(Boolean);
 }
 
 function draw() {

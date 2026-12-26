@@ -61,6 +61,13 @@ export function highestIn({ lats, lons, heights }, step, [west, south, east, nor
   return best;
 }
 
+/** Every place of at least `least` feet with no higher waves within `apart` degrees, highest first. */
+export function peaksIn({ lats, lons, heights }, step, least, apart) {
+  const places = lats.flatMap((lat, j) => lons.map((lon, i) => ({ feet: heights[(step * lats.length + j) * lons.length + i] * FEET, lon, lat })))
+    .filter(p => p.feet >= least).sort((a, b) => b.feet - a.feet);
+  return places.filter((p, i) => !places.slice(0, i).some(q => Math.hypot(q.lon - p.lon, q.lat - p.lat) <= apart));
+}
+
 export function spotFeet({ lats, lons, heights }, step, lon, lat) {
   const [near, far] = SPOT_RING_MILES, across = MILES_PER_DEGREE * Math.cos(lat * Math.PI / 180);
   let total = 0, count = 0;

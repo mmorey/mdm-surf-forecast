@@ -92,6 +92,7 @@
           <tr><td>Wind forecast</td><td>National Weather Service forecast for the map square at each beach</td><td>Several times a day</td></tr>
           <tr><td>Surf height at the beach</td><td>National Weather Service <a href="https://api.weather.gov/products/types/SRF/locations/HFO/latest">Surf Zone Forecast for Hawaii</a></td><td>Two or three times a day</td></tr>
           <tr><td>Warnings</td><td>National Weather Service active alerts for the land at each beach</td><td>When they change</td></tr>
+          <tr><td>Brown water advisories</td><td><a href="https://eha-cloud.doh.hawaii.gov/cwb/">Hawaii Department of Health</a>, through <a href="https://safetoswimhawaii.com/">Safe to Swim Hawaii</a></td><td>When they change</td></tr>
           <tr><td>Tide</td><td>NOAA tide predictions for the nearest station on each shore</td><td>Calculated ahead of time</td></tr>
           <tr><td>Sunrise and sunset</td><td>Calculated on this page from the date and the location of each beach. See <a href="#sun">how</a></td><td>Every time the page checks for new data</td></tr>
           <tr><td>Coastline photos</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos, stored with these pages. The shore photos are cut out along the U.S. Census Bureau coastline</td><td>Rarely</td></tr>
@@ -708,6 +709,7 @@
     <p>Swell height and surf height are different numbers. Swell height is for open water at the buoy. Surf height is the face of a breaking wave, from trough to crest, and it is often much larger.</p>
     <p>Forecasters at the National Weather Service in Honolulu write the surf height forecast. There is one range for all the north-facing shores of Oahu, and one each for south, west and east, so a single beach can be smaller or larger. They say that waves larger than the range arrive from time to time. We show their numbers without any change.</p>
     <p>The warnings at the top of the report include every active alert for the land around the beach in the table, so some can be about floods or wind.</p>
+    <p>Brown water advisories come from the Hawaii Department of Health. Rain washes dirt, sewage and other pollution into the sea, and the department posts an advisory for the places it affects. Its server does not let other websites read the advisories, so we get them from Safe to Swim Hawaii, an independent site that passes them on. We sort them by shore from the place names. An advisory for a place that we do not know shows on every shore. No advisory does not mean that the water was tested. We do not show sewage spills or high bacteria counts.</p>
   </section>
 
   <section>
@@ -738,7 +740,7 @@
       <li>Two swells with the same period can still show up as one, with a direction between the two, when one is much smaller or they come from nearly the same side. When we do separate them, their directions are rounded to 10°.</li>
       <li>One broad swell with peaks on both sides of a group limit (6 or 10 seconds) shows up as two swells.</li>
       <li>A small change in energy can split or join swells from one hour to the next.</li>
-      <li>The report can miss a warning if a source does not load. Check the <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a> for surf warnings before you go out.</li>
+      <li>The report can miss a warning if a source does not load. Check the <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a> for surf warnings and the <a href="https://eha-cloud.doh.hawaii.gov/cwb/">Department of Health</a> for brown water before you go out.</li>
     </ul>
   </section>
   <footer class="muted">

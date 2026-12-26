@@ -83,13 +83,13 @@
   </section>
   <footer class="muted">
     <p>Surf is the height of breaking waves for all beaches on that side, from trough to crest. Swell is the strongest swell at the buoy in open water.</p>
-    <p>Data: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model and <a href="https://www.pacioos.hawaii.edu/waves/model-global/">global wave model</a>, University of Hawaii. <a href="https://cdip.ucsd.edu/">CDIP</a> buoys. Surf height, wind and warnings: <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a>. Map photo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>.</p>
+    <p>Data: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model and <a href="https://www.pacioos.hawaii.edu/waves/model-global/">global wave model</a>, University of Hawaii. <a href="https://cdip.ucsd.edu/">CDIP</a> buoys. Surf height, wind and warnings: <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a>. Brown water advisories: <a href="https://eha-cloud.doh.hawaii.gov/cwb/">Hawaii Department of Health</a>, through <a href="https://safetoswimhawaii.com/">Safe to Swim Hawaii</a>. Map photo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>.</p>
     <p><a href="method.html">How it works</a></p>
     <p><a href="https://oahuswell.com/">Oahu Swell</a> was created by <a href="https://matthewmorey.com/">Matthew Morey</a> and is <a href="https://github.com/mmorey/mdm-surf-forecast">open source</a>.</p>
   </footer>
 </main>
 <script type="module">
-import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
+import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { moveCrests } from "./js/crests.js";
 import { refreshPacific, startPacific } from "./js/pacific.js";
@@ -97,6 +97,7 @@ import { SHORES } from "./js/shores.js";
 import "./js/settings.js";
 import { ISLAND, joinWarnings, loadAll, overviewSources } from "./js/sources.js";
 import { aboutAMile, heightRange, heightText, isMetric, speedText } from "./js/units.js";
+import { waterWarnings } from "./js/water.js";
 import { spotFeet, stepAt } from "./js/waves.js";
 
 const SHORE_LIST = Object.values(SHORES);
@@ -263,7 +264,8 @@ function show(latest) {
   document.querySelector("main").classList.remove("waiting");
   const names = SHORE_LIST.map(({ key }) => `${key}_warnings`), loaded = SHORE_LIST.filter(({ key }) => data[`${key}_warnings`]);
   if (!names.some(name => data.pending.has(name)))
-    showWarnings(loaded.length === SHORE_LIST.length ? joinWarnings(loaded.map(({ key, name }) => [name.replace(", Oahu", ""), data[`${key}_warnings`]])) : null);
+    showWarnings(loaded.length === SHORE_LIST.length ? joinWarnings(loaded.map(({ key, name }) => [name.replace(", Oahu", ""), data[`${key}_warnings`]])) : null,
+      data.brown_water ? waterWarnings(data.brown_water, null, monthDay) : []);
   showMap();
   showCoasts();
   $("notice").textContent = data.errors.join(" ");

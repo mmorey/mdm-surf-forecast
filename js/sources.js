@@ -1,12 +1,15 @@
 import { DAYS_BEFORE } from "./check.js";
 import { MOMENTS, parseBulletin, parseBuoy, parseGrids, parseHeights, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import * as swells from "./swells.js";
+import { plain } from "./water.js";
 
 // NDBC and NOMADS publish the same data, but they do not allow browser requests.
 const CDIP = "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime";
 const WAVE_MODEL = "https://noaa-gfs-bdp-pds.s3.amazonaws.com";
 const OCEAN_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ww3_global.dods";
 const NEARSHORE_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_oahu.dods";
+// The Department of Health does not allow browser requests. This independent site passes its advisories on.
+const BROWN_WATER = "https://safetoswimhawaii.com/.netlify/functions/api";
 const MPH_PER_KMH = 0.621371;
 const HOUR = 36e5;
 const READINGS_PER_HOUR = 2;
@@ -195,6 +198,13 @@ export function readWarnings({ features }) {
   return { list: features.map(f => f.properties).filter(p => p.status === "Actual" && p.messageType !== "Cancel").map(parseWarning).sort((a, b) => rankOf(a) - rankOf(b)) };
 }
 
+export function readBrownWater({ dohReachable, active }) {
+  if (dohReachable !== true || !Array.isArray(active)) throw new Error("no advisories from the Department of Health");
+  return { list: active.filter(a => a.type === "Brown Water Advisory" && a.status === "Open" && (a.statewide || plain(a.island) === "oahu"))
+    .map(a => ({ place: a.location || a.title.replace(/^Brown Water Advisory,? (at |for )?/, ""), everywhere: a.statewide || a.islandWide, posted: stamp(`${a.issuanceDate.slice(0, 19)}Z`), cause: a.cause?.trim().replace(/\.$/, "") || null })) };
+}
+const loadBrownWater = async () => readBrownWater(await fetchJson(BROWN_WATER));
+
 export const readSurf = ({ issuanceTime, productText }, facing) => ({ issued: stamp(issuanceTime), ...parseSurfForecast(productText, facing) });
 
 function tideUrl({ id }) {
@@ -214,6 +224,7 @@ export const sourcesFor = ({ buoy, beach, winds, tide, facing, map }) => ({
   tide: async () => readTides(await fetchJson(tideUrl(tide))),
   surf_warnings: async () => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`)),
   surf_heights: async () => readSurf(await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest"), facing),
+  brown_water: loadBrownWater,
   waves: () => wavesFor(map.model, ["shgt"]),
 });
 
@@ -231,6 +242,7 @@ export function overviewSources(shores) {
       const product = await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest");
       return Object.fromEntries(all.map(({ key, facing }) => [key, readSurf(product, facing)]));
     }],
+    ["brown_water", loadBrownWater],
     ...each("buoy", async ({ buoy }) => readBuoy(await loadBuoy(buoy, fetchText, LATEST_HOURS))),
     ...each("wind", ({ winds: [station] }) => loadWind({ ...station, rows: Math.min(station.rows, LATEST_ROWS) })),
     ...each("warnings", async ({ beach }) => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`))),
@@ -250,7 +262,7 @@ export function joinWarnings(byShore) {
     ({ ...warning, text: [...text], where: shores.size === byShore.length ? "for all shores" : `for the ${[...shores].join(" and ")}` }));
 }
 
-const labelOf = (name, station) => name === "waves" ? "PacIOOS nearshore wave" : `NOAA ${name === "second_wind" ? `${station.winds[1].name} wind` : name.replaceAll("_", " ")}`;
+const labelOf = (name, station) => name === "waves" ? "PacIOOS nearshore wave" : name === "brown_water" ? "Brown water advisory" : `NOAA ${name === "second_wind" ? `${station.winds[1].name} wind` : name.replaceAll("_", " ")}`;
 
 const RETRY_WAITS = [2000, 8000];
 /** Phones cut connections when a page goes to the background, so one failure is not worth reporting. */

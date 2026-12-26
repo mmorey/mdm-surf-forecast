@@ -8,7 +8,7 @@ A static site that shows swell, wind and tide from public data for the north, so
 
 - `index.html` is the overview: a map of the whole island with moving waves and a card for each shore. `shore.html` is the full report for one shore. Old `/?shore=` links go to it.
 - The browser does the calculations: `js/swells.js` splits the buoy spectrum into swells, and `js/sources.js` loads the data.
-- The browser loads everything directly: the buoy spectra from CDIP, the wave model bulletin from NOAA's public S3 bucket, wind, warnings and surf heights from the National Weather Service, tide from NOAA CO-OPS and the waves on the maps from PacIOOS. There is no server and no scheduled job.
+- The browser loads everything directly: the buoy spectra from CDIP, the wave model bulletin from NOAA's public S3 bucket, wind, warnings and surf heights from the National Weather Service, tide from NOAA CO-OPS, the waves on the maps from PacIOOS, and brown water advisories from the Department of Health through Safe to Swim Hawaii. There is no server and no scheduled job.
 - PacIOOS runs a small server that times out when it gets about nine large requests at once. Each page makes one request and keeps the reply for 2 hours. The overview makes a second one for the Pacific map, but only when the reader scrolls near it and the first one is done.
 - `photos/` holds the coastline photos, built once from the USGS tile cache. They are transparent over the sea, beyond about 220 m from the Census Bureau 1:500,000 coastline. The USGS export service can take 30 seconds or fail, so the page does not call it.
 - `js/shores.js` lists the buoy, beach, wind stations, tide station and map for each shore. `?shore=south` (or `west`, `east`) picks one, and north is the default.

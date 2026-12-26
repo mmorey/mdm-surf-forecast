@@ -120,16 +120,17 @@
   <footer class="muted">
     <p>Swell heights, including the outlook, are for open water at the buoy. Heights on the map are for open water <span id="spot-distance"></span> from each spot. Only the surf numbers show breaking wave size.</p>
     <p>Groundswell is 10 seconds or longer. Wind swell is 6 to 10 seconds. Chop is under 6 seconds.</p>
-    <p>Data: <a id="buoy-link"></a> and the <a href="https://polar.ncep.noaa.gov/waves/">NOAA GFS wave model</a>. Wave heights on the map: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model, University of Hawaii. <span id="land-sources"></span> Surf height and warnings: <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a>. Map photo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>. The swell split is our own estimate.</p>
+    <p>Data: <a id="buoy-link"></a> and the <a href="https://polar.ncep.noaa.gov/waves/">NOAA GFS wave model</a>. Wave heights on the map: <a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS</a> nearshore wave model, University of Hawaii. <span id="land-sources"></span> Surf height and warnings: <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a>. Brown water advisories: <a href="https://eha-cloud.doh.hawaii.gov/cwb/">Hawaii Department of Health</a>, through <a href="https://safetoswimhawaii.com/">Safe to Swim Hawaii</a>. Map photo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>. The swell split is our own estimate.</p>
     <p><a href="method.html" id="method">How it works</a></p>
     <p><a href="https://oahuswell.com/">Oahu Swell</a> was created by <a href="https://matthewmorey.com/">Matthew Morey</a> and is <a href="https://github.com/mmorey/mdm-surf-forecast">open source</a>.</p>
   </footer>
 </main>
 <script type="module">
 import { SHORES } from "./js/shores.js";
-import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
+import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, point, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
 import "./js/settings.js";
 import { aboutAMile, chartHeight, chartSpeed, distanceText, heightGap, heightRange, heightText, heightUnitName, isMetric, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
+import { waterWarnings } from "./js/water.js";
 import { forecastCheck, loadAll } from "./js/sources.js";
 import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
 import { shareOf } from "./js/swells.js";
@@ -926,7 +927,7 @@ function show(latest) {
   }
   for (const [i, source] of WINDS.entries())
     if (data[source] && isStale(data[source])) problems.push(`The latest wind reading at ${station.winds[i].name} is more than 3 hours old.`);
-  if (data.surf_warnings || !data.pending.has("surf_warnings")) showWarnings(data.surf_warnings?.list ?? null);
+  if (data.surf_warnings || !data.pending.has("surf_warnings")) showWarnings(data.surf_warnings?.list ?? null, data.brown_water ? waterWarnings(data.brown_water, shore.key, monthDay) : []);
   showNow(data);
   showSurfOutlook(data.surf_heights);
   if (data.surf_heights && Date.now() - Date.parse(data.surf_heights.issued) > 24 * 36e5) problems.push("The surf height forecast is more than 24 hours old.");

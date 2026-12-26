@@ -1,5 +1,5 @@
 const ZONE = "Pacific/Honolulu";
-const FORECAST_OFFICE = "https://www.weather.gov/hfo/";
+const FORECAST_OFFICE = { name: "National Weather Service in Honolulu", href: "https://www.weather.gov/hfo/" };
 const HALVES = { AM: "morning", PM: "afternoon" };
 export const halfDay = (day, half) => day === "Today" ? `This ${HALVES[half]}` : day === "Tonight" ? `Tonight ${half === "PM" ? "before" : "after"} midnight` : `${day} ${HALVES[half]}`;
 const KINDS = { main: "groundswell", wind: "wind swell" };
@@ -41,6 +41,8 @@ export function arrow(direction, kind) {
 
 export const dayAndTime = t => `${local(t, { weekday: "short" })} ${local(t, { hour: "numeric", minute: "2-digit" }).replace(":00", "")}`;
 
+export const monthDay = t => local(t, { month: "long", day: "numeric" });
+
 export const clock = t => local(t, { hour: "numeric", minute: "2-digit" });
 
 const phone = matchMedia("(max-width: 560px)"), WARNINGS_KEY = `warnings:${location.pathname}${location.search}`;
@@ -54,21 +56,21 @@ export function holdWarnings() {
 }
 
 let shownWarnings;
-/** `list` is null when the warnings could not be loaded. A warning can say `where` it applies. */
-export function showWarnings(list) {
-  const box = $("warnings"), current = (list ?? []).filter(w => !w.ends || Date.parse(w.ends) > Date.now());
+/** `list` is null when the surf warnings could not be loaded. `water` has the brown water advisories. A warning can say `where` it applies. */
+export function showWarnings(list, water) {
+  const box = $("warnings"), current = [...list ?? [], ...water].filter(w => !w.ends || Date.parse(w.ends) > Date.now());
   const unknown = !list;
   if (!unknown) try { localStorage.setItem(WARNINGS_KEY, current.length); } catch {}
   // Drawing the same warnings again would close one that the reader has open.
   const key = JSON.stringify([unknown, current.map(w => [w, Date.parse(w.starts) > Date.now()])]);
   if (key === shownWarnings) return;
   shownWarnings = key;
-  if (unknown) box.replaceChildren(el("p", { class: "warning" }, "Surf warnings could not be loaded. Check the ", el("a", { href: FORECAST_OFFICE }, "National Weather Service"), "."));
-  else box.replaceChildren(...current.map(({ event, starts, ends, text, where }) => {
+  const failed = unknown ? [el("p", { class: "warning" }, "Surf warnings could not be loaded. Check the ", el("a", { href: FORECAST_OFFICE.href }, "National Weather Service"), ".")] : [];
+  box.replaceChildren(...failed, ...current.map(({ event, starts, ends, text, where, source = FORECAST_OFFICE }) => {
     const from = starts && Date.parse(starts) > Date.now() ? ` from ${dayAndTime(starts)}` : "", until = ends ? ` until ${dayAndTime(ends)}` : "";
     return el("details", { class: event.endsWith("Warning") ? "warning severe" : "warning" },
       el("summary", {}, el("strong", {}, event), (where ? ` ${where}` : "") + from + until), ...text.map(p => el("p", {}, p)),
-      el("p", {}, el("a", { href: FORECAST_OFFICE }, "National Weather Service in Honolulu")));
+      el("p", {}, el("a", { href: source.href }, source.name)));
   }));
   foldWarnings();
 }
@@ -76,7 +78,7 @@ export function showWarnings(list) {
 /** On a phone, two or more warnings fold into one line that names the most urgent one. */
 function foldWarnings() {
   if (!$("all-warnings")) return;
-  const box = $("all-warnings"), list = [...$("warnings").children], fold = phone.matches && list.length > 1;
+  const box = $("all-warnings"), list = [...$("warnings").children], fold = phone.matches && list.length > 1 && list.every(warning => warning.matches("details"));
   const line = fold ? `${list[0].querySelector("strong").textContent} and ${list.length - 1} more` : "";
   // The same line again means nothing changed, so a list that the reader opened stays open.
   if (box.dataset.line === line) return;

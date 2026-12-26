@@ -34,7 +34,7 @@ node --test --test-name-pattern="crosses north" test/swells.test.js   # one test
 4. `keepFresh` in `js/page.js` runs the load again every 10 minutes and when the reader returns to the page.
 5. Boxes keep their space while their data loads, so that the page does not jump. `main` has the class `waiting` until the first `show`, `holdWarnings` keeps room for the warnings, and `style.css` sets minimum heights. After a layout change, check the layout shift score in Lighthouse.
 
-Every source loads directly in the browser, so a new source must allow requests from other sites (CORS). NDBC and NOMADS carry the same buoy and forecast data but do not allow them. The PacIOOS server is small: make one request at a time and keep the 2-hour cache. That is why the Pacific map (`js/pacific.js`) waits for the page data and for the reader to scroll near it.
+Every source loads directly in the browser, so a new source must allow requests from other sites (CORS). NDBC and NOMADS carry the same buoy and forecast data but do not allow them. The Hawaii Department of Health does not either, so its brown water advisories come through safetoswimhawaii.com, an independent site that can change or stop. The PacIOOS server is small: make one request at a time and keep the 2-hour cache. That is why the Pacific map (`js/pacific.js`) waits for the page data and for the reader to scroll near it.
 
 ### Swells
 

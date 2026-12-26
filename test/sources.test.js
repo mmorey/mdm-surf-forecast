@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadWaves, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadWaves, readBrownWater, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";
 import { directionAt, heightAt, highestIn, insideModel, nearestValue, spotFeet, stepAt } from "../js/waves.js";
@@ -221,6 +222,39 @@ test("warnings come before advisories, and cancelled ones are dropped", () => {
   const { list } = readWarnings({ features: [row("Coastal Flood Statement"), row("High Surf Advisory"), row("High Surf Warning"), row("High Surf Watch", { messageType: "Cancel" })] });
   assert.deepEqual(list.map(w => w.event), ["High Surf Warning", "High Surf Advisory", "Coastal Flood Statement"]);
   assert.deepEqual(list[0], { event: "High Surf Warning", starts: "2026-12-23T16:00Z", ends: null, text: ["What: Surf of 20 feet.", "Stay out."] });
+});
+
+const advisory = (location, extra = {}) => ({ type: "Brown Water Advisory", status: "Open", island: "Oʻahu", statewide: false, islandWide: false,
+  title: `Brown Water Advisory at ${location}, Oʻahu`, location, issuanceDate: "2026-12-04T02:13:02.3500000Z", cause: "Rain.", ...extra });
+const waterFrom = (...active) => readBrownWater({ dohReachable: true, active });
+
+test("only open brown water advisories for Oahu count", () => {
+  const { list } = waterFrom(advisory("Waimea Bay"), advisory("Waimea Bay Landing", { island: "Kauaʻi" }), advisory("Sunset Beach", { status: "Closed" }),
+    advisory("Kailua Beach", { type: "Sewage Spill" }), advisory("", { island: "", statewide: true, title: "Brown Water Advisory, Statewide" }));
+  assert.deepEqual(list, [{ place: "Waimea Bay", everywhere: false, posted: "2026-12-04T02:13Z", cause: "Rain" }, { place: "Statewide", everywhere: true, posted: "2026-12-04T02:13Z", cause: "Rain" }]);
+  assert.throws(() => readBrownWater({ dohReachable: false, active: [] }), /no advisories/);
+});
+
+test("brown water advisories go to the shores that they name", () => {
+  const shores = place => shoresOf({ place, everywhere: false }).join(" ");
+  assert.equal(shores("Ka'ena Point to Waialua"), "north");
+  assert.equal(shores("Pua‘ena Pt Beach"), "north");
+  assert.equal(shores("Kahe Point to Yokohama Beach"), "west");
+  assert.equal(shores("Oneawa at Castles to Lanikai"), "east");
+  assert.equal(shores("Wai‘alae Beach Co. Park"), "south");
+  assert.equal(shores("Makapuu Beach Park"), "south east");
+  assert.equal(shores("East/Southeast Shores"), "south east");
+  assert.equal(shores("A new place"), "north south west east");
+});
+
+test("open brown water advisories join into one warning", () => {
+  const water = waterFrom(advisory("Waimea Bay"), advisory("Haleiwa"), advisory("Kailua Beach"), advisory("Makaha Beach"));
+  const where = key => waterWarnings(water, key, () => "December 3").map(w => w.where);
+  assert.deepEqual(where("north"), ["at Waimea Bay and Haleiwa"]);
+  assert.deepEqual(where("south"), []);
+  assert.deepEqual(where(null), ["at Waimea Bay, Haleiwa, Kailua Beach and 1 more"]);
+  assert.equal(waterWarnings(water, "east", () => "December 3")[0].text[0], "Kailua Beach: posted December 3. Cause: Rain.");
+  assert.deepEqual(waterWarnings(waterFrom(advisory("Oʻahu", { islandWide: true })), "west", () => "").map(w => w.where), ["for all of Oahu"]);
 });
 
 const HOUR = 36e5;

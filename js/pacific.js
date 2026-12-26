@@ -13,7 +13,8 @@ const ARROW = "M0 -8L4.5 -1H1.2V8H-1.2V-1H-4.5Z", ARROW_ROOM = 24, EDGE_ROOM = 1
 const MAIN_SWELL = { feet: 15, apart: 8 };
 // How far from its peak a main swell's arrow can sit, in degrees, and the share of the peak height it must still have.
 const PEAK_REACH = 14, PEAK_SHARE = 0.4;
-const PERIODS = [18, 15, 12];
+// Waves that miss Oahu by more degrees than this get no arrival time.
+const WIDEST_GAP = 60;
 const SNAP_PX = 24, NEAREST_MILES = 200;
 // On a narrower map the ocean names would take the place of the arrows on the way to Oahu.
 const NAMES_FROM_PX = 560;
@@ -36,16 +37,11 @@ function label(lon, lat, text, kind) {
 function trackLine(t) {
   const from = [track.lon, track.lat], path = Array.from({ length: 61 }, (_, i) => toMap(...placeAlong(from, OAHU, i / 60)).map(v => v.toFixed(1)).join(" "));
   const nodes = [svg("path", { d: `M${path.join("L")}`, class: "track" }), svg("circle", { cx: toMap(...from)[0], cy: toMap(...from)[1], r: 8, class: "start" })];
-  const fronts = PERIODS.map(period => ({ period, share: (t - track.leave) / travelMs(track.miles, period) })).filter(f => f.share > 0 && f.share < 1)
-    .map(({ period, share }) => ({ period, at: toMap(...placeAlong(from, OAHU, share)) }));
-  // Close to the start the fronts are together, so the fastest one gets its label first.
-  const taken = fronts.map(f => f.at);
-  for (const { period, at: [x, y] } of fronts) {
-    nodes.push(svg("circle", { cx: x, cy: y, r: 5, class: "front" }));
-    const spot = [x, y - 15];
-    if (taken.some(([px, py]) => (px !== x || py !== y) && Math.abs(px - spot[0]) < 26 && Math.abs(py - spot[1]) < 14)) continue;
-    taken.push(spot);
-    nodes.push(svg("text", { x, y: y - 10, "text-anchor": "middle" }, sec(period)));
+  const period = swellToOahu()?.period, share = period ? (t - track.leave) / travelMs(track.miles, period) : 0;
+  if (share > 0 && share < 1) {
+    const [x, y] = toMap(...placeAlong(from, OAHU, share));
+    const crowded = y < 24 || highest.some(p => { const [px, py] = toMap(p.lon, p.lat); return x > px - 25 && x < px + 65 && Math.abs(y - 15 - py) < 18; });
+    nodes.push(svg("circle", { cx: x, cy: y, r: 5, class: "front" }), svg("text", { x, y: crowded ? y + 19 : y - 10, "text-anchor": "middle" }, sec(period)));
   }
   return nodes;
 }
@@ -54,14 +50,22 @@ const place = ({ lon, lat }) => `${Math.abs(Math.round(lat))}° ${lat < 0 ? "S" 
 
 const arrival = t => `${local(t, { weekday: "short" })} ${local(t, { day: "numeric" })}, ${local(t, { hour: "numeric" })}`;
 
+const blocked = () => crossesLand(waves, [track.lon, track.lat], OAHU);
+const bestSwell = () => directions && bestAimed(waves, directions, waves.times.indexOf(track.leave), [track.lon, track.lat], OAHU);
+
+/** The swell from the chosen place, or null when its waves do not travel toward Oahu. */
+function swellToOahu() {
+  const best = bestSwell();
+  return best?.gap <= WIDEST_GAP && !blocked() ? best : null;
+}
+
 function describeTrack() {
-  const from = [track.lon, track.lat];
-  if (crossesLand(waves, from, OAHU)) return "Land is in the way, so little or none of this swell would reach Oahu.";
-  const best = directions && bestAimed(waves, directions, waves.times.indexOf(track.leave), from, OAHU);
-  if (!best) return "";
+  if (blocked()) return "Land is in the way, so little or none of this swell would reach Oahu.";
+  const best = bestSwell();
+  if (!best) return loading ? "Loading the wave period…" : "The wave period is not available, so there is no arrival time.";
   const which = `The high waves near there that aim best at Oahu are ${roughHeight(best.feet)} at ${sec(best.period)}`, gap = `${Math.round(best.gap)}°`;
   if (best.gap <= 30) return `${which}. They travel almost straight toward it (${gap} off the line).`;
-  if (best.gap <= 60) return `${which}. They travel partly toward it (${gap} off the line).`;
+  if (best.gap <= WIDEST_GAP) return `${which}. They travel partly toward it (${gap} off the line).`;
   return `The high waves near there do not travel toward Oahu, so expect little from them. The closest are ${gap} off the line.`;
 }
 
@@ -76,11 +80,11 @@ function showTrack() {
   if (!track) return;
   const miles = Math.round(track.miles / 50) * 50, cell = (title, text) => el("div", {}, el("strong", {}, title), el("p", { class: "muted" }, text));
   $("track-title").textContent = `Waves that leave ${place(track)} on ${dayAndTime(track.leave).replaceAll(" ", "\u00a0")}`;
-  $("track-times").replaceChildren(cell(distanceText(miles), `to Oahu, arriving from ${compass(bearing(OAHU, [track.lon, track.lat]))}`), ...PERIODS.map(period => {
-    const travel = travelMs(track.miles, period);
-    return cell(arrival(track.leave + travel), `${sec(period)} swell, after ${(travel / 864e5).toFixed(1)} days`);
-  }));
+  const swell = swellToOahu(), travel = swell && travelMs(track.miles, swell.period);
+  $("track-times").replaceChildren(...swell ? [cell(arrival(track.leave + travel), `estimated arrival, ${sec(swell.period)} swell, after ${(travel / 864e5).toFixed(1)} days`)] : [],
+    cell(distanceText(miles), `to Oahu, ${swell ? "arriving " : ""}from ${compass(bearing(OAHU, [track.lon, track.lat]))}`));
   $("track-note").textContent = describeTrack();
+  $("track-care").hidden = !swell;
 }
 
 function startTrack(lon, lat) {

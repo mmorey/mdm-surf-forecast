@@ -235,15 +235,18 @@ function showCoasts() {
   const cell = (label, icon, [value, detail], [brief, note]) => el("div", { class: "swell" }, icon,
     el("div", { class: "full" }, el("p", { class: "muted" }, label), el("strong", {}, value), el("p", { class: "muted" }, detail)),
     el("div", { class: "brief" }, el("strong", {}, brief), el("p", { class: "muted" }, note)));
+  const empty = (label, text, brief = text) => el("div", { class: "swell empty" },
+    el("div", { class: "full" }, el("p", { class: "muted" }, label), el("p", { class: "muted" }, text)),
+    el("p", { class: "brief muted" }, brief));
   const none = (label, ...sources) => {
     const from = picked == null ? data : times, loading = !from || sources.some(source => from.pending.has(source));
-    return cell(label, "", ["–", loading ? "Loading…" : "No data available."], ["–", loading ? "Loading…" : "No data"]);
+    return loading ? empty(label, "Loading…") : empty(label, "No data available.", "No data");
   };
   const surfCell = key => {
     const surf = data.surf_heights?.[key];
-    if (!surf) return data.pending.has("surf_heights") ? cell("Surf", "", ["–", "Loading…"], ["–", "Loading…"]) : cell("Surf", "", ["–", "No data available."], ["–", "No data"]);
+    if (!surf) return data.pending.has("surf_heights") ? empty("Surf", "Loading…") : empty("Surf", "No data available.", "No data");
     const period = picked == null ? surfNow(surf) : surfAt(surf, picked);
-    if (!period) return cell("Surf", "", ["–", picked > Date.now() ? "No forecast yet" : "No data available."], ["–", picked > Date.now() ? "No forecast" : "No data"]);
+    if (!period) return picked > Date.now() ? empty("Surf", "No forecast yet", "No forecast") : empty("Surf", "No data available.", "No data");
     const { low, high, day, half } = period;
     return cell("Surf", "", [heightRange(low, high), halfDay(day, half)], [heightRange(low, high, "–"), ""]);
   };

@@ -231,6 +231,8 @@ details p { margin-top: 10px; font-size: 15px; }
 .coast { background: var(--surface); border-radius: 12px; padding: 20px 20px 8px; color: inherit; text-decoration: none; }
 .coast h2::after { content: " \203A"; color: var(--ink-2); }
 .coast .swell strong { font-size: 20px; }
+/* The space of the missing value, so that the cards keep their height. */
+.coast .empty .full { padding-bottom: 26px; }
 .coast .swell:not(:has(svg)) { grid-template-columns: 1fr; }
 .coast:focus-visible { outline: 2px solid var(--main); }
 /* A touch screen keeps the hover style on the last link that was tapped. */
@@ -246,7 +248,7 @@ details p { margin-top: 10px; font-size: 15px; }
   .full { display: none; }
   .brief { display: block; }
   .coasts { display: block; background: var(--surface); border-radius: 12px; padding: 8px 12px; }
-  .coast-head, .coast { display: grid; grid-template-columns: 40px 66px 78px minmax(0, 1fr); align-items: center; gap: 8px; }
+  .coast-head, .coast { display: grid; grid-template-columns: 44px 74px 78px minmax(0, 1fr); align-items: center; gap: 4px; }
   .coast-head { font-size: 13px; }
   .coast { position: relative; background: none; border-radius: 0; border-top: 1px solid var(--grid); padding: 5px 0; min-height: 44px; }
   .coast h2 { font-size: 15px; }
@@ -254,7 +256,7 @@ details p { margin-top: 10px; font-size: 15px; }
   .coast::after { content: "\203A"; color: var(--ink-2); font-size: 20px; line-height: 1; position: absolute; right: -6px; top: calc(50% - 0.55em); }
   .coast .swell { padding: 0; border: 0; gap: 4px; grid-template-columns: 18px minmax(0, 1fr); }
   .coast .swell strong { font-size: 15px; white-space: nowrap; }
-  .coast .swell .muted { font-size: 12px; line-height: 1.3; }
+  .coast .swell .muted { font-size: 12px; line-height: 1.3; white-space: nowrap; }
   .overview main { padding-top: 12px; }
   .overview .top, .overview .shores, .overview section, .overview #all-warnings { margin-bottom: 10px; }
   .overview section { padding: 10px; }
@@ -266,3 +268,4 @@ details p { margin-top: 10px; font-size: 15px; }
   .overview footer .muted, .overview footer p { font-size: 12px; }
   .coast .arrow { width: 18px; height: 18px; }
 }
+@media (max-width: 359px) { .coast .swell .muted { white-space: normal; } }

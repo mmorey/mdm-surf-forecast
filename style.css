@@ -216,7 +216,9 @@ details p { margin-top: 10px; font-size: 15px; }
 .coast h2::after { content: " \203A"; color: var(--ink-2); }
 .coast .swell strong { font-size: 20px; }
 .coast .swell:not(:has(svg)) { grid-template-columns: 1fr; }
-.coast:hover, .coast:focus-visible { outline: 2px solid var(--main); }
+.coast:focus-visible { outline: 2px solid var(--main); }
+/* A touch screen keeps the hover style on the last link that was tapped. */
+@media (hover: hover) { .coast:hover { outline: 2px solid var(--main); } }
 .brief, .coast-head { display: none; }
 #all-warnings:not(.warning) > summary { display: none; }
 #all-warnings[open].warning > summary { margin-bottom: 12px; }
@@ -230,9 +232,10 @@ details p { margin-top: 10px; font-size: 15px; }
   .coasts { display: block; background: var(--surface); border-radius: 12px; padding: 8px 12px; }
   .coast-head, .coast { display: grid; grid-template-columns: 40px 66px 78px minmax(0, 1fr); align-items: center; gap: 8px; }
   .coast-head { font-size: 13px; }
-  .coast { background: none; border-radius: 0; border-top: 1px solid var(--grid); padding: 5px 0; min-height: 44px; }
+  .coast { position: relative; background: none; border-radius: 0; border-top: 1px solid var(--grid); padding: 5px 0; min-height: 44px; }
   .coast h2 { font-size: 15px; }
   .coast h2::after { content: none; }
+  .coast::after { content: "\203A"; color: var(--ink-2); font-size: 20px; line-height: 1; position: absolute; right: -6px; top: calc(50% - 0.55em); }
   .coast .swell { padding: 0; border: 0; gap: 4px; grid-template-columns: 18px minmax(0, 1fr); }
   .coast .swell strong { font-size: 15px; white-space: nowrap; }
   .coast .swell .muted { font-size: 12px; line-height: 1.3; }

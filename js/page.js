@@ -122,11 +122,6 @@ export function placeTimeline() {
   phone.addEventListener("change", place);
 }
 
-export function shoreLinks(shores, current) {
-  const link = (href, label, key) => el("a", { href, ...(key === current ? { "aria-current": "page" } : {}) }, label);
-  $("shores").append(link("./", "Oahu", null), ...Object.values(shores).map(({ key, facing }) => link(`shore.html?shore=${key}`, facing, key)));
-}
-
 /** Run `start` once, when the reader is near `host` and the page has its own data. */
 export function whenNear(host, ready, start) {
   new IntersectionObserver(async ([entry], observer) => {

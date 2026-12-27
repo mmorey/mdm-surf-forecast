@@ -1,4 +1,4 @@
-import { $, el, svg } from "./page.js";
+import { $, el } from "./page.js";
 import { isMetric, setMetric } from "./units.js";
 
 const CHOICES = {
@@ -44,9 +44,6 @@ done.addEventListener("click", () => box.close());
 // The content fills the box, so a click on the box itself is a click outside.
 box.addEventListener("click", e => { if (e.target === box) box.close(); });
 
-const gear = svg("svg", { viewBox: "0 0 24 24", width: 22, height: 22, fill: "none", stroke: "currentColor", "aria-hidden": "true" });
-gear.append(svg("circle", { cx: 12, cy: 12, r: 9, "stroke-width": 3, "stroke-dasharray": "3.53 3.54" }), svg("circle", { cx: 12, cy: 12, r: 6, "stroke-width": 3.5 }));
-$("settings").append(gear);
 $("settings").addEventListener("click", () => box.showModal());
 
 apply();

@@ -35,9 +35,9 @@
       <h1>Oahu Swell</h1>
       <p class="muted" id="checked">Loading…</p>
     </div>
-    <button type="button" id="settings" aria-label="Settings" title="Settings"></button>
+    <button type="button" id="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="3" stroke-dasharray="3.53 3.54"/><circle cx="12" cy="12" r="6" stroke-width="3.5"/></svg></button>
   </header>
-  <nav class="shores" id="shores" aria-label="Shore"></nav>
+  <nav class="shores" id="shores" aria-label="Shore"><a href="./" aria-current="page">Oahu</a><a href="shore.html?shore=north">North</a><a href="shore.html?shore=south">South</a><a href="shore.html?shore=west">West</a><a href="shore.html?shore=east">East</a></nav>
   <div class="notice" id="notice" role="status"></div>
   <details id="all-warnings" open data-line="">
     <summary><strong id="warning-line" role="status"></strong></summary>
@@ -91,7 +91,7 @@
   </a>
 </main>
 <script type="module">
-import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, placeTimeline, point, problemsOf, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
+import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, placeTimeline, point, problemsOf, sec, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { moveCrests } from "./js/crests.js";
 import { pacificTimes, refreshPacific, showPacificAt, startPacific } from "./js/pacific.js";
@@ -310,7 +310,6 @@ function pick(t) {
   showPacificAt(t);
 }
 
-shoreLinks(SHORES, null);
 holdWarnings();
 placeTimeline();
 showScale();

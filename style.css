@@ -29,6 +29,10 @@ p { margin: 0; text-wrap: pretty; }
 header { margin-bottom: 24px; }
 /* The boxes change size at the first draw, so showing them earlier would make the page jump. */
 .waiting > :not(header, nav) { visibility: hidden; }
+/* Without this, the page is empty for a moment between two pages of the site. */
+@view-transition { navigation: auto; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.12s; }
+:root:has(.waiting)::view-transition-old(root), :root:has(.waiting)::view-transition-new(root) { animation-play-state: paused; }
 #pull { display: grid; place-items: center; height: 0; overflow: hidden; transition: height 0.2s; }
 #pull.pulling { transition: none; }
 @media (display-mode: standalone) { html { overscroll-behavior-y: none; } .install { display: none; } }
@@ -282,8 +286,9 @@ details p { margin-top: 10px; font-size: 15px; }
   .coast .swell { padding: 0; border: 0; gap: 4px; grid-template-columns: 18px minmax(0, 1fr); }
   .coast .swell strong { font-size: 15px; }
   .coast .swell .muted { font-size: 12px; line-height: 1.3; white-space: nowrap; }
-  .overview main { padding-top: 12px; }
-  .overview .top, .overview .shores, .overview section, .overview #all-warnings { margin-bottom: 10px; }
+  main:has(> .shores) { padding-top: 12px; }
+  .top:has(+ .shores), .shores { margin-bottom: 10px; }
+  .overview section, .overview #all-warnings { margin-bottom: 10px; }
   .overview section { padding: 10px; }
   .overview #map-title { display: none; }
   .overview .map-frame { margin-top: 0; }
@@ -305,4 +310,4 @@ details p { margin-top: 10px; font-size: 15px; }
     .stick, .stick.bar { bottom: 28px; }
   }
 }
-@media (max-width: 359px) { .now { grid-template-columns: auto minmax(0, 1fr); } .now strong { font-size: 21px; } .tide-curve { width: 36px; height: 21px; } #swells .row { grid-template-columns: 18px 52px 34px minmax(0, 1fr) auto; gap: 4px; } .coast .swell .muted { white-space: normal; } }
+@media (max-width: 359px) { h1 { font-size: 21px; } .now { grid-template-columns: auto minmax(0, 1fr); } .now strong { font-size: 21px; } .tide-curve { width: 36px; height: 21px; } #swells .row { grid-template-columns: 18px 52px 34px minmax(0, 1fr) auto; gap: 4px; } .coast .swell .muted { white-space: normal; } }

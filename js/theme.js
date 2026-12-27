@@ -11,3 +11,7 @@ function applyTheme() {
     tag.content = PAGE_COLORS[theme ?? (tag.media.includes("dark") ? "dark" : "light")];
 }
 applyTheme();
+
+// style.css keeps the last page on the screen until this one has its first draw. A page with a fault must not keep it there.
+const LAST_PAGE_MS = 1000;
+addEventListener("pagereveal", ({ viewTransition }) => { if (viewTransition) setTimeout(() => viewTransition.skipTransition(), LAST_PAGE_MS); });

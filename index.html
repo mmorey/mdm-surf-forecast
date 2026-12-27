@@ -260,7 +260,7 @@ function showCoasts() {
     const swells = picked == null ? data[`${key}_buoy`]?.swells : swellsAt(key, picked);
     if (!swells) return none("Swell", `${key}_buoy`, ...(picked == null ? [] : [`${key}_forecast`]));
     const swell = swells.filter(s => s.kind !== "chop").reduce((a, b) => !a || b.energy > a.energy ? b : a, null);
-    if (!swell) return cell("Swell", "", ["Flat", "No swell of 6 seconds or longer"], ["Flat", ""]);
+    if (!swell) return cell("Swell", "", ["Flat", "No swell, only chop"], ["Flat", ""]);
     return cell("Swell", arrow(swell.direction, swell.kind), [`${heightText(swell.height)} at ${sec(swell.period)}`, swellName(swell)],
       [heightText(swell.height), `${sec(swell.period)}${swell.direction == null ? "" : ` ${point(swell.direction)}`}`]);
   };

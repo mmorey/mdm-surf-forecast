@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import * as outlook from "../js/outlook.js";
-import { HORIZON_DEG, TWILIGHT_DEG, nights, sunDays } from "../js/sun.js";
+import { HORIZON_DEG, TWILIGHT_DEG, daylight, sunDays } from "../js/sun.js";
 
 const HOUR = 36e5, ZONE = "Pacific/Honolulu", WAIMEA = [21.642, -158.066];
 const NOW = Date.parse("2026-12-23T22:00Z");
@@ -55,10 +55,12 @@ test("first and last light match the US Naval Observatory's civil twilight", () 
   }
 });
 
-test("nights are cut to the span", () => {
-  const found = nights(NOW, NOW + 48 * HOUR, WAIMEA);
-  assert.equal(found.length, 2);
-  assert.equal(nights(NOW + 8 * HOUR, NOW + 9 * HOUR, WAIMEA)[0][0], NOW + 8 * HOUR);
+test("daylight is cut to the span", () => {
+  const noon = Date.parse("2026-12-25T12:00:00-10:00"), found = daylight(noon, noon + 48 * HOUR, WAIMEA);
+  assert.equal(found.length, 3);
+  assert.equal(found[0][0], noon);
+  assert.equal(found[2][1], noon + 48 * HOUR);
+  assert.deepEqual(daylight(noon + 8 * HOUR, noon + 9 * HOUR, WAIMEA), []);
 });
 
 test("method page states the outlook settings", async () => {

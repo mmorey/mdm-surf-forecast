@@ -43,9 +43,23 @@
   </details>
   <section>
     <h2>Right now</h2>
-    <div class="tiles" id="right-now"></div>
-    <div class="pair loading" id="swells"></div>
-    <p class="muted" id="right-now-note"></p>
+    <div class="now">
+      <div id="now-surf"></div>
+      <div id="now-tide"></div>
+      <div id="now-dial">
+        <p class="muted">Swell and wind</p>
+        <svg id="now-compass" viewBox="-156 -144 312 330" role="img"></svg>
+        <p class="muted" id="now-wind"></p>
+      </div>
+    </div>
+    <details>
+      <summary>All readings</summary>
+      <div class="readings">
+        <div id="swells"></div>
+        <div id="wind"></div>
+      </div>
+      <p class="muted" id="right-now-note"></p>
+    </details>
   </section>
   <section>
     <h2>Next 7 days</h2>
@@ -57,7 +71,7 @@
   </section>
   <section>
     <h2>Map and charts</h2>
-    <p class="muted">The last 2 days and the next 7. Move the slider or drag across a chart. The map, the compass and the charts follow.</p>
+    <p class="muted">The last 2 days and the next 7. Move the slider or drag across a chart. The map, the compass and the charts follow. Gold bands are daylight.</p>
     <div class="time stick" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
       <input type="range" id="time-slider" step="1800000" aria-label="Time shown on the map, the compass and the charts">
@@ -99,13 +113,9 @@
     </div>
   </section>
   <section>
-    <h2>Energy by period</h2>
+    <h2>Energy by period right now</h2>
     <p class="muted"><span id="updated"></span> <span id="peak-note">Each peak is a swell.</span></p>
     <div class="plot" id="spectrum" tabindex="0" role="img"></div>
-  </section>
-  <section>
-    <h2>Wind stations</h2>
-    <div class="pair" id="wind"></div>
   </section>
   <section>
     <h2>How good was the forecast?</h2>
@@ -132,7 +142,7 @@
 import { SHORES } from "./js/shores.js";
 import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, placeTimeline, point, problemsOf, sec, shoreLinks, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
 import "./js/settings.js";
-import { aboutAMile, chartHeight, chartSpeed, distanceText, heightGap, heightRange, heightText, heightUnitName, isMetric, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
+import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
 import { moveCrests } from "./js/crests.js";
 import { VIEWS, keepView, keptView, otherView } from "./js/views.js";
@@ -142,7 +152,8 @@ import { shareOf } from "./js/swells.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { spotFeet, stepAt } from "./js/waves.js";
 import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
-import { nights, sunDays } from "./js/sun.js";
+import { daylight, sunDays } from "./js/sun.js";
+import { READING, RIM, placeReadings, polar } from "./js/readings.js";
 import { dayParts, surfAt } from "./js/days.js";
 import { after, forecastWind, moments, windAt } from "./js/moments.js";
 
@@ -178,16 +189,68 @@ function showSurfOutlook(surf) {
 }
 
 function showNow({ buoy, surf_heights: surf, tide }) {
-  const tile = (label, value, ...detail) => el("div", {}, el("p", { class: "muted" }, label), el("strong", {}, value), el("p", { class: "muted" }, ...detail));
-  const none = (label, ...sources) => tile(label, "–", missing(...sources));
-  const period = surf && surfAt(surf, Date.now()), swell = onMap(buoy?.swells ?? [])[0], breeze = windNow(data), level = tideAt(timed(tide?.turns), Date.now());
-  $("right-now").replaceChildren(
-    period ? tile("Surf at the beach", heightRange(period.low, period.high), halfDay(period.day, period.half)) : none("Surf at the beach", "surf_heights"),
-    swell ? tile("Strongest swell", `${heightText(swell.height)} at ${sec(swell.period)}`, arrow(swell.direction, swell.kind), swellName(swell))
-      : buoy ? tile("Strongest swell", "None", "Nothing of 6 seconds or longer") : none("Strongest swell", "buoy"),
-    breeze ? tile("Wind", speedText(breeze.speed), arrow(breeze.direction, "air"), breeze.direction == null ? breeze.source : `${point(breeze.direction)}, ${shoreWind(breeze.direction, shore.beach.faces)}, ${breeze.source}`) : none("Wind", "wind", "wind_forecast"),
-    level ? tile("Tide", tideText(level.height), `${level.rising ? "Rising, high" : "Falling, low"} ${tideText(level.next[0].height)} at ${clock(level.next[0].t)}`) : none("Tide", "tide"));
+  const now = Date.now(), period = surf && surfAt(surf, now), turns = timed(tide?.turns), level = tideAt(turns, now);
+  const fill = (id, label, value, ...detail) => $(id).replaceChildren(el("p", { class: "muted" }, label), el("strong", {}, ...value), el("p", { class: "muted" }, ...detail));
+  if (period) fill("now-surf", "Surf", [heightRange(period.low, period.high)], halfDay(period.day, period.half));
+  else fill("now-surf", "Surf", ["–"], missing("surf_heights"));
+  if (level) fill("now-tide", "Tide", [tideText(level.height), tideCurve(turns, now)], `${level.rising ? "High" : "Low"} ${tideText(level.next[0].height)} at ${clock(level.next[0].t)}`);
+  else fill("now-tide", "Tide", ["–"], missing("tide"));
+  showNowCompass(buoy, windNow(data));
   $("right-now-note").textContent = `Surf is for all ${shore.facing.toLowerCase()}-facing shores, from trough to crest.${surf ? ` Issued ${dayAndTime(surf.issued)}.` : ""} Swell is in open water at the ${shore.buoy.name}${buoy ? `, ${clock(Date.parse(buoy.time))}` : ""}.`;
+}
+
+/** From the last high or low tide to the next one, with a dot for now. */
+function tideCurve(turns, now) {
+  const next = turns.findIndex(h => h.t > now), [a, b] = [turns[next - 1], turns[next]];
+  const y = share => 14 + (b.high ? 10 : -10) * Math.cos(Math.PI * share), share = (now - a.t) / (b.t - a.t);
+  const root = svg("svg", { class: "tide-curve", viewBox: "0 0 48 28", "aria-hidden": "true" });
+  root.append(svg("path", { d: Array.from({ length: 13 }, (_, i) => `${i ? "L" : "M"}${4 + i * 40 / 12} ${y(i / 12)}`).join(""), fill: "none", stroke: "var(--tide)", "stroke-width": 2.5 }),
+    svg("circle", { cx: 4 + share * 40, cy: y(share), r: 4, fill: "var(--tide)", stroke: "var(--ink)", "stroke-width": 1.5 }));
+  return root;
+}
+
+const NOW_LONGEST = RIM * 0.72, NOW_SHORTEST = 48, NOW_HALF_WIDTH = 156, NOW_HEIGHT = 330;
+function showNowCompass(buoy, breeze) {
+  const root = $("now-compass"), { faces } = shore.beach, swells = onMap(buoy?.swells ?? []), strongest = Math.max(...swells.map(s => s.energy));
+  const write = (x, y, text, attrs = {}) => svg("text", { x, y, "text-anchor": "middle", ...attrs }, text);
+  const wind = breeze?.direction, label = breeze && polar(wind ?? 0, RIM + 36), isOutside = wind != null && Math.abs(label[0]) + READING.halfWidth <= NOW_HALF_WIDTH;
+  const top = isOutside && label[1] < 0 ? NOW_HEIGHT - RIM - 6 : RIM + 6;
+  root.setAttribute("viewBox", `${-NOW_HALF_WIDTH} ${-top} ${2 * NOW_HALF_WIDTH} ${NOW_HEIGHT}`);
+
+  const [x1, y1] = polar(faces - 90, RIM), [x2, y2] = polar(faces + 90, RIM);
+  root.replaceChildren(svg("circle", { r: RIM, fill: "var(--sea)" }), svg("path", { d: `M${x2} ${y2}A${RIM} ${RIM} 0 0 1 ${x1} ${y1}Z`, fill: "var(--land)" }),
+    svg("circle", { r: RIM, fill: "none", stroke: "var(--axis)", "stroke-width": 2 }), ...[1 / 3, 2 / 3].map(share => svg("circle", { r: RIM * share, fill: "none", stroke: "var(--axis)", "stroke-dasharray": "3 4" })));
+  const letters = ["N", "E", "S", "W"].map((name, i) => {
+    const isUnderArrow = wind != null && Math.abs((wind - i * 90 + 540) % 360 - 180) < 9;
+    const [x, y] = polar(i * 90, RIM - (isUnderArrow ? 32 : 13));
+    root.append(write(x, y + 5, name));
+    return [x, y, 7, 8];
+  });
+
+  const marks = swells.map(s => ({ s, direction: s.direction, from: 0, to: Math.max(NOW_SHORTEST, NOW_LONGEST * Math.sqrt(s.energy / strongest)) }));
+  for (const { s, direction, to } of marks) {
+    const [ax, ay] = polar(direction - 5, to), [bx, by] = polar(direction + 5, to);
+    root.append(svg("path", { d: `M0 0L${ax} ${ay}A${to} ${to} 0 0 1 ${bx} ${by}Z`, fill: `var(--${s.kind})`, stroke: "var(--surface)", "stroke-width": 1.5, "stroke-linejoin": "round" }));
+  }
+  if (wind != null) root.append(mapArrow(...polar(wind, RIM), wind, 36, 6, "var(--air)"));
+  root.append(svg("circle", { r: 5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 2 }));
+
+  const speed = breeze && (([x, y]) => write(x, y + 5, speedText(breeze.speed), { class: "reading", style: "fill:var(--air)" }));
+  if (isOutside) root.append(speed(label));
+  // A label beside the compass would make the compass smaller, so an east or west wind has its speed inside.
+  else if (wind != null) marks.push({ direction: wind, from: RIM - 20, to: RIM - 20 });
+  const spots = placeReadings(marks, [...letters, ...(wind == null ? [] : [[...polar(wind, RIM - 10), 9, 11]])]);
+  for (const [i, { s }] of marks.entries()) if (spots[i]) {
+    const { x, y } = spots[i];
+    root.append(...(s ? [write(x, y - 2, heightText(s.height), { class: "reading" }), write(x, y + 14, sec(s.period), { class: "reading small", style: `fill:var(--${s.kind})` })] : [speed([x, y])]));
+  }
+  if (!swells.length) root.append(write(0, 40, buoy ? "No swell of 6 seconds or longer" : missing("buoy")));
+
+  $("now-wind").textContent = !breeze ? `Wind: ${missing("wind", "wind_forecast").toLowerCase()}`
+    : wind == null ? `Wind ${speedText(breeze.speed)}, ${breeze.source}` : `Wind is ${shoreWind(wind, faces)}, ${breeze.source}`;
+  const spoken = swells.map(s => `${heightText(s.height)} ${swellName(s)} at ${sec(s.period)}`);
+  if (breeze) spoken.push(`wind ${speedText(breeze.speed)}${wind == null ? "" : ` from ${compass(wind)}`}`);
+  root.setAttribute("aria-label", `Swell and wind now. ${spoken.join(". ")}.`);
 }
 
 function showSwells({ swells, chop, height, water }) {
@@ -328,7 +391,7 @@ function addCursor(host, f, all, past, x, t0, t1, describe) {
   cursors.set(host, t => {
     // Without a chosen time, the latest reading counts, as in "Right now", even if a forecast hour is nearer.
     const latest = past.at(-1), h = t == null && latest && Date.now() - latest.t < 3 * 36e5 ? latest : nearest(all, t ?? Date.now());
-    const at = Math.min(t1, Math.max(t0, t ?? h.t)), rows = Math.abs(h.t - at) <= CURSOR_REACH ? describe(h) : [];
+    const at = Math.min(t1, Math.max(t0, t ?? h.t)), rows = Math.abs(h.t - at) <= CURSOR_REACH ? describe(h, at) : [];
     line.setAttribute("x1", x(at)); line.setAttribute("x2", x(at));
     dots.replaceChildren(...rows.filter(r => r.at != null).map(r => svg("circle", { cx: x(at), cy: f.y(r.at), r: 4, fill: r.color, stroke: "var(--surface)", "stroke-width": 2 })));
     $(`${host.id}-readout`).replaceChildren(...rows.length ? rows.map(r => el("span", {}, r.color ? lineKey(r) : "", el("strong", {}, r.value), ` ${r.label}`)) : [el("span", { class: "muted" }, "No data for this time.")]);
@@ -373,8 +436,8 @@ function drawTimeline(host, { past, next, span: [t0, t1], unit, scale, lines, pa
   const dayWidth = x(t0 + 864e5) - x(t0);
   const floor = f.height - f.m.b;
   const gridAt = f.root.querySelector("line");
-  for (const [from, to] of nights(t0, t1, beachAt))
-    gridAt.before(svg("rect", { class: "night", x: x(from), y: f.m.t, width: x(to) - x(from), height: floor - f.m.t }));
+  for (const [from, to] of daylight(t0, t1, beachAt))
+    gridAt.before(svg("rect", { class: "daylight", x: x(from), y: f.m.t, width: x(to) - x(from), height: floor - f.m.t }));
   for (let t = Math.ceil(t0 / 36e5) * 36e5; t <= t1; t += 36e5) if (hourOf(t) === 0) {
     f.root.append(svg("line", { x1: x(t), x2: x(t), y1: floor, y2: floor + 5, stroke: "var(--axis)" }));
     if (x(t) + dayWidth <= f.width) f.root.append(svg("text", { x: x(t) + dayWidth / 2, y: floor + 20, "text-anchor": "middle" },
@@ -449,20 +512,22 @@ function showTideTimeline({ tide }, span) {
     sources: ["tide"],
     past: [...points.filter(h => h.t < now), ...here], next: [...here, ...points.filter(h => h.t > now)], span, unit: heightUnitName(), scale: chartHeight, turns: points.filter(h => h.turn),
     lines: { height: { color } }, pastLabel: "Earlier", nextLabel: "From now", height: 230, linked: true,
-    describe: h => [{ value: tideText(h.height), label: h.turn ? `${h.high ? "high" : "low"} tide, ${clock(h.t)}` : h.rising ? "rising" : "falling", color, at: h.height }],
+    describe: (h, at) => {
+      const sun = sunDays(at, at, beachAt).find(d => dateOf(d.rise) === dateOf(at));
+      return [{ value: tideText(h.height), label: h.turn ? `${h.high ? "high" : "low"} tide, ${clock(h.t)}` : h.rising ? "rising" : "falling", color, at: h.height },
+        { value: clock(sun.rise), label: "sunrise" }, { value: clock(sun.set), label: "sunset" }];
+    },
   });
 }
 
 function showWind(data) {
   const { station } = data;
-  $("wind").replaceChildren(...WINDS.map((source, i) => {
-    const { name, miles, side } = station.winds[i];
-    const h = data[source]?.history.at(-1);
-    if (!h) return el("div", { class: "swell" }, arrow(null), el("div", {}, el("p", {}, name), el("p", { class: "muted" }, missing(source))));
-    return el("div", { class: "swell" }, arrow(h.direction, "air"),
-      el("div", {}, el("p", {}, name), el("strong", {}, speedText(h.speed)), h.direction == null ? "" : el("p", {}, capital(shoreWind(h.direction, station.beach.faces))),
-        el("p", { class: "muted" }, `${distanceText(miles)} ${side} of ${station.beach.name}, ${local(h.time, { hour: "numeric", minute: "2-digit" })}`)),
-      el("div", { class: "side" }, el("div", {}, h.direction == null ? "" : compass(h.direction)), el("div", {}, h.gust == null ? "" : `Gusts ${speedText(h.gust)}`)));
+  $("wind").replaceChildren(el("p", { class: "muted" }, "All wind stations"), ...WINDS.map((source, i) => {
+    const { name } = station.winds[i], h = data[source]?.history.at(-1);
+    if (!h) return el("div", { class: "row" }, arrow(null), el("span", {}, "–"), el("span", { class: "muted" }, missing(source)), el("span", {}, name));
+    const about = [h.direction != null && shoreWind(h.direction, station.beach.faces), h.gust != null && `gusts ${speedText(h.gust)}`, clock(Date.parse(h.time))].filter(Boolean);
+    return el("div", { class: "row" }, arrow(h.direction, "air"), el("span", {}, speedText(h.speed)), el("span", {}, compass(h.direction)), el("span", {}, name),
+      el("p", { class: "muted" }, capital(about.join(", "))));
   }));
 }
 
@@ -858,14 +923,13 @@ function show(latest) {
   data = latest;
   document.querySelector("main").classList.remove("waiting");
   const problems = [...problemsOf(data)], { station, buoy, forecast } = data;
-  $("swells").classList.toggle("loading", !buoy && data.pending.has("buoy"));
   if (buoy) {
     $("updated").textContent = `${station.buoy.name} ${station.buoy.ndbc}, ${local(buoy.time, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}.`;
     if (Date.now() - Date.parse(buoy.time) > 3 * 36e5) problems.push("The latest buoy reading is more than 3 hours old.");
     showSwells(buoy);
   } else {
     $("updated").textContent = missing("buoy");
-    $("swells").replaceChildren();
+    $("swells").replaceChildren(el("p", { class: "muted" }, `All swells: ${missing("buoy").toLowerCase()}`));
   }
   for (const [i, source] of WINDS.entries())
     if (data[source] && isStale(data[source])) problems.push(`The latest wind reading at ${station.winds[i].name} is more than 3 hours old.`);

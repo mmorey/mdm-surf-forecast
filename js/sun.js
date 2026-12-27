@@ -24,8 +24,7 @@ export function sunDays(t0, t1, at) {
   return Array.from({ length: last - first + 1 }, (_, i) => sunOf(first + i, at)).filter(d => d.set > t0 - DAY && d.rise < t1 + DAY);
 }
 
-/** Times from sunset to the next sunrise, cut to the span from t0 to t1. */
-export function nights(t0, t1, at) {
-  const days = sunDays(t0, t1, at);
-  return days.slice(1).map((d, i) => [Math.max(t0, days[i].set), Math.min(t1, d.rise)]).filter(([from, to]) => to > from);
+/** Times from sunrise to sunset, cut to the span from t0 to t1. */
+export function daylight(t0, t1, at) {
+  return sunDays(t0, t1, at).map(d => [Math.max(t0, d.rise), Math.min(t1, d.set)]).filter(([from, to]) => to > from);
 }

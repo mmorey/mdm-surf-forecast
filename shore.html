@@ -52,10 +52,15 @@
         <p class="muted" id="now-wind"></p>
       </div>
     </div>
-    <details>
-      <summary>All readings</summary>
+    <details id="all-readings">
+      <summary>All readings and energy chart</summary>
       <div class="readings">
         <div id="swells"></div>
+        <div id="energy">
+          <h3>Energy by period</h3>
+          <p class="muted" id="peak-note">Each peak is a swell.</p>
+          <div class="plot" id="spectrum" tabindex="0" role="img"></div>
+        </div>
         <div id="wind"></div>
       </div>
       <p class="muted" id="right-now-note"></p>
@@ -111,11 +116,6 @@
       <div class="readout" id="tide-timeline-readout"></div>
       <div class="plot" id="tide-timeline" role="img" aria-label="Predicted tide height."></div>
     </div>
-  </section>
-  <section>
-    <h2>Energy by period right now</h2>
-    <p class="muted"><span id="updated"></span> <span id="peak-note">Each peak is a swell.</span></p>
-    <div class="plot" id="spectrum" tabindex="0" role="img"></div>
   </section>
   <section>
     <h2>How good was the forecast?</h2>
@@ -196,7 +196,7 @@ function showNow({ buoy, surf_heights: surf, tide }) {
   if (level) fill("now-tide", "Tide", [tideText(level.height), tideCurve(turns, now)], `${level.rising ? "High" : "Low"} ${tideText(level.next[0].height)} at ${clock(level.next[0].t)}`);
   else fill("now-tide", "Tide", ["–"], missing("tide"));
   showNowCompass(buoy, windNow(data));
-  $("right-now-note").textContent = `Surf is for all ${shore.facing.toLowerCase()}-facing shores, from trough to crest.${surf ? ` Issued ${dayAndTime(surf.issued)}.` : ""} Swell is in open water at the ${shore.buoy.name}${buoy ? `, ${clock(Date.parse(buoy.time))}` : ""}.`;
+  $("right-now-note").textContent = `Surf is for all ${shore.facing.toLowerCase()}-facing shores, from trough to crest.${surf ? ` Issued ${dayAndTime(surf.issued)}.` : ""} Swell is in open water at the ${shore.buoy.name} (${shore.buoy.ndbc})${buoy ? `, ${clock(Date.parse(buoy.time))}` : ""}.`;
 }
 
 /** From the last high or low tide to the next one, with a dot for now. */
@@ -315,8 +315,11 @@ function addHover(host, { root, width, height, m, y }, xs, describe) {
   };
 }
 
-function showSpectrum({ spectrum, swells }) {
-  const host = $("spectrum");
+function showSpectrum({ buoy }) {
+  // A closed box has no width to draw to.
+  if (!$("all-readings").open) return;
+  if (!buoy) { $("peak-note").textContent = missing("buoy"); return; }
+  const host = $("spectrum"), { spectrum, swells } = buoy;
   const bands = spectrum.map((b, i) => ({ ...b, i })).filter(b => b.period >= 3 && b.period <= 25).reverse();
   const f = frame(host, 320, Math.max(...bands.map(b => b.density), 0.5), "m²/Hz");
   const span = Math.log(25 / 3);
@@ -911,7 +914,7 @@ async function refreshCheck() {
 function drawCharts() {
   showCheck();
   if (!data) return;
-  if (data.buoy) showSpectrum(data.buoy);
+  showSpectrum(data);
   const span = chartSpan(data);
   showTimeline(data, span);
   showWindTimeline(data, span);
@@ -924,11 +927,9 @@ function show(latest) {
   document.querySelector("main").classList.remove("waiting");
   const problems = [...problemsOf(data)], { station, buoy, forecast } = data;
   if (buoy) {
-    $("updated").textContent = `${station.buoy.name} ${station.buoy.ndbc}, ${local(buoy.time, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}.`;
     if (Date.now() - Date.parse(buoy.time) > 3 * 36e5) problems.push("The latest buoy reading is more than 3 hours old.");
     showSwells(buoy);
   } else {
-    $("updated").textContent = missing("buoy");
     $("swells").replaceChildren(el("p", { class: "muted" }, `All swells: ${missing("buoy").toLowerCase()}`));
   }
   for (const [i, source] of WINDS.entries())
@@ -967,6 +968,7 @@ $("preview").addEventListener("click", () => {
   if (data) showMoment();
 });
 $("time-now").addEventListener("click", () => { picked = null; showMoment(); $("time-slider").focus(); });
+$("all-readings").addEventListener("toggle", () => { if (data) showSpectrum(data); });
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { drawCharts(); if (data) showSchedule(data); }, 100); });
 let ready;

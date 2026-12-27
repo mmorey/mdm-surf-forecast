@@ -44,6 +44,7 @@
   <section>
     <h2>Right now</h2>
     <div class="tiles" id="right-now"></div>
+    <div class="pair loading" id="swells"></div>
     <p class="muted" id="right-now-note"></p>
   </section>
   <section>
@@ -97,18 +98,11 @@
       <div class="plot" id="tide-timeline" role="img" aria-label="Predicted tide height."></div>
     </div>
   </section>
-  <div class="now">
-    <section>
-      <h2>In the water now</h2>
-      <p class="muted" id="updated"></p>
-      <div id="swells"></div>
-    </section>
-    <section>
-      <h2>Energy by period</h2>
-      <p class="muted" id="peak-note">Each peak is a swell.</p>
-      <div class="plot" id="spectrum" tabindex="0" role="img"></div>
-    </section>
-  </div>
+  <section>
+    <h2>Energy by period</h2>
+    <p class="muted"><span id="updated"></span> <span id="peak-note">Each peak is a swell.</span></p>
+    <div class="plot" id="spectrum" tabindex="0" role="img"></div>
+  </section>
   <section>
     <h2>Wind stations</h2>
     <div class="pair" id="wind"></div>
@@ -197,16 +191,12 @@ function showNow({ buoy, surf_heights: surf, tide }) {
 }
 
 function showSwells({ swells, chop, height, water }) {
-  const box = $("swells");
-  box.replaceChildren();
-  for (const kind of ["main", "wind"])
-    for (const s of swells.filter(s => s.kind === kind))
-      box.append(el("div", { class: kind === "main" ? "swell" : "swell lesser" }, arrow(s.direction, kind),
-        el("div", {}, el("strong", {}, `${heightText(s.height)} at ${sec(s.period)}`), el("p", { class: "muted" }, swellName(s))),
-        el("div", { class: "side" }, el("div", {}, s.direction == null ? "" : degrees(s.direction)), el("div", {}, kj(s.energy)))));
-  if (!box.children.length) box.append(el("p", { class: "swell" }, "No swell of 6 seconds or longer right now."));
-  box.append(el("p", { class: "muted", style: "padding-top:12px" }, `Chop under 6 s: ${heightText(chop)}. Everything combined: ${heightText(height)}.`));
-  if (water != null) box.append(el("p", { class: "muted", style: "padding-top:8px" }, `Water temperature: ${temperatureText(water)}.`));
+  const rows = swells.filter(s => s.kind !== "chop").map(s => el("div", { class: "row" }, arrow(s.direction, s.kind),
+    ...[heightText(s.height), sec(s.period), compass(s.direction), kj(s.energy)].map(text => el("span", {}, text))));
+  $("swells").replaceChildren(
+    el("div", {}, el("p", { class: "muted" }, "All swells"), ...(rows.length ? rows : [el("p", {}, "No swell of 6 seconds or longer")])),
+    el("div", { class: "readout muted" }, ...[["Chop", heightText(chop)], ["All waves", heightText(height)], ...(water == null ? [] : [["Water", temperatureText(water)]])]
+      .map(([label, value]) => el("span", {}, `${label} `, el("b", {}, value)))));
 }
 
 function niceStep(max) { return [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(s => max / s <= 5) || 200; }
@@ -868,13 +858,14 @@ function show(latest) {
   data = latest;
   document.querySelector("main").classList.remove("waiting");
   const problems = [...problemsOf(data)], { station, buoy, forecast } = data;
+  $("swells").classList.toggle("loading", !buoy && data.pending.has("buoy"));
   if (buoy) {
-    $("updated").textContent = `${station.buoy.name} ${station.buoy.ndbc}, ${local(buoy.time, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+    $("updated").textContent = `${station.buoy.name} ${station.buoy.ndbc}, ${local(buoy.time, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}.`;
     if (Date.now() - Date.parse(buoy.time) > 3 * 36e5) problems.push("The latest buoy reading is more than 3 hours old.");
     showSwells(buoy);
   } else {
-    $("updated").textContent = "";
-    $("swells").replaceChildren(el("p", { class: "swell" }, missing("buoy")));
+    $("updated").textContent = missing("buoy");
+    $("swells").replaceChildren();
   }
   for (const [i, source] of WINDS.entries())
     if (data[source] && isStale(data[source])) problems.push(`The latest wind reading at ${station.winds[i].name} is more than 3 hours old.`);

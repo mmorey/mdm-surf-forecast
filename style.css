@@ -149,10 +149,9 @@ a { color: inherit; }
 /* iPhones can round a bar at top 0 down by one pixel, and the page then shows above it. */
 .stick { position: sticky; top: -2px; z-index: 2; margin: 12px -20px 0; padding: 10px 20px 8px; background: var(--surface); border-bottom: 1px solid var(--grid); }
 .linked { margin-top: 28px; }
-.compass { display: grid; grid-template-columns: 300px minmax(0, 420px); align-items: center; gap: 8px 40px; margin-top: 8px; font-variant-numeric: tabular-nums; }
-#compass { width: 100%; max-width: 300px; margin: 0 auto; }
-#compass .period { fill: var(--ink); font-size: 14px; font-weight: 600; }
-#compass .main-point { fill: var(--ink); font-weight: 600; }
+.compass { display: grid; grid-template-columns: 344px minmax(0, 420px); align-items: center; gap: 8px 40px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+#compass { width: 100%; max-width: 344px; margin: 0 auto; }
+#compass .reading { font-size: 14px; font-weight: 600; }
 /* Room for 5 swells, so that the charts below stay in place while the slider moves. */
 .rows { min-height: 160px; }
 .row { display: grid; grid-template-columns: 12px 56px 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 32px; }

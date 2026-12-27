@@ -76,7 +76,7 @@
   </section>
   <section>
     <h2>Map and charts</h2>
-    <p class="muted">The last 2 days and the next 7. Move the slider or drag across a chart. The map, the compass and the charts follow. Gold bands are daylight.</p>
+    <p class="muted">The last 2 days and the next 7. Move the slider or drag across a chart. The map, the compass and the charts follow. Each band is one day, from sunrise to sunset.</p>
     <div class="time stick" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
       <input type="range" id="time-slider" step="1800000" aria-label="Time shown on the map, the compass and the charts">
@@ -606,7 +606,7 @@ function drawDay(host, start, turns) {
     node.setAttribute("x", Math.min(width - half - 2, Math.max(half + 2, x(t))));
   };
   root.append(svg("rect", { x: 0, y: top, width, height: bottom - top, rx: 8, fill: "var(--page)" }));
-  root.append(svg("rect", { x: x(sun.rise), y: top, width: x(sun.set) - x(sun.rise), height: bottom - top, fill: "var(--sun)", "fill-opacity": 0.14 }));
+  root.append(svg("rect", { class: "daylight", x: x(sun.rise), y: top, width: x(sun.set) - x(sun.rise), height: bottom - top }));
   for (const [from, to] of [[sun.dawn, sun.rise], [sun.set, sun.dusk]]) root.append(svg("rect", { x: x(from), y: top, width: x(to) - x(from), height: bottom - top, fill: "var(--air)", "fill-opacity": 0.4 }));
   for (const [t, lines] of [[sun.rise, [["First light", sun.dawn], ["Sunrise", sun.rise]]], [sun.set, [["Sunset", sun.set], ["Last light", sun.dusk]]]]) {
     root.append(svg("line", { x1: x(t), x2: x(t), y1: top - 6, y2: bottom, stroke: "var(--sun)", "stroke-width": 1.5 }));

@@ -14,6 +14,7 @@
   --severe: light-dark(#c62828, #ff5c50);
   --tide: light-dark(#008a17, #0aac23);
   --sun: light-dark(#d98a00, #f5b83d);
+  --daylight: light-dark(rgb(217 138 0 / 0.14), rgb(255 255 255 / 0.08));
   --sea: light-dark(#dcebf8, #12263d);
   --land: light-dark(#e6dfcf, #38332a);
 }
@@ -48,7 +49,7 @@ section { background: var(--surface); border-radius: 12px; padding: 20px; margin
 svg { display: block; width: 100%; }
 svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
 svg .turn { stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
-svg .daylight { fill: var(--sun); fill-opacity: 0.14; }
+svg .daylight { fill: var(--daylight); }
 svg .small { font-size: 10px; }
 .plot { position: relative; margin-top: 8px; }
 .plot:focus-visible { outline: 2px solid var(--main); outline-offset: 4px; border-radius: 4px; }

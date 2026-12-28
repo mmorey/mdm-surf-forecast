@@ -532,15 +532,16 @@
 
   <section id="outlook">
     <h2>How we write the outlook</h2>
-    <p>The outlook shows each groundswell event in the 7-day forecast as a bar under the days. A bar ends where the height turns and the next swell takes over. The dot marks the peak. The more solid the color, the closer the swell is to its peak height. Choose a bar to read when the swell builds, peaks and drops.</p>
+    <p>The outlook shows each groundswell event in the 7-day forecast as a bar under the days. A bar ends where the swell stops fading and the next swell takes over. The dot marks the peak. The more solid the color, the closer the swell is to its peak height. Choose a bar to read when the swell builds, peaks and drops.</p>
     <p>The height on a bar can differ from the number on its day. The bar adds up all groundswell from one side of the island at its peak, and the peak can come at night. The day number is the biggest single swell at 7 AM, 1 PM or 5 PM.</p>
     <ol>
       <li>Add up the forecast groundswell for each hour. We do this once for swell from the north half of the compass and once for the south half, because they come from different storms.</li>
-      <li>Smooth the heights over 7 hours, so one odd hour does not count.</li>
-      <li>Find each peak. The height must rise and then fall by at least 20%, and by at least 0.5 ft. Smaller wobbles are part of the same event.</li>
+      <li>Work out a strength for each hour: the height times the period of each swell, added up in the same way as heights. A new swell has a longer period than the one before it. So the strength rises when it arrives, even when the total height hardly changes because the last swell is still fading.</li>
+      <li>Smooth the heights and the strengths over 7 hours, so one odd hour does not count.</li>
+      <li>Find each event. The strength must rise and then fall by at least 25%. Smaller wobbles are part of the same event. The peak is the greatest height within 12 hours of the greatest strength.</li>
       <li>Leave out peaks that are not at least 1 ft.</li>
     </ol>
-    <svg class="diagram" viewBox="0 0 360 178" role="img" aria-label="Example of two swell events. Height builds, peaks, drops, then builds to a second peak. A small wobble does not count.">
+    <svg class="diagram" viewBox="0 0 360 178" role="img" aria-label="Example of two swell events. The strength builds, peaks, drops, then builds to a second peak. A small wobble does not count.">
       <path d="M10 128C50 124 66 44 104 44C118 44 122 58 132 58C142 58 146 50 154 52C184 56 188 110 216 110C246 110 250 26 284 26C318 26 322 118 350 124V140H10Z" fill="var(--main)" fill-opacity="0.12"/>
       <path d="M10 128C50 124 66 44 104 44C118 44 122 58 132 58C142 58 146 50 154 52C184 56 188 110 216 110C246 110 250 26 284 26C318 26 322 118 350 124" fill="none" stroke="var(--main)" stroke-width="2.5"/>
       <line x1="10" x2="350" y1="140" y2="140" stroke="var(--axis)"/>
@@ -554,6 +555,7 @@
       <text x="216" y="158" text-anchor="middle" class="ink">Drops, then builds</text>
       <text x="350" y="158" text-anchor="end" class="ink">Drops</text>
     </svg>
+    <p>We chose the 25% on 80 forecasts for the four shores from December 18 to 27, 2026. In them, 66 new swells of 16 seconds or longer arrived, and this rule gave 64 of them their own bar. Our earlier rule looked only at the height. It found 61, and made more bars.</p>
     <p>We compared 9 days of forecasts from December 2026 with the North, East and West buoys. Up to 2 days ahead, the typical peak time was 1 to 4 hours off. At 4 to 7 days ahead it was 9 to 13 hours off, and most peaks were missed by more than a day or not forecast at all. So the outlook gives a part of the day only for the next 2 days, and after that it says "around" a day.</p>
     <p>Heights are less certain. In the same test, North Shore peaks were about 2.5 ft higher at the buoy than in forecasts up to 4 days ahead.</p>
   </section>

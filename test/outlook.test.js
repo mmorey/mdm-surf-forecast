@@ -23,6 +23,15 @@ test("each rise and fall is one event", () => {
   assert.match(textOf(found[1]), /^Builds from Friday morning, peaks around Saturday, drops to 3 ft around Monday\.$/);
 });
 
+test("a new swell with a longer period is an event, even while the last one still fades", () => {
+  const old = [...ramp(4, 10, 24), ...ramp(10, 3, 72)], fresh = [...ramp(0, 0, 54), ...ramp(0, 6, 24), ...ramp(6, 5, 18)];
+  const hours = old.map((h, i) => ({ time: new Date(NOW + i * HOUR).toISOString(), swells: [{ kind: "main", height: h, period: 13, direction: 340 }, { kind: "main", height: fresh[i], period: 19, direction: 325 }] }));
+  const found = outlook.swellEvents(hours, NOW);
+  assert.equal(found.length, 2);
+  assert.ok(Math.abs(found[0].peak - NOW - 24 * HOUR) <= 2 * HOUR);
+  assert.equal(found[1].period, 19);
+});
+
 test("small wobbles do not make events", () => {
   assert.equal(eventsOf([...ramp(2, 8, 24), ...ramp(8, 7.4, 6), ...ramp(7.4, 8.4, 6), ...ramp(8.4, 3, 24)]).length, 1);
 });

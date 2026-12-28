@@ -636,7 +636,7 @@ function showEvents(events, days, chosen, now) {
   for (const event of shown) {
     const { peak, height, direction, period, curve } = event, from = percent(curve[0].t), to = percent(curve.at(-1).t);
     const name = el("span", { class: "event-name" }, arrow(direction, "main"), el("strong", {}, `${roughHeight(height)} at ${sec(period)}`), ` ${point(direction)}`);
-    const shades = curve.filter(h => h.t >= start && h.t <= end).map(h => `color-mix(in srgb, var(--main) ${Math.round(100 * Math.max(0.08, (h.height / height) ** 2))}%, transparent) ${((percent(h.t) - from) / (to - from) * 100).toFixed(1)}%`);
+    const shades = curve.filter(h => h.t >= start && h.t <= end).map(h => `color-mix(in srgb, var(--main) ${Math.round(100 * Math.min(1, Math.max(0.08, (h.height / height) ** 2)))}%, transparent) ${((percent(h.t) - from) / (to - from) * 100).toFixed(1)}%`);
     const bar = el("span", { class: "event-bar", style: `margin-left:${from}%;width:${to - from}%;background:linear-gradient(90deg, ${shades.join(", ")})` });
     const more = el("p", { class: "muted" }, describeEvent(event, now, zone)), key = `${direction >= 90 && direction < 270} ${peak}`;
     const button = el("button", { type: "button" }, name, bar);

@@ -54,6 +54,7 @@ The site must work without the Worker, so a new source must allow requests from 
 ### Offshore buoys
 
 - `js/offshore.js` turns the spectra into "On its way" on the North and West pages. A shore shows it when it has an `offshore_share` in `js/shores.js`. Its settings were chosen on 45 days of readings, and `method.html` gives the results.
+- The South page has a `samoa_share` instead. `expectedFromSamoa` moves 5 days of readings of the CDIP buoy in American Samoa ahead, band by band, because its swells need 3 to 4 days. It was chosen on the first half of the summer of 2026 and checked on the second half. In winter it often has nothing to show.
 - When the Worker or NDBC does not answer, the page uses the saved values and tells the reader, as for every other source.
 
 ### Use without a connection

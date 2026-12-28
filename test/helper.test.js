@@ -47,8 +47,8 @@ test("the pages ask the helper only for paths that it has, and then the source i
     return new Response("", { status: 502 });
   });
   const pages = [...Object.values(SHORES).map(sourcesFor), overviewSources(SHORES), timeSources(SHORES)];
-  for (const sources of pages) for (const [name, load] of Object.entries(sources)) if (/buoy|forecast$|waves|offshore/.test(name)) await assert.rejects(load());
-  assert.equal(paths.size, 2 + 4 * 3 + 4 + 5);
+  for (const sources of pages) for (const [name, load] of Object.entries(sources)) if (/buoy|forecast$|waves|offshore|samoa/.test(name)) await assert.rejects(load());
+  assert.equal(paths.size, 2 + 4 * 3 + 1 + 4 + 5);
   for (const path of paths) assert.equal((await ask(path)).status, 502, path);
   assert.ok(["thredds.cdip.ucsd.edu", "noaa-gfs-bdp-pds.s3.amazonaws.com", "pae-paha.pacioos.hawaii.edu"].every(host => direct.has(host)));
 });

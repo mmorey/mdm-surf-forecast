@@ -17,6 +17,9 @@ export const HISTORY = { hours: HISTORY_HOURS, every: 1 };
 // The slider on the overview moves 3 hours at a time, and a full history of 4 buoys is 1.5 MB.
 export const THINNED = { hours: HISTORY_HOURS, every: 3 * READINGS_PER_HOUR };
 
+/** A swell of 13 seconds, the shortest that we follow, takes almost 5 days from Samoa. */
+export const FROM_SAMOA = { hours: 5 * 24, every: 3 * READINGS_PER_HOUR };
+
 /** West, south, east, north in degrees. */
 export const ISLAND = [-158.35, 21.2, -157.605, 21.75];
 /** The Pacific in degrees east: west, south, east, north. */

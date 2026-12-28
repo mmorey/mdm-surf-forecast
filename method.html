@@ -85,7 +85,7 @@
           <tr><td>Wave energy at each period</td><td>The CDIP buoy for each shore, from <a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/realtime/catalog.html">CDIP's live files</a></td><td>Every 30 minutes</td></tr>
           <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
           <tr><td>Water temperature</td><td>Same buoy and file, near the surface</td><td>Every 30 minutes</td></tr>
-          <tr><td>Swells on their way</td><td>NOAA buoys <a href="https://www.ndbc.noaa.gov/station_page.php?station=51101">51101</a> and <a href="https://www.ndbc.noaa.gov/station_page.php?station=51001">51001</a>, northwest of Kauai. See <a href="#offshore">how</a></td><td>About every 30 minutes</td></tr>
+          <tr><td>Swells on their way</td><td>NOAA buoys <a href="https://www.ndbc.noaa.gov/station_page.php?station=51101">51101</a> and <a href="https://www.ndbc.noaa.gov/station_page.php?station=51001">51001</a>, northwest of Kauai, and <a href="https://cdip.ucsd.edu/m/products/?stn=189p1">CDIP 189</a> in American Samoa. See <a href="#offshore">how</a></td><td>About every 30 minutes</td></tr>
           <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
           <tr><td>Moving waves, colors and heights on the maps</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
           <tr><td>Wave heights on the Pacific map</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-global/">PacIOOS global wave model</a> (WaveWatch III)</td><td>Once a day, at about 1:30 PM</td></tr>
@@ -519,6 +519,15 @@
     </ol>
     <p>We tested this on 45 days of readings up to December 27, 2026. For groundswell of 15 seconds or longer, the heights at buoy 51101 and 9 hours later at Waimea Bay rise and fall together (a correlation of 0.97, where 1 is a perfect match). The report would have marked 7 new swells for Waimea Bay, and all 7 arrived. The first waves came 3 to 6 hours after the mark, up to 5 hours before the calculated time, because a swell builds slowly from its front.</p>
     <p>The heights are for the open ocean at the offshore buoy. At Waimea Bay they are about the same on average. The buoy for the West Side gets about a quarter of them, because Oahu and Kauai block most of a northwest swell. Only one new swell in the test was marked there, and it arrived.</p>
+    <h3>South swells, from American Samoa</h3>
+    <p>South swells come from storms near New Zealand and Antarctica. Many of them pass a buoy in American Samoa (CDIP 189), 2,600 miles from Oahu, 3 to 4 days before they reach the South Shore. The report for the South Shore uses the buoy's readings from the last 5 days, because all of that swell can still be on its way. It shows nothing when the buoy has no reading from the last 12 hours.</p>
+    <ol>
+      <li><strong>Keep the swell that aims at Oahu.</strong> We take each band of the spectrum with a period of 13 to 26 seconds, when its waves travel less than 40° away from the line to the Pearl Harbor buoy.</li>
+      <li><strong>Move each band ahead in time.</strong> Long periods travel faster. A 20 second swell needs 3 days, and a 14 second swell needs more than 4.</li>
+      <li><strong>Add up the bands</strong> that are due at the same hour. On average, about half of the height at Samoa reaches the Pearl Harbor buoy, so we show half.</li>
+      <li><strong>Find the peaks.</strong> The report lists peaks of 1 ft or more in the next 3 days. It marks a new swell in the same way as above.</li>
+    </ol>
+    <p>We chose this on readings from May 9 to July 19, 2026, and checked it on readings from July 20 to September 30. In the check, the expected and the measured heights rise and fall together (a correlation of 0.80), and the average error is 0.26 ft. We also replayed the whole summer as the report would have shown it. The Pearl Harbor buoy had 14 peaks of 2 ft or more, and the report showed a peak for 13 of them within a day of the right time, most of them about 3 days ahead. Large peaks were often higher than expected. The worst was on September 8, when 2.9 ft was expected and 6.0 ft came. One summer is a short test, and swell from storms that Samoa does not see is missing here.</p>
   </section>
 
   <section id="outlook">

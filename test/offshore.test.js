@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { AVERAGE_HOURS, MAX_MISS_DEG, MIN_OFFSHORE_FT, NEW_BELOW_SHARE, NEW_FROM_FT, NEW_FROM_S, OFFSHORE_BUOYS, isNew, swellsOnTheirWay } from "../js/offshore.js";
+import { AVERAGE_HOURS, MAX_MISS_DEG, MIN_OFFSHORE_FT, NEW_BELOW_SHARE, NEW_FROM_FT, NEW_FROM_S, OFFSHORE_BUOYS, MIN_EXPECTED_FT, SAMOA, SAMOA_DAYS_AHEAD, SAMOA_MAX_MISS_DEG, SAMOA_OLDEST_HOURS, SAMOA_PERIODS, expectedFromSamoa, isNew, swellsOnTheirWay } from "../js/offshore.js";
 import { parseSpectra } from "../js/parse.js";
 import { SHORES } from "../js/shores.js";
-import { loadOffshore } from "../js/sources.js";
-import { milesBetween } from "../js/travel.js";
+import { loadOffshore, readSamoa } from "../js/sources.js";
+import { milesBetween, travelMs } from "../js/travel.js";
 
 const HOUR = 36e5, NOW = Date.UTC(2026, 11, 27, 22, 20), WAIMEA = SHORES.north.buoy.at, FROM = OFFSHORE_BUOYS[0].at;
 const FREQS = Array.from({ length: 30 }, (_, k) => 0.035 + 0.005 * k);
@@ -58,8 +58,29 @@ test("the second offshore buoy stands in for the first", async () => {
   await assert.rejects(loadOffshore(SHORES.north.buoy, async () => reply, NOW + 4 * HOUR));
 });
 
+const SOUTH = SHORES.south.buoy;
+/** Readings every 3 hours for 5 days, with a swell that peaks at Samoa some hours ago. */
+const atSamoa = (peakHoursAgo, from) => Array.from({ length: 41 }, (_, i) => 120 - 3 * i).map(hoursAgo => ({ time: new Date(NOW - hoursAgo * HOUR).toISOString(), freqs: FREQS,
+  density: bump(0.06, 60 * Math.exp(-(((hoursAgo - peakHoursAgo) / 15) ** 2))), directions: FREQS.map(() => from) }));
+
+test("a swell that passed Samoa peaks at Oahu after its travel time, with the usual share of its height", () => {
+  const { peaks } = expectedFromSamoa(atSamoa(50, 200), SOUTH.at, 0.5, NOW), full = expectedFromSamoa(atSamoa(50, 200), SOUTH.at, 1, NOW).peaks;
+  assert.equal(peaks.length, 1);
+  assert.equal(Math.round(peaks[0].period), 17);
+  const due = NOW - 50 * HOUR + travelMs(milesBetween(SAMOA.at, SOUTH.at), 1 / 0.06);
+  assert.ok(Math.abs(peaks[0].arrives - due) <= 4 * HOUR, String((peaks[0].arrives - due) / HOUR));
+  assert.ok(Math.abs(full[0].height - 2 * peaks[0].height) < 1e-9);
+});
+
+test("leaves out a swell at Samoa that misses Oahu, has arrived already, or comes from an old reading", () => {
+  assert.deepEqual(expectedFromSamoa(atSamoa(50, 120), SOUTH.at, 0.5, NOW).peaks, []);
+  assert.deepEqual(expectedFromSamoa(atSamoa(105, 200), SOUTH.at, 0.5, NOW).peaks, []);
+  assert.throws(() => readSamoa({ records: atSamoa(50, 200) }, SOUTH, 0.5, NOW + (SAMOA_OLDEST_HOURS + 1) * HOUR));
+});
+
 test("the method page has the settings for the offshore buoys", () => {
   const text = readFileSync(new URL("../method.html", import.meta.url), "utf8").replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
-  for (const words of [`last ${AVERAGE_HOURS} hours`, `less than ${MAX_MISS_DEG}°`, `${MIN_OFFSHORE_FT} ft or more`, `${NEW_FROM_S} seconds or longer and ${NEW_FROM_FT} ft or more`, NEW_BELOW_SHARE === 0.5 && "less than half", ...OFFSHORE_BUOYS.map(b => b.id)])
+  for (const words of [`last ${AVERAGE_HOURS} hours`, `less than ${MAX_MISS_DEG}°`, `${MIN_OFFSHORE_FT} ft or more`, `${NEW_FROM_S} seconds or longer and ${NEW_FROM_FT} ft or more`, NEW_BELOW_SHARE === 0.5 && "less than half", ...OFFSHORE_BUOYS.map(b => b.id),
+    `CDIP ${SAMOA.cdip}`, `less than ${SAMOA_MAX_MISS_DEG}°`, `${SAMOA_PERIODS.from} to ${SAMOA_PERIODS.to} seconds`, `next ${SAMOA_DAYS_AHEAD} days`, `peaks of ${MIN_EXPECTED_FT} ft or more`, `last ${SAMOA_OLDEST_HOURS} hours`, SHORES.south.samoa_share === 0.5 && "about half of the height"])
     assert.ok(text.includes(words), words);
 });

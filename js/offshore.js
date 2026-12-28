@@ -51,3 +51,34 @@ export function isNew({ period, height }, spectrum, share) {
   if (period < NEW_FROM_S || height < NEW_FROM_FT) return false;
   return swells.combine(spectrum.filter(band => band.period >= period * PERIOD_SHARE).map(band => band.height)) < height * share * NEW_BELOW_SHARE;
 }
+
+/** The CDIP buoy at Aunuu in American Samoa. A swell from the storms near New Zealand passes it 3 to 4 days before it reaches Oahu. */
+export const SAMOA = { cdip: "189", at: [-170.501, -14.272] };
+// Chosen on readings from 9 May to 19 July 2026, and checked on the readings until 30 September.
+export const SAMOA_MAX_MISS_DEG = 40;
+export const SAMOA_PERIODS = { from: 13, to: 26 };
+export const SAMOA_DAYS_AHEAD = 3;
+export const MIN_EXPECTED_FT = 1;
+// The swell takes days, so a gap of some hours at the buoy does no harm.
+export const SAMOA_OLDEST_HOURS = 12;
+const AROUND_HOURS = 3, PEAK_HOURS = 12;
+
+/** The peaks of the south swell that the readings at Samoa let us expect at `to`. Each period travels at its own speed.
+ * `records` cover the slowest period's travel time. `share` is the part of the height that usually gets there. */
+export function expectedFromSamoa(records, to, share, now) {
+  const { freqs } = records[0], widths = swells.bandWidths(freqs), miles = milesBetween(SAMOA.at, to), course = bearing(SAMOA.at, to);
+  const aimed = direction => direction != null && Math.abs(swells.angleBetween(direction + 180, course)) <= SAMOA_MAX_MISS_DEG;
+  const bands = freqs.map((f, k) => ({ period: 1 / f, k })).filter(({ period }) => period >= SAMOA_PERIODS.from && period < SAMOA_PERIODS.to)
+    .map(({ period, k }) => ({ period, readings: records.map(r => ({ arrives: Date.parse(r.time) + travelMs(miles, period), energy: aimed(r.directions[k]) ? r.density[k] * widths[k] : 0 })) }));
+  const at = t => {
+    const parts = bands.map(({ period, readings }) => {
+      const near = readings.filter(r => Math.abs(r.arrives - t) <= AROUND_HOURS * HOUR);
+      return { period, energy: near.reduce((total, r) => total + r.energy, 0) / (near.length || 1) };
+    });
+    return { arrives: t, height: share * swells.heightFt(parts.reduce((total, p) => total + p.energy, 0)), period: parts.reduce((a, b) => b.energy > a.energy ? b : a).period };
+  };
+  const start = Math.ceil(now / HOUR), hours = Array.from({ length: SAMOA_DAYS_AHEAD * 24 + 2 * PEAK_HOURS + 1 }, (_, i) => at((start - PEAK_HOURS + i) * HOUR));
+  const peaks = hours.filter((hour, i) => i >= PEAK_HOURS && i < hours.length - PEAK_HOURS && hour.height >= MIN_EXPECTED_FT
+    && hours.slice(i - PEAK_HOURS, i).every(h => h.height < hour.height) && hours.slice(i + 1, i + PEAK_HOURS + 1).every(h => h.height <= hour.height));
+  return { time: records.at(-1).time, miles, direction: bearing(to, SAMOA.at), peaks };
+}

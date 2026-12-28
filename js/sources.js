@@ -1,6 +1,6 @@
 import { DAYS_BEFORE } from "./check.js";
-import { OFFSHORE_BUOYS, OLDEST_HOURS, swellsOnTheirWay } from "./offshore.js";
-import { buoyText, bulletinText, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, wavesUrl } from "./origins.js";
+import { expectedFromSamoa, OFFSHORE_BUOYS, OLDEST_HOURS, SAMOA, SAMOA_OLDEST_HOURS, swellsOnTheirWay } from "./offshore.js";
+import { buoyText, bulletinText, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, wavesUrl } from "./origins.js";
 import { parseBulletin, parseBuoy, parseGrids, parseHeights, parseSpectra, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import { cached, recall, recallEntry, remember } from "./store.js";
 import * as swells from "./swells.js";
@@ -145,6 +145,12 @@ export async function loadOffshore({ at, open_sea }, read = fetchJson, now = Dat
   throw new Error("no offshore buoy answered");
 }
 
+/** The south swells that passed Samoa in the last days and are still on their way to this shore. */
+export function readSamoa({ records }, { at }, share, now = Date.now()) {
+  if (now - Date.parse(records.at(-1).time) > SAMOA_OLDEST_HOURS * HOUR) throw new Error("the buoy at Samoa has no new readings");
+  return expectedFromSamoa(records, at, share, now);
+}
+
 export function readObservations({ features }) {
   const rows = features.map(f => f.properties).filter(p => p.windSpeed.value != null)
     .map(p => ({ t: Date.parse(p.timestamp), speed: mph(p.windSpeed.value), gust: mph(p.windGust.value), direction: p.windSpeed.value ? p.windDirection.value : null }))
@@ -202,7 +208,7 @@ function tideUrl({ id }) {
 
 const loadWind = async ({ id, rows }) => readObservations(await fetchJson(`https://api.weather.gov/stations/${id}/observations?limit=${rows}`));
 
-export const sourcesFor = ({ buoy, beach, winds, tide, facing, map, offshore_share }) => ({
+export const sourcesFor = ({ buoy, beach, winds, tide, facing, map, offshore_share, samoa_share }) => ({
   buoy: async () => readBuoy(await loadBuoyFast(buoy, HISTORY)),
   forecast: async () => readForecast(await loadForecastFast(buoy), buoy.open_sea),
   wind: () => loadWind(winds[0]),
@@ -214,6 +220,7 @@ export const sourcesFor = ({ buoy, beach, winds, tide, facing, map, offshore_sha
   brown_water: loadBrownWater,
   waves: wavesFor(map.model),
   ...(offshore_share ? { offshore: () => loadOffshore(buoy) } : {}),
+  ...(samoa_share ? { samoa: async () => readSamoa(await loadBuoyFast(SAMOA, FROM_SAMOA), buoy, samoa_share) } : {}),
 });
 
 const LATEST_ROWS = 12;
@@ -260,7 +267,7 @@ export function joinWarnings(byShore) {
     ({ ...warning, text: [...text], where: shores.size === byShore.length ? "for all shores" : `for the ${[...shores].join(" and ")}` }));
 }
 
-const labelOf = (name, station) => name === "waves" ? "PacIOOS nearshore wave" : name === "brown_water" ? "Brown water advisory" : name === "offshore" ? "NOAA offshore buoy" : `NOAA ${name === "second_wind" ? `${station.winds[1].name} wind` : name.replaceAll("_", " ")}`;
+const labelOf = (name, station) => name === "waves" ? "PacIOOS nearshore wave" : name === "brown_water" ? "Brown water advisory" : name === "offshore" ? "NOAA offshore buoy" : name === "samoa" ? "American Samoa buoy" : `NOAA ${name === "second_wind" ? `${station.winds[1].name} wind` : name.replaceAll("_", " ")}`;
 
 const RETRY_WAITS = [2000, 8000];
 /** Phones cut connections when a page goes to the background, so one failure is not worth reporting. */

@@ -89,7 +89,7 @@
   </section>
   <section>
     <h2>Map and charts</h2>
-    <p class="muted">The last 2 days and the next 7. Move the slider or drag across a chart. The map, the compass and the charts follow. Each band is one day, from sunrise to sunset.</p>
+    <p class="muted">The last 2 days and the next 7. Move the slider or drag across a chart. The map, the compass and the charts follow. The bands show daylight.</p>
     <div class="time stick" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
       <input type="range" id="time-slider" step="1800000" aria-label="Time shown on the map, the compass and the charts">
@@ -167,7 +167,7 @@ import { spotFeet, stepAt } from "./js/waves.js";
 import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
 import { daylight, sunDays } from "./js/sun.js";
 import { READING, RIM, placeReadings, polar } from "./js/readings.js";
-import { isNew } from "./js/offshore.js";
+import { isNew, MIN_EXPECTED_FT, SAMOA_DAYS_AHEAD } from "./js/offshore.js";
 import { dayParts, surfAt } from "./js/days.js";
 import { after, forecastWind, moments, windAt } from "./js/moments.js";
 
@@ -287,6 +287,27 @@ function showSwells({ swells, chop, height, water }) {
 
 const hourText = t => `${local(t, { hour: "numeric" })}${dateOf(t) === dateOf(Date.now()) ? "" : ` ${local(t, { weekday: "short" })}`}`.replaceAll(" ", "\u00a0");
 
+const newText = fresh => fresh.length ? [el("p", {}, el("b", {}, `The ${fresh.map(s => sec(s.period)).join(" and ")} swell is new.`), ` The ${shore.buoy.name} shows little or nothing of it yet. The first waves can come a few hours early.`)] : [];
+
+const dayPart = t => {
+  const hour = Number(local(t, { hour: "numeric", hourCycle: "h23" }));
+  return `${dateOf(t) === dateOf(Date.now()) ? "Today" : local(t, { weekday: "short" })} ${hour < 6 ? "before dawn" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}`.replaceAll(" ", "\u00a0");
+};
+
+/** The south swells that passed the buoy in American Samoa, with the height that usually reaches this shore. */
+function showSamoa({ samoa, buoy }) {
+  if (!shore.samoa_share) return;
+  if (!samoa) return $("offshore").replaceChildren(el("p", { class: "muted" }, missing("samoa")));
+  const ahead = samoa.peaks.filter(p => p.arrives > Date.now()), fresh = buoy ? ahead.filter(p => isNew(p, buoy.spectrum, 1)) : [];
+  const rows = ahead.map(p => el("div", { class: "row" }, arrow(samoa.direction, "main"),
+    ...[heightText(p.height), sec(p.period), "", dayPart(p.arrives)].map(text => el("span", {}, text))));
+  $("offshore").replaceChildren(
+    el("p", { class: "muted" }, `South swell that passed the buoy at American Samoa, ${offshoreMiles(samoa.miles)} away, in the last 5 days. The newest reading is from ${clock(samoa.time)}.`),
+    el("div", { class: "rows-ahead" }, ...(rows.length ? rows : [el("p", {}, `No south swell of ${heightText(MIN_EXPECTED_FT)} or more is due to peak here in the next ${SAMOA_DAYS_AHEAD} days.`)])),
+    ...newText(fresh),
+    ...(rows.length ? [el("p", { class: "muted" }, `Each row is a peak, with the height that we expect at the ${shore.buoy.name}. It can come half a day early or late.`)] : []));
+}
+
 /** The groundswells that a buoy northwest of Kauai measured before they reach this shore. */
 function showOffshore({ offshore, buoy }) {
   if (!shore.offshore_share) return;
@@ -297,7 +318,7 @@ function showOffshore({ offshore, buoy }) {
   $("offshore").replaceChildren(
     el("p", { class: "muted" }, `Groundswell at buoy ${id}, ${offshoreMiles(miles)} northwest, at ${clock(time)}. The times show about when each swell reaches the ${shore.buoy.name}.`),
     el("div", { class: "rows-ahead" }, ...(rows.length ? rows : [el("p", {}, "No groundswell is on its way from the northwest.")])),
-    ...(fresh.length ? [el("p", {}, el("b", {}, `The ${fresh.map(s => sec(s.period)).join(" and ")} swell is new.`), ` The ${shore.buoy.name} shows little or nothing of it yet. The first waves can come a few hours early.`)] : []),
+    ...newText(fresh),
     ...(rows.length && shore.offshore_share < 1 ? [el("p", { class: "muted" }, `Oahu shelters this side, so only about a quarter of these heights usually reaches the ${shore.buoy.name}.`)] : []));
 }
 
@@ -968,6 +989,7 @@ function show(latest) {
   if (data.surf_warnings || !data.pending.has("surf_warnings")) showWarnings(data.surf_warnings?.list ?? null, data.brown_water ? waterWarnings(data.brown_water, shore.key, monthDay) : []);
   showNow(data);
   showOffshore(data);
+  showSamoa(data);
   showSurfOutlook(data.surf_heights);
   if (data.surf_heights && Date.now() - Date.parse(data.surf_heights.issued) > 24 * 36e5) problems.push("The surf height forecast is more than 24 hours old.");
   showWind(data);
@@ -978,7 +1000,7 @@ function show(latest) {
 }
 
 document.title = `${shore.name} surf report`;
-if (!shore.offshore_share) $("on-its-way").remove();
+if (!shore.offshore_share && !shore.samoa_share) $("on-its-way").remove();
 holdWarnings();
 placeTimeline();
 showScale();

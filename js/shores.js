@@ -7,6 +7,7 @@
 // `coast` lists place names on the shore as patterns, without marks, to sort brown water advisories by shore. Kaena Point is on two shores, so it is left out.
 // The photos are transparent over the sea, so that the wave colors show.
 // `offshore_share` is the part of a northwest swell's height at the buoys northwest of Kauai that reaches this shore's buoy. Without it, the page has no "On its way".
+// `samoa_share` is the part of a south swell's height at the buoy in American Samoa that reaches this shore's buoy. A shore with it shows those swells in "On its way" instead.
 // `open_sea` is the arc of directions from the buoy, clockwise, that no part of Oahu blocks.
 export const SHORES = {
   north: {
@@ -30,6 +31,7 @@ export const SHORES = {
     key: "south", name: "South Shore, Oahu", facing: "South", timezone: "Pacific/Honolulu",
     coast: ["ewa", "white plains", "sand island", "keehi", "kewalo", "ala moana", "magic island", "ala wai", "waikiki", "kahanamoku", "kuhio beach", "queens", "sans souci", "kaimana", "diamond head", "kahala", "waialae", "wailupe", "maunalua", "hawaii kai", "portlock", "hanauma", "sandys?", "makapuu"],
     buoy: { ndbc: "51211", cdip: "233", name: "Pearl Harbor buoy", at: [-157.959, 21.297], open_sea: [98, 270] },
+    samoa_share: 0.5,
     beach: { name: "Waikiki", faces: 210, point: "21.279,-157.832", wind_grid: "HFO/155,143" },
     winds: [{ id: "OOUH1", name: "Honolulu Harbor", miles: 3, side: "northwest", rows: 500 }, { id: "070HE", name: "Portlock", miles: 7, side: "east", rows: 24 }],
     tide: { id: "1612340", name: "Honolulu Harbor", miles: 3 },

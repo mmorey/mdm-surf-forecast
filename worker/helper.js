@@ -1,6 +1,6 @@
 // A Cloudflare Worker that keeps the slow sources ready for the site, and passes on two buoys of NDBC, which does not allow browser requests.
-import { buoyText, bulletinText, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, oceanStart, oceanUrl, THINNED, wavesUrl } from "../js/origins.js";
-import { OFFSHORE_BUOYS } from "../js/offshore.js";
+import { buoyText, bulletinText, FROM_SAMOA, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, oceanStart, oceanUrl, THINNED, wavesUrl } from "../js/origins.js";
+import { OFFSHORE_BUOYS, SAMOA } from "../js/offshore.js";
 import { SHORES } from "../js/shores.js";
 
 const SITES = ["https://oahuswell.com", "https://www.oahuswell.com", "http://localhost:8051", "http://127.0.0.1:8051"];
@@ -33,6 +33,7 @@ async function spectra(id) {
 const routes = new Map([
   ...OFFSHORE_BUOYS.map(({ id }) => [helperPath.offshore(id), { keep: 5 * MINUTE, load: () => spectra(id) }]),
   ...buoys.flatMap(({ cdip }) => [LATEST, HISTORY, THINNED].map(part => [helperPath.buoy(cdip, part), { keep: 5 * MINUTE, load: () => buoyText(cdip, part, text) }])),
+  [helperPath.buoy(SAMOA.cdip, FROM_SAMOA), { keep: 30 * MINUTE, load: () => buoyText(SAMOA.cdip, FROM_SAMOA, text) }],
 ]);
 const forecasts = new Map(buoys.map(({ ndbc }) => [helperPath.forecast(ndbc), { keep: 10 * MINUTE, store: 6 * HOUR, load: () => bulletinText(ndbc, text, Date.now()) }]));
 const maps = new Map(areas.map(area => [helperPath.waves(area), { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(wavesUrl(area, ["shgt", "pdir"], Date.now())) }]));

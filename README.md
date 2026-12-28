@@ -20,6 +20,7 @@ A static site that shows swell, wind and tide from public data for the north, so
 - `js/check.js` compares the forecasts from 1, 3 and 5 days ago with the buoy.
 - `js/travel.js` calculates how swells travel for the Pacific map.
 - `js/pacific.js` draws the Pacific map on the overview. The NOAA AWS mirror has the same kind of data, but it sends about 430 KB for each moment in a format that needs a JPEG 2000 decoder. PacIOOS sends about 460 KB for all of them. The arrows need a second, small request, because the server cannot thin out one field more than another. `photos/pacific-land.svg` is the Natural Earth 1:110 million land outline from 120 to 290 degrees east and 58 south to 60 north.
+- The Pacific map also has a "Wind and pressure" view. `js/storms.js` finds the pressure lines and the centers of lows and highs in the GFS weather model, which PacIOOS serves too. The browser asks for it (about 1.2 MB) only when the reader opens that view.
 - `js/page.js` holds what both pages share.
 - `js/units.js` turns feet, miles and mph into the units that the reader chose. The rest of the code calculates in feet, miles and mph. `js/settings.js` is the settings box, and `js/theme.js` applies the chosen colors before the first paint. The browser keeps both choices.
 - `js/outlook.js` finds the swell events in the forecast for the outlook. `js/days.js` splits the forecast into days. `js/sun.js` calculates sunrise and sunset.

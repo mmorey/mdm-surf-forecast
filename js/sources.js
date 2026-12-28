@@ -76,19 +76,36 @@ function readPacific({ Thgt }, now = Date.now()) {
 export const loadPacificDirections = async ({ times }, read = fetchBytes) => readPacificDirections(parseGrids(await read(oceanUrl("directions", times[0]))));
 const readPacificDirections = ({ Tdir, Tper }) => ({ lats: Tdir.latitude, lons: Tdir.longitude, directions: Tdir.values, periods: Tper.values });
 
+const MPH_PER_MS = 2.236936;
+/** Wind and air pressure over the Pacific, at the times of the wave heights. */
+export const loadStorms = async ({ times }, read = fetchBytes) => readStorms(parseGrids(await read(oceanUrl("storms", times[0]))));
+function readStorms({ ugrd10m, vgrd10m, prmslmsl }) {
+  const { time, latitude, longitude } = prmslmsl, rows = latitude.length, columns = longitude.length;
+  // The rows run from north to south, and the maps read them from south to north.
+  const northUp = values => values.map((_, k) => {
+    const step = Math.floor(k / (rows * columns)), row = Math.floor(k / columns) % rows;
+    return values[(step * rows + rows - 1 - row) * columns + k % columns];
+  });
+  const [east, north, pressures] = [ugrd10m, vgrd10m, prmslmsl].map(grid => northUp(grid.values));
+  return { times: time.map(t => t * 1000), lats: [...latitude].reverse(), lons: longitude, pressures: pressures.map(pascals => pascals / 100),
+    speeds: east.map((u, k) => Math.hypot(u, north[k]) * MPH_PER_MS), directions: east.map((u, k) => (Math.atan2(-u, -north[k]) * 180 / Math.PI + 360) % 360) };
+}
+
 const oceanFast = (fields, start, read) => helped(helperPath.ocean(fields, start), "arrayBuffer", bytes => read(parseGrids(bytes)), () => fetchBytes(oceanUrl(fields, start)));
 
 const keep = (key, load) => cached(key, WAVES_KEEP_MS, () => withRetries(load, RETRY_WAITS));
 const orSaved = (load, key) => load().catch(async error => await recall(key, SAVED_MS) ?? Promise.reject(error));
 export const pacificWaves = () => orSaved(() => keep("pacific", () => oceanFast("heights", oceanStart(Date.now()), grids => readPacific(grids))), "pacific");
-/** Directions belong to one set of heights, so they are kept under one key and used only for the same start time. */
-export async function pacificDirections(waves) {
-  const key = "pacific directions", kept = await recall(key, SAVED_MS), from = waves.times[0];
+/** Directions and storms belong to one set of heights, so each is kept under one key and used only for the same start time. */
+const alongside = (key, fields, read) => async waves => {
+  const kept = await recall(key, SAVED_MS), from = waves.times[0];
   if (kept?.from === from) return kept;
-  const directions = { from, ...await withRetries(() => oceanFast("directions", from, readPacificDirections), RETRY_WAITS) };
-  remember(key, directions);
-  return directions;
-}
+  const latest = { from, ...await withRetries(() => oceanFast(fields, from, read), RETRY_WAITS) };
+  remember(key, latest);
+  return latest;
+};
+export const pacificDirections = alongside("pacific directions", "directions", readPacificDirections);
+export const pacificStorms = alongside("pacific storms", "storms", readStorms);
 
 /** What the buoy measured in the last 5 days, and the forecasts from 1, 3 and 5 days ago. */
 export const forecastCheck = buoy => keep(`check ${buoy.cdip}`, async () => {

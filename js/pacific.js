@@ -1,7 +1,8 @@
-import { OCEAN, paintBands, showScale } from "./bands.js";
+import { OCEAN, paintBands, showScale, WIND } from "./bands.js";
 import { $, compass, dayAndTime, el, local, nearest, sec, svg, whenNear } from "./page.js";
 import { PACIFIC } from "./origins.js";
-import { pacificDirections, pacificWaves } from "./sources.js";
+import { pacificDirections, pacificStorms, pacificWaves } from "./sources.js";
+import { centersIn, isobars } from "./storms.js";
 import { bearing, bestAimed, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
 import { distanceText, isMetric, roughHeight } from "./units.js";
 import { directionAt, heightAt, highestIn, peaksIn } from "./waves.js";
@@ -19,12 +20,20 @@ const WIDEST_GAP = 60;
 const SNAP_PX = 24, NEAREST_MILES = 200;
 // On a narrower map the ocean names would take the place of the arrows on the way to Oahu.
 const NAMES_FROM_PX = 560;
+// Millibars between two pressure lines. Closer lines would fill a small map.
+const linesEvery = () => width < NAMES_FROM_PX ? 8 : 4;
+const STORMS_WITHIN = 3 * 36e5;
+const VIEWS = {
+  waves: { title: "Waves across the Pacific", scale: OCEAN, note: "The arrows show the way the strongest waves travel. The white dots mark the highest waves." },
+  storms: { title: "Wind and pressure over the Pacific", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
+};
 
+let view = "waves", storms = null, stormsFailed = false;
 let waves = null, directions = null, failed = false, picked = null, shown = null, width = 0, height = 0, painted = null;
 // The place that the reader chose, and the time when its waves leave.
 let track = null, highest = [];
-const host = $("ocean"), colors = el("canvas", { "aria-hidden": "true" }), labels = svg("svg", { role: "img" });
-host.append(colors, el("img", { src: "photos/pacific-land.svg", alt: "" }), labels);
+const host = $("ocean"), colors = el("canvas", { "aria-hidden": "true" }), lines = svg("svg", { "aria-hidden": "true" }), labels = svg("svg", { role: "img" });
+host.append(colors, lines, el("img", { src: "photos/pacific-land.svg", alt: "" }), labels);
 
 const toMap = (lon, lat) => [(lon - WEST) / (EAST - WEST) * width, (NORTH - lat) / (NORTH - SOUTH) * height];
 const toLonLat = (x, y) => [WEST + x / width * (EAST - WEST), NORTH - y / height * (NORTH - SOUTH)];
@@ -97,10 +106,10 @@ function startTrack(lon, lat) {
 function pickPlace(event) {
   if (!waves) return;
   const box = host.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
-  const peak = highest.find(p => { const [px, py] = toMap(p.lon, p.lat); return Math.hypot(px - x, py - y) < SNAP_PX; });
+  const peak = view === "waves" && highest.find(p => { const [px, py] = toMap(p.lon, p.lat); return Math.hypot(px - x, py - y) < SNAP_PX; });
   if (peak) return startTrack(peak.lon, peak.lat);
   const [lon, lat] = toLonLat(x, y);
-  if (heightAt(waves, 0, lon, lat)?.sea >= 0.5) startTrack(lon, lat);
+  if (overSea({ lon, lat })) startTrack(lon, lat);
 }
 
 /** For each main swell, the direction point nearest its peak where an arrow is clear of the dots and labels. */
@@ -117,17 +126,17 @@ function peakSpots(step, texts) {
   return spots;
 }
 
-function arrowAt(step, x, y) {
-  const [lon, lat] = toLonLat(x, y), from = directionAt(directions, step, lon, lat);
-  if (from == null) return null;
+function arrowAt(grid, step, x, y) {
+  const [lon, lat] = toLonLat(x, y), from = directionAt(grid, step, lon, lat);
+  if (from == null || grid === storms && !overSea({ lon, lat })) return null;
   // The map makes a degree of longitude as wide as a degree of latitude, so away from the equator it stretches east and west.
   const angle = from * Math.PI / 180, turn = Math.atan2(-Math.sin(angle) / Math.cos(lat * Math.PI / 180), -Math.cos(angle)) * 180 / Math.PI;
   return svg("path", { d: ARROW, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed()})` });
 }
 
-/** Arrows point the way the waves travel, and leave the labels free. The regular rows give way to the arrows of the main swells. */
-function arrows(step) {
-  const { lats, lons } = directions, taken = [...labels.querySelectorAll("text")].map(text => text.getBBox()), spots = peakSpots(step, taken);
+/** Arrows point the way the waves or the wind travel, and leave the labels free. The regular rows give way to the arrows of the main swells. */
+function arrows(grid, step) {
+  const { lats, lons } = grid, taken = [...labels.querySelectorAll("text")].map(text => text.getBBox()), spots = grid === directions ? peakSpots(step, taken) : [];
   const free = (x, y) => !taken.some(box => x > box.x - 22 && x < box.x + box.width + 10 && y > box.y - 14 && y < box.y + box.height + 14);
   const every = Math.ceil(ARROW_ROOM / (width * (lons[1] - lons[0]) / (EAST - WEST)));
   const rows = lats.flatMap((lat, j) => lons.map((lon, i) => {
@@ -135,7 +144,52 @@ function arrows(step) {
     if (j % every || i % every || spots.some(([px, py]) => Math.hypot(px - x, py - y) < 20) || x < 8 || y < 8 || x > width - 8 || y > height - 8 || !free(x, y)) return null;
     return [x, y];
   })).filter(Boolean);
-  return [...spots, ...rows].map(([x, y]) => arrowAt(step, x, y)).filter(Boolean);
+  return [...spots, ...rows].map(([x, y]) => arrowAt(grid, step, x, y)).filter(Boolean);
+}
+
+/** The step of the wind and pressure at `t`, or null when they are not loaded or do not reach it. */
+function stormStep(t) {
+  if (!storms) return null;
+  const { t: found } = nearest(storms.times.map(t => ({ t })), t);
+  return Math.abs(found - t) <= STORMS_WITHIN ? storms.times.indexOf(found) : null;
+}
+
+function stormProblem(step) {
+  if (!storms) return stormsFailed ? "The wind and pressure could not be loaded." : "Loading…";
+  return step == null ? "The wind and pressure forecast does not reach this time." : "";
+}
+
+function drawIsobars(step) {
+  lines.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  if (step == null) return lines.replaceChildren();
+  const dot = (lon, lat) => toMap(lon, lat).map(v => v.toFixed(1)).join(" ");
+  lines.replaceChildren(svg("path", { class: "isobars", d: isobars(storms, step, linesEvery()).map(([a, b, c, d]) => `M${dot(a, b)}L${dot(c, d)}`).join("") }));
+}
+
+const overSea = ({ lon, lat }) => heightAt(waves, 0, lon, lat)?.sea >= 0.5;
+
+function drawStorms(step, t) {
+  const home = toMap(...OAHU), placed = [[home[0] + 25, home[1]]];
+  const centers = step == null ? [] : OCEANS.flatMap(({ area }) => centersIn(storms, step, area, overSea)).filter(center => {
+    const [x, y] = toMap(center.lon, center.lat);
+    if (placed.some(([px, py]) => Math.abs(px - x) < 58 && Math.abs(py - y) < 20)) return false;
+    return placed.push([x, y]);
+  });
+  const name = ({ lon, lat, mb, kind }) => {
+    const [x, y] = toMap(lon, lat);
+    return svg("text", { x: Math.min(Math.max(x, 28), width - 28), y: Math.min(Math.max(y + 5, 17), height - 6), "text-anchor": "middle", class: "period" }, `${kind === "low" ? "L" : "H"} ${Math.round(mb)}`);
+  };
+  labels.replaceChildren(...(track ? trackLine(t) : []), ...centers.map(name), ...label(...OAHU, "Oahu", "home"));
+  if (step != null) labels.prepend(...arrows(storms, step));
+  labels.setAttribute("aria-label", `Wind and air pressure over the Pacific. ${centers.map(c => `${c.kind === "low" ? "Low" : "High"} of ${Math.round(c.mb)} millibars at ${place(c)}`).join(". ")}.`);
+}
+
+function showOceanView() {
+  const { title, scale, note } = VIEWS[view];
+  $("ocean-title").textContent = title;
+  $("ocean-note").textContent = typeof note === "function" ? note() : note;
+  for (const button of $("ocean-views").children) button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  showScale($("ocean-scale"), scale);
 }
 
 function draw() {
@@ -151,24 +205,27 @@ function draw() {
     labels.setAttribute("aria-label", "Map of the Pacific Ocean");
     return labels.replaceChildren(...named.map(nameOf), ...label(...OAHU, "Oahu", "home"));
   }
-  $("ocean-status").textContent = "";
   const { t } = nearest(moments(), picked ?? Date.now()), step = waves.times.indexOf(t);
-  const key = [t, waves.times[0], width, isMetric()].join();
+  const air = view === "storms" ? stormStep(t) : null, grid = view === "storms" ? storms : waves, gridStep = view === "storms" ? air : step;
+  $("ocean-status").textContent = view === "storms" ? stormProblem(air) : "";
+  const key = [view, t, grid?.times[0], gridStep, width, isMetric()].join();
   if (key !== painted) {
     painted = key;
-    paintBands(colors, waves, step, width, height, toLonLat, OCEAN);
+    paintBands(colors, grid, gridStep, width, height, toLonLat, VIEWS[view].scale);
+    drawIsobars(air);
   }
   highest = OCEANS.map(({ name, area }) => ({ name, ...highestIn(waves, step, area) })).filter(p => p.feet);
   const covered = ({ at }) => highest.some(p => {
     const [x, y] = toMap(...at), [px, py] = toMap(p.lon, p.lat);
     return Math.abs(px - x) < 100 && Math.abs(py - y) < 18;
   });
-  labels.replaceChildren(...(track ? trackLine(t) : []), ...named.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, roughHeight(p.feet), "peak")), ...label(...OAHU, "Oahu", "home"));
-  if (directions) labels.prepend(...arrows(step));
-  labels.setAttribute("aria-label", `Wave heights across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${roughHeight(p.feet)}`).join(". ")}.`);
   shown = t;
   $("ocean-label").textContent = `Shows ${dayAndTime(t)}. This map has 12-hour steps.`;
   showTrack();
+  if (view === "storms") return drawStorms(air, t);
+  labels.replaceChildren(...(track ? trackLine(t) : []), ...named.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, roughHeight(p.feet), "peak")), ...label(...OAHU, "Oahu", "home"));
+  if (directions) labels.prepend(...arrows(directions, step));
+  labels.setAttribute("aria-label", `Wave heights across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${roughHeight(p.feet)}`).join(". ")}.`);
 }
 
 export const pacificTimes = () => waves?.times ?? null;
@@ -179,6 +236,25 @@ export function showPacificAt(t) {
   if (waves && nearest(moments(), t ?? Date.now()).t !== shown) draw();
 }
 
+async function loadStorms() {
+  if (view !== "storms" || !waves || storms) return;
+  try {
+    storms = await pacificStorms(waves);
+    stormsFailed = false;
+  } catch (error) {
+    console.warn("storms", error);
+    stormsFailed = true;
+  }
+}
+
+function chooseView(chosen) {
+  view = chosen;
+  stormsFailed = false;
+  showOceanView();
+  draw();
+  refreshPacific();
+}
+
 let near = false, loading = false, loaded = () => {};
 /** Load the ocean once the reader is near the map, or again when the kept reply is too old. */
 export async function refreshPacific() {
@@ -187,6 +263,7 @@ export async function refreshPacific() {
   try {
     const latest = await pacificWaves();
     if (latest !== waves) directions = null;
+    if (storms && storms.from !== latest.times[0]) storms = null;
     waves = latest;
     if (track && !waves.times.includes(track.leave)) track = null;
     failed = false;
@@ -196,6 +273,7 @@ export async function refreshPacific() {
     console.warn("pacific", error);
     failed = !waves;
   }
+  await loadStorms();
   loading = false;
   draw();
   loaded();
@@ -204,9 +282,9 @@ export async function refreshPacific() {
 /** `ready` settles when the page has its own data, so that the small PacIOOS server gets one request at a time. `onLoad` runs after each load. */
 export function startPacific(ready, onLoad) {
   loaded = onLoad;
-  const scale = () => showScale($("ocean-scale"), OCEAN);
-  scale();
   draw();
+  showOceanView();
+  for (const button of $("ocean-views").children) button.addEventListener("click", () => chooseView(button.dataset.view));
   whenNear(host, ready, () => { near = true; refreshPacific(); });
   host.addEventListener("click", pickPlace);
   $("track-picks").append(...OCEANS.map((_, i) => {
@@ -215,7 +293,7 @@ export function startPacific(ready, onLoad) {
     return button;
   }));
   $("track-clear").addEventListener("click", () => { track = null; draw(); $("track-picks").firstElementChild.focus(); });
-  addEventListener("unitschange", () => { scale(); draw(); });
+  addEventListener("unitschange", () => { showOceanView(); draw(); });
   let resizing;
-  addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(draw, 100); });
+  addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { draw(); showOceanView(); }, 100); });
 }

@@ -210,12 +210,15 @@ details .readings p { margin-top: 0; }
 .ocean .track { fill: none; stroke: #ffd166; stroke-width: 2px; stroke-dasharray: 5 4; }
 .ocean .start { fill: none; stroke: #ffd166; stroke-width: 2.5px; }
 .ocean .front { fill: #ffd166; }
+.ocean .isobars { fill: none; stroke: rgb(255 255 255 / 0.55); stroke-width: 1px; stroke-linecap: round; }
 #ocean-track { margin: 14px 0; }
 #ocean-track[hidden] { display: none; }
 .picks, .picks span { display: flex; flex-wrap: wrap; gap: 8px; }
 .picks { margin: 10px 0; }
 .picks button { min-height: 36px; }
 .picks button[hidden] { display: none; }
+#ocean-views button { border-color: transparent; }
+#ocean-views button[aria-pressed="true"] { border-color: var(--axis); background: var(--grid); font-weight: 600; }
 #track { margin-top: 14px; }
 .ocean .home { stroke: var(--wind); stroke-width: 4px; }
 #ocean-status:empty { display: none; }

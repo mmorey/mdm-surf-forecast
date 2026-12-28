@@ -4,6 +4,7 @@ import { MOMENTS } from "./parse.js";
 const CDIP = "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime";
 const WAVE_MODEL = "https://noaa-gfs-bdp-pds.s3.amazonaws.com";
 const OCEAN_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ww3_global.dods";
+const WEATHER_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ncep_global.dods";
 const NEARSHORE_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_oahu.dods";
 const HOUR = 36e5;
 const READINGS_PER_HOUR = 2;
@@ -74,9 +75,15 @@ export const oceanStart = now => Math.floor(now / HOUR / OCEAN_START_HOURS) * OC
 
 /** The ocean model has a point every half degree and every hour. We take every second point for the heights, and one every 4 degrees for the arrows.
  * The server cannot thin out one field more than another in the same request. */
-export const OCEAN_FIELDS = { heights: { names: ["Thgt"], every: 2 }, directions: { names: ["Tdir", "Tper"], every: 8 } };
+export const OCEAN_FIELDS = { heights: { names: ["Thgt"], every: 2 }, directions: { names: ["Tdir", "Tper"], every: 8 }, storms: { names: ["ugrd10m", "vgrd10m", "prmslmsl"], every: 4 } };
+const WEATHER_STEP_HOURS = 3;
 export function oceanUrl(fields, start) {
   const { names, every } = OCEAN_FIELDS[fields], [west, south, east, north] = PACIFIC;
+  if (fields === "storms") {
+    // The weather model lists its latitudes from north to south, and has a time every 3 hours.
+    const part = `[(${toSecond(start)}Z):${OCEAN_STEP_HOURS / WEATHER_STEP_HOURS}:(last)][(${north}):${every}:(${south})][(${west}):${every}:(${east})]`;
+    return `${WEATHER_MODEL}?${names.map(name => name + part)}`;
+  }
   const rows = `[(${toSecond(start)}Z):${OCEAN_STEP_HOURS}:(last)][(0.0)][(${south}):${every}:(${north})][(${west}):${every}:(${east})]`;
   return `${OCEAN_MODEL}?${names.map(name => name + rows)}`;
 }

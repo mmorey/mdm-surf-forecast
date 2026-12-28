@@ -15,18 +15,25 @@ export function stepAt({ times }, t) {
   return Math.abs(times[step] - t) <= STEP_HOURS * HOUR ? step : null;
 }
 
-/** Wave height between the model's points. `sea` is the share of the surrounding points that are water. Null means no data. */
-export function heightAt({ lats, lons, heights }, step, lon, lat) {
+/** The value between the model's points. `sea` is the share of the surrounding points that have one. Null means no data. */
+function valueAt({ lats, lons }, values, step, lon, lat) {
   const x = position(lons, lon), y = position(lats, lat), i = Math.floor(x), j = Math.floor(y);
   if (i < 0 || j < 0 || i >= lons.length - 1 || j >= lats.length - 1) return null;
   const base = (step * lats.length + j) * lons.length + i, fx = x - i, fy = y - j;
   let total = 0, sea = 0;
   for (const [offset, weight] of [[0, (1 - fx) * (1 - fy)], [1, fx * (1 - fy)], [lons.length, (1 - fx) * fy], [lons.length + 1, fx * fy]]) {
-    const metres = heights[base + offset];
-    if (metres >= 0) { total += metres * weight; sea += weight; }
+    const value = values[base + offset];
+    if (value >= 0) { total += value * weight; sea += weight; }
   }
-  return sea > 0 ? { ft: total / sea * FEET, sea } : null;
+  return sea > 0 ? { value: total / sea, sea } : null;
 }
+
+/** Wave height at a place. `sea` is the share of the model points around it that are water. */
+export function heightAt(grid, step, lon, lat) {
+  const found = valueAt(grid, grid.heights, step, lon, lat);
+  return found && { ft: found.value * FEET, sea: found.sea };
+}
+export const windSpeedAt = (grid, step, lon, lat) => valueAt(grid, grid.speeds, step, lon, lat)?.value ?? null;
 
 /** The place itself, or for a place outside the model, the nearest one inside it. */
 export function insideModel({ lats, lons }, lon, lat) {

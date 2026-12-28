@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ISLAND } from "../js/origins.js";
-import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadWaves, readBrownWater, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadStorms, loadWaves, readBrownWater, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";
-import { directionAt, heightAt, highestIn, insideModel, nearestValue, peaksIn, spotFeet, stepAt } from "../js/waves.js";
+import { directionAt, heightAt, highestIn, insideModel, nearestValue, peaksIn, spotFeet, stepAt, windSpeedAt } from "../js/waves.js";
 
 const SPECTRA = `Dataset {
     Int32 waveTime[waveTime = 3];
@@ -384,6 +384,22 @@ test("the Pacific directions start at the same time as the heights", async () =>
   assert.equal(directionAt(directions, 1, 182, 2), 301);
   assert.equal(directionAt(directions, 1, 178, 2), null);
   assert.equal(directionAt(directions, 2, 182, 2), null);
+});
+
+test("the wind and pressure turn north up and start at the same time as the heights", async () => {
+  let asked;
+  const values = { ugrd10m: [0, 10, 0, 0], vgrd10m: [-10, 0, 0, 10], prmslmsl: [96800, 100000, 101000, 103100] };
+  const storms = await loadStorms({ times: [START, START + 12 * HOUR] }, async url => {
+    asked = url;
+    return toArrayBuffer(gridReply(Object.keys(values), [START], [60, 58], [120, 122], (name, t, y, x) => values[name][y * 2 + x]));
+  });
+  assert.match(asked, /ncep_global\.dods\?ugrd10m\[\(2026-12-24T00:00:00Z\):4:\(last\)\]\[\(60\):4:\(-58\)\]\[\(120\):4:\(290\)\],vgrd10m\[/);
+  assert.deepEqual(storms.lats, [58, 60]);
+  assert.deepEqual(storms.pressures, [1010, 1031, 968, 1000]);
+  assert.equal(directionAt(storms, 0, 120, 60), 0, "wind that blows south comes from the north");
+  assert.equal(directionAt(storms, 0, 122, 60), 270);
+  assert.equal(directionAt(storms, 0, 122, 58), 180);
+  assert.ok(Math.abs(windSpeedAt(storms, 0, 121, 59.999) - 22.37) < 0.02);
 });
 
 test("the model time must be close to the chosen time", () => {

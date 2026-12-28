@@ -41,3 +41,6 @@ export const aboutAMile = () => metric ? "about 1.5 km" : "about a mile";
 /** Height of one color on a map, in feet. `size` is that height in both units. */
 export const bandFeet = size => metric ? size.m * FEET : size.ft;
 export const bandLabel = (bands, size) => metric ? `${bands ? fixed(bands * size.m, 1) : 0} m` : `${bands * size.ft} ft`;
+/** The same for wind, in miles per hour. */
+export const bandSpeed = size => metric ? size.kmh / KM_PER_MILE : size.mph;
+export const bandSpeedLabel = (bands, size) => `${bands * (metric ? size.kmh : size.mph)} ${speedUnit()}`;

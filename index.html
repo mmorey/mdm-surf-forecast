@@ -61,8 +61,10 @@
   <div class="coasts" id="coasts"></div>
   <section>
     <h2 id="ocean-title">Waves across the Pacific</h2>
-    <div class="picks" id="ocean-views" role="group" aria-label="Pacific map"><button type="button" data-view="waves" aria-pressed="true">Waves</button><button type="button" data-view="storms" aria-pressed="false">Wind and pressure</button></div>
-    <div class="map ocean" id="ocean"></div>
+    <div class="map-frame">
+      <div class="map ocean" id="ocean"></div>
+      <button type="button" id="ocean-preview"><span class="map ocean" id="ocean-preview-map"></span><b id="ocean-preview-name"></b></button>
+    </div>
     <div class="scale" id="ocean-scale" aria-hidden="true"></div>
     <p class="muted" id="ocean-status" role="status"></p>
     <p class="muted" id="ocean-label"></p>

@@ -190,12 +190,12 @@ details .readings p { margin-top: 0; }
 .map text { fill: #fff; stroke: #0b1a30; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; font-size: 13px; }
 .map > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-frame { position: relative; margin-top: 10px; }
-#preview { position: absolute; padding: 0; border: 2px solid #fff; border-radius: 10px; overflow: hidden; background: var(--ocean); box-shadow: 0 2px 10px #0008; font: inherit; cursor: pointer; }
+:is(#preview, #ocean-preview) { position: absolute; padding: 0; border: 2px solid #fff; border-radius: 10px; overflow: hidden; background: var(--ocean); box-shadow: 0 2px 10px #0008; font: inherit; cursor: pointer; }
 /* The lines use the colors of the wave heights, and the darkest ones need a darker sea. */
 .map.lines { background: #07111f; }
-#preview .map { display: block; height: 100%; border-radius: 0; }
-#preview b { position: absolute; inset: auto 0 0; background: #0b1a30e6; color: #fff; font-size: 13px; line-height: 24px; white-space: nowrap; }
-#preview:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+:is(#preview, #ocean-preview) .map { display: block; height: 100%; border-radius: 0; }
+:is(#preview, #ocean-preview) b { position: absolute; inset: auto 0 0; background: #0b1a30e6; color: #fff; font-size: 13px; line-height: 24px; white-space: nowrap; }
+:is(#preview, #ocean-preview):focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
 .map-key { display: grid; align-items: center; min-height: 40px; }
 .map-key [hidden] { display: none; }
 .map-key .scale { margin: 0; }
@@ -203,10 +203,17 @@ details .readings p { margin-top: 0; }
 .map + p { margin-top: 8px; }
 .map .period { font-weight: 600; font-size: 14px; }
 .time { margin: 12px 0 4px; }
-.ocean { margin-top: 10px; }
 .ocean circle { fill: #fff; stroke: #0b1a30; stroke-width: 1.5px; }
 .ocean path { fill: #fff; stroke: rgb(11 26 48 / 0.75); stroke-width: 2px; stroke-linejoin: round; paint-order: stroke; }
-.ocean { cursor: crosshair; }
+#ocean { cursor: crosshair; }
+@media (prefers-reduced-motion: no-preference) {
+  .ocean .glide { animation: glide linear infinite; }
+}
+@keyframes glide {
+  from { transform: translateY(6px); opacity: 0; }
+  20%, 80% { opacity: 1; }
+  to { transform: translateY(-6px); opacity: 0; }
+}
 .ocean .track { fill: none; stroke: #ffd166; stroke-width: 2px; stroke-dasharray: 5 4; }
 .ocean .start { fill: none; stroke: #ffd166; stroke-width: 2.5px; }
 .ocean .front { fill: #ffd166; }
@@ -217,8 +224,6 @@ details .readings p { margin-top: 0; }
 .picks { margin: 10px 0; }
 .picks button { min-height: 36px; }
 .picks button[hidden] { display: none; }
-#ocean-views button { border-color: transparent; }
-#ocean-views button[aria-pressed="true"] { border-color: var(--axis); background: var(--grid); font-weight: 600; }
 #track { margin-top: 14px; }
 .ocean .home { stroke: var(--wind); stroke-width: 4px; }
 #ocean-status:empty { display: none; }

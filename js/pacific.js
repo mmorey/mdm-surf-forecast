@@ -5,13 +5,15 @@ import { pacificDirections, pacificStorms, pacificWaves } from "./sources.js";
 import { centersIn, isobars } from "./storms.js";
 import { bearing, bestAimed, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
 import { distanceText, isMetric, roughHeight } from "./units.js";
-import { directionAt, heightAt, highestIn, peaksIn } from "./waves.js";
+import { directionAt, heightAt, highestIn, peaksIn, windSpeedAt } from "./waves.js";
 
 const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
 // West, south, east, north. The areas leave out the Atlantic, the Arctic and the seas behind Asia.
 const OCEANS = [{ name: "North Pacific", area: [143, 20, 236, 59], at: [205, 32] }, { name: "South Pacific", area: [155, -57, 283, -12], at: [220, -24] }];
 const OAHU = [202.03, 21.47];
 const ARROW = "M0 -8L4.5 -1H1.2V8H-1.2V-1H-4.5Z", ARROW_ROOM = 24, EDGE_ROOM = 12;
+// Seconds for one glide of an arrow. The wind goes from the slow end, when calm, to the fast end at FASTEST_MPH.
+const WAVE_GLIDE = 2.4, WIND_GLIDE = [3.2, 1.2], FASTEST_MPH = 50;
 const MAIN_SWELL = { feet: 15, apart: 8 };
 // How far from its peak a main swell's arrow can sit, in degrees, and the share of the peak height it must still have.
 const PEAK_REACH = 14, PEAK_SHARE = 0.4;
@@ -21,26 +23,53 @@ const SNAP_PX = 24, NEAREST_MILES = 200;
 // On a narrower map the ocean names would take the place of the arrows on the way to Oahu.
 const NAMES_FROM_PX = 560;
 // Millibars between two pressure lines. Closer lines would fill a small map.
-const linesEvery = () => width < NAMES_FROM_PX ? 8 : 4;
+const linesEvery = () => width < NAMES_FROM_PX ? 8 : 4, PREVIEW_LINES_EVERY = 16;
 const STORMS_WITHIN = 3 * 36e5;
 const VIEWS = {
-  waves: { title: "Waves across the Pacific", scale: OCEAN, note: "The arrows show the way the strongest waves travel. The white dots mark the highest waves." },
-  storms: { title: "Wind and pressure over the Pacific", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
+  waves: { title: "Waves across the Pacific", name: "Waves", scale: OCEAN, note: "The arrows show the way the strongest waves travel. The white dots mark the highest waves." },
+  storms: { title: "Wind and pressure over the Pacific", name: "Wind and pressure", phoneName: "Wind", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
 };
 
 let view = "waves", storms = null, stormsFailed = false;
-let waves = null, directions = null, failed = false, picked = null, shown = null, width = 0, height = 0, painted = null;
+let waves = null, directions = null, failed = false, picked = null, shown = null, width = 0, height = 0;
 // The place that the reader chose, and the time when its waves leave.
 let track = null, highest = [];
-const host = $("ocean"), colors = el("canvas", { "aria-hidden": "true" }), lines = svg("svg", { "aria-hidden": "true" }), labels = svg("svg", { role: "img" });
-host.append(colors, lines, el("img", { src: "photos/pacific-land.svg", alt: "" }), labels);
+const host = $("ocean"), labels = svg("svg", { role: "img" });
+const MAIN = oceanPicture(host), PREVIEW = oceanPicture($("ocean-preview-map"));
+host.append(labels);
 
-const toMap = (lon, lat) => [(lon - WEST) / (EAST - WEST) * width, (NORTH - lat) / (NORTH - SOUTH) * height];
-const toLonLat = (x, y) => [WEST + x / width * (EAST - WEST), NORTH - y / height * (NORTH - SOUTH)];
+const toMap = (lon, lat, w = width, h = height) => [(lon - WEST) / (EAST - WEST) * w, (NORTH - lat) / (NORTH - SOUTH) * h];
+const toLonLat = (x, y, w = width, h = height) => [WEST + x / w * (EAST - WEST), NORTH - y / h * (NORTH - SOUTH)];
+const otherView = () => view === "waves" ? "storms" : "waves";
+// The preview covers North America, where the map has nothing to show.
+function previewBox() {
+  const small = width < 600 ? 106 : 180;
+  return { x: width - small - 8, y: 8, width: small, height: Math.round(small * HEIGHT_SHARE) };
+}
+
+/** One picture of the Pacific. The page has two: the map and the small preview of the other view. */
+function oceanPicture(host) {
+  const colors = el("canvas", { "aria-hidden": "true" }), lines = svg("svg", { "aria-hidden": "true" });
+  host.append(colors, lines, el("img", { src: "photos/pacific-land.svg", alt: "" }));
+  let painted = null;
+  return {
+    show(shownView, t, w, h, every) {
+      const grid = shownView === "storms" ? storms : waves, step = shownView === "storms" ? stormStep(t) : waves.times.indexOf(t);
+      const key = [shownView, t, grid?.times[0], step, w, isMetric()].join();
+      if (key === painted) return;
+      painted = key;
+      paintBands(colors, grid, step, w, h, (x, y) => toLonLat(x, y, w, h), VIEWS[shownView].scale);
+      lines.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const dot = (lon, lat) => toMap(lon, lat, w, h).map(v => v.toFixed(1)).join(" ");
+      lines.replaceChildren(...shownView === "storms" && step != null
+        ? [svg("path", { class: "isobars", d: isobars(storms, step, every).map(([a, b, c, d]) => `M${dot(a, b)}L${dot(c, d)}`).join("") })] : []);
+    },
+  };
+}
 const moments = () => waves.times.map(t => ({ t }));
 
 function label(lon, lat, text, kind) {
-  const [x, trueY] = toMap(lon, lat), y = Math.min(Math.max(trueY, EDGE_ROOM), height - EDGE_ROOM), left = x > width * 0.85;
+  const [x, trueY] = toMap(lon, lat), y = Math.min(Math.max(trueY, EDGE_ROOM), height - EDGE_ROOM), box = previewBox(), left = x > width * 0.85 || x > box.x - 60 && y < box.y + box.height + EDGE_ROOM;
   return [svg("circle", { cx: x, cy: y, r: 4, class: kind }), svg("text", { x: x + (left ? -9 : 9), y: y + 5, "text-anchor": left ? "end" : "start", class: "period" }, text)];
 }
 
@@ -131,12 +160,17 @@ function arrowAt(grid, step, x, y) {
   if (from == null || grid === storms && !overSea({ lon, lat })) return null;
   // The map makes a degree of longitude as wide as a degree of latitude, so away from the equator it stretches east and west.
   const angle = from * Math.PI / 180, turn = Math.atan2(-Math.sin(angle) / Math.cos(lat * Math.PI / 180), -Math.cos(angle)) * 180 / Math.PI;
-  return svg("path", { d: ARROW, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed()})` });
+  const [calm, fast] = WIND_GLIDE, seconds = grid === storms ? calm + (fast - calm) * Math.min(1, windSpeedAt(storms, step, lon, lat) / FASTEST_MPH) : WAVE_GLIDE;
+  // Neighbors start at very different moments, so that no part of the map fades together. A place keeps its moment when the map is drawn again.
+  const start = Math.abs(Math.sin(x * 12.99 + y * 78.23) * 43758.55) % 1 * seconds;
+  const arrow = svg("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed()})` });
+  arrow.append(svg("path", { d: ARROW, class: "glide", style: `animation-duration: ${seconds.toFixed(2)}s; animation-delay: -${start.toFixed(2)}s` }));
+  return arrow;
 }
 
 /** Arrows point the way the waves or the wind travel, and leave the labels free. The regular rows give way to the arrows of the main swells. */
 function arrows(grid, step) {
-  const { lats, lons } = grid, taken = [...labels.querySelectorAll("text")].map(text => text.getBBox()), spots = grid === directions ? peakSpots(step, taken) : [];
+  const { lats, lons } = grid, taken = [previewBox(), ...[...labels.querySelectorAll("text")].map(text => text.getBBox())], spots = grid === directions ? peakSpots(step, taken) : [];
   const free = (x, y) => !taken.some(box => x > box.x - 22 && x < box.x + box.width + 10 && y > box.y - 14 && y < box.y + box.height + 14);
   const every = Math.ceil(ARROW_ROOM / (width * (lons[1] - lons[0]) / (EAST - WEST)));
   const rows = lats.flatMap((lat, j) => lons.map((lon, i) => {
@@ -159,13 +193,6 @@ function stormProblem(step) {
   return step == null ? "The wind and pressure forecast does not reach this time." : "";
 }
 
-function drawIsobars(step) {
-  lines.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  if (step == null) return lines.replaceChildren();
-  const dot = (lon, lat) => toMap(lon, lat).map(v => v.toFixed(1)).join(" ");
-  lines.replaceChildren(svg("path", { class: "isobars", d: isobars(storms, step, linesEvery()).map(([a, b, c, d]) => `M${dot(a, b)}L${dot(c, d)}`).join("") }));
-}
-
 const overSea = ({ lon, lat }) => heightAt(waves, 0, lon, lat)?.sea >= 0.5;
 
 function drawStorms(step, t) {
@@ -176,8 +203,8 @@ function drawStorms(step, t) {
     return placed.push([x, y]);
   });
   const name = ({ lon, lat, mb, kind }) => {
-    const [x, y] = toMap(lon, lat);
-    return svg("text", { x: Math.min(Math.max(x, 28), width - 28), y: Math.min(Math.max(y + 5, 17), height - 6), "text-anchor": "middle", class: "period" }, `${kind === "low" ? "L" : "H"} ${Math.round(mb)}`);
+    const [x, y] = toMap(lon, lat), box = previewBox(), right = y < box.y + box.height + EDGE_ROOM ? box.x : width;
+    return svg("text", { x: Math.min(Math.max(x, 28), right - 28), y: Math.min(Math.max(y + 5, 17), height - 6), "text-anchor": "middle", class: "period" }, `${kind === "low" ? "L" : "H"} ${Math.round(mb)}`);
   };
   labels.replaceChildren(...(track ? trackLine(t) : []), ...centers.map(name), ...label(...OAHU, "Oahu", "home"));
   if (step != null) labels.prepend(...arrows(storms, step));
@@ -188,7 +215,9 @@ function showOceanView() {
   const { title, scale, note } = VIEWS[view];
   $("ocean-title").textContent = title;
   $("ocean-note").textContent = typeof note === "function" ? note() : note;
-  for (const button of $("ocean-views").children) button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  const other = VIEWS[otherView()];
+  $("ocean-preview-name").textContent = width < NAMES_FROM_PX && other.phoneName || other.name;
+  $("ocean-preview").setAttribute("aria-label", `Show ${other.title[0].toLowerCase()}${other.title.slice(1)}`);
   showScale($("ocean-scale"), scale);
 }
 
@@ -197,6 +226,8 @@ function draw() {
   height = Math.round(width * HEIGHT_SHARE);
   host.style.height = `${height}px`;
   labels.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const small = previewBox();
+  $("ocean-preview").style.cssText = `left: ${small.x}px; top: ${small.y}px; width: ${small.width}px; height: ${small.height}px`;
   $("ocean-track").hidden = !waves;
   const named = width < NAMES_FROM_PX ? [] : OCEANS;
   const nameOf = ({ name, at }) => { const [x, y] = toMap(...at); return svg("text", { x, y, "text-anchor": "middle" }, name); };
@@ -206,14 +237,10 @@ function draw() {
     return labels.replaceChildren(...named.map(nameOf), ...label(...OAHU, "Oahu", "home"));
   }
   const { t } = nearest(moments(), picked ?? Date.now()), step = waves.times.indexOf(t);
-  const air = view === "storms" ? stormStep(t) : null, grid = view === "storms" ? storms : waves, gridStep = view === "storms" ? air : step;
+  const air = stormStep(t);
   $("ocean-status").textContent = view === "storms" ? stormProblem(air) : "";
-  const key = [view, t, grid?.times[0], gridStep, width, isMetric()].join();
-  if (key !== painted) {
-    painted = key;
-    paintBands(colors, grid, gridStep, width, height, toLonLat, VIEWS[view].scale);
-    drawIsobars(air);
-  }
+  MAIN.show(view, t, width, height, linesEvery());
+  PREVIEW.show(otherView(), t, small.width, small.height, PREVIEW_LINES_EVERY);
   highest = OCEANS.map(({ name, area }) => ({ name, ...highestIn(waves, step, area) })).filter(p => p.feet);
   const covered = ({ at }) => highest.some(p => {
     const [x, y] = toMap(...at), [px, py] = toMap(p.lon, p.lat);
@@ -237,7 +264,7 @@ export function showPacificAt(t) {
 }
 
 async function loadStorms() {
-  if (view !== "storms" || !waves || storms) return;
+  if (!waves || storms) return;
   try {
     storms = await pacificStorms(waves);
     stormsFailed = false;
@@ -247,8 +274,8 @@ async function loadStorms() {
   }
 }
 
-function chooseView(chosen) {
-  view = chosen;
+function swapViews() {
+  view = otherView();
   stormsFailed = false;
   showOceanView();
   draw();
@@ -273,10 +300,11 @@ export async function refreshPacific() {
     console.warn("pacific", error);
     failed = !waves;
   }
+  draw();
+  loaded();
   await loadStorms();
   loading = false;
   draw();
-  loaded();
 }
 
 /** `ready` settles when the page has its own data, so that the small PacIOOS server gets one request at a time. `onLoad` runs after each load. */
@@ -284,7 +312,7 @@ export function startPacific(ready, onLoad) {
   loaded = onLoad;
   draw();
   showOceanView();
-  for (const button of $("ocean-views").children) button.addEventListener("click", () => chooseView(button.dataset.view));
+  $("ocean-preview").addEventListener("click", swapViews);
   whenNear(host, ready, () => { near = true; refreshPacific(); });
   host.addEventListener("click", pickPlace);
   $("track-picks").append(...OCEANS.map((_, i) => {

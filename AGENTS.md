@@ -38,7 +38,7 @@ cd worker && npx wrangler deploy                         # the Cloudflare Worker
 6. `placeTimeline` in `js/page.js` moves the time slider in the page: at the bottom of the screen on a phone, above the content that it moves on a wider screen.
 7. Boxes keep their space while their data loads, so that the page does not jump. `main` has the class `waiting` until the first `show`, `holdWarnings` keeps room for the warnings, and `style.css` sets minimum heights. After a layout change, check the layout shift score in Lighthouse.
 
-The site must work without the Worker, so a new source must allow requests from other sites (CORS). The offshore buoys are the only exception. Warnings never go through the Worker. NDBC and NOMADS also carry the data of the buoys near Oahu and the forecast, but do not allow them. The Hawaii Department of Health does not either, so its brown water advisories come through safetoswimhawaii.com, an independent site that can change or stop. The PacIOOS server is small: make one request at a time and keep the 2-hour cache. That is why the Pacific map (`js/pacific.js`) waits for the page data and for the reader to scroll near it. Its wind and pressure load only when the reader opens that view.
+The site must work without the Worker, so a new source must allow requests from other sites (CORS). The offshore buoys are the only exception. Warnings never go through the Worker. NDBC and NOMADS also carry the data of the buoys near Oahu and the forecast, but do not allow them. The Hawaii Department of Health does not either, so its brown water advisories come through safetoswimhawaii.com, an independent site that can change or stop. The PacIOOS server is small: make one request at a time and keep the 2-hour cache. That is why the Pacific map (`js/pacific.js`) waits for the page data and for the reader to scroll near it. Its wind and pressure load last, after the waves and their directions.
 
 ### The Cloudflare Worker
 
@@ -83,6 +83,6 @@ The site must work without the Worker, so a new source must allow requests from 
 
 ### Maps
 
-- Both pages have two map views and a small preview that swaps them. The main map and the preview use the same drawing code at two sizes.
+- Every map has two views and a small preview that swaps them. The main map and the preview use the same drawing code at two sizes. The preview of the Pacific map covers North America, and `js/pacific.js` keeps the arrows and labels clear of it.
 - `photos/` holds coastline photos that are transparent over the sea, so the wave colors show through. They were built once, and the script is not in this repository. A change to a shore's `photo` area needs a new photo.
 - Label positions in `js/shores.js` and `index.html` were set by hand to avoid overlaps. After a change, check the labels in both units at phone and desktop widths.

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { AVERAGE_HOURS, MAX_MISS_DEG, MIN_OFFSHORE_FT, NEW_BELOW_SHARE, NEW_FROM_FT, NEW_FROM_S, OFFSHORE_BUOYS, MIN_EXPECTED_FT, SAMOA, SAMOA_DAYS_AHEAD, SAMOA_MAX_MISS_DEG, SAMOA_OLDEST_HOURS, SAMOA_PERIODS, expectedFromSamoa, isNew, swellsOnTheirWay } from "../js/offshore.js";
 import { parseSpectra } from "../js/parse.js";
 import { SHORES } from "../js/shores.js";
-import { loadOffshore, readSamoa } from "../js/sources.js";
+import { loadOffshore, readSamoa, sourcesFor } from "../js/sources.js";
 import { milesBetween, travelMs } from "../js/travel.js";
 
 const HOUR = 36e5, NOW = Date.UTC(2026, 11, 27, 22, 20), WAIMEA = SHORES.north.buoy.at, FROM = OFFSHORE_BUOYS[0].at;
@@ -76,6 +76,15 @@ test("leaves out a swell at Samoa that misses Oahu, has arrived already, or come
   assert.deepEqual(expectedFromSamoa(atSamoa(50, 120), SOUTH.at, 0.5, NOW).peaks, []);
   assert.deepEqual(expectedFromSamoa(atSamoa(105, 200), SOUTH.at, 0.5, NOW).peaks, []);
   assert.throws(() => readSamoa({ records: atSamoa(50, 200) }, SOUTH, 0.5, NOW + (SAMOA_OLDEST_HOURS + 1) * HOUR));
+});
+
+test("the East page follows north and northwest swell, and leaves out what Oahu blocks", async () => {
+  assert.ok("offshore" in sourcesFor(SHORES.east));
+  const from = async direction => {
+    const directions = reply.directions.replaceAll(/[\d.]+ \(/g, `${direction}.000 (`);
+    return (await loadOffshore(SHORES.east.buoy, async () => ({ ...reply, directions }), NOW)).swells.length;
+  };
+  assert.deepEqual([await from(340), await from(280)], [1, 0]);
 });
 
 test("the method page has the settings for the offshore buoys", () => {

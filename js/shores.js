@@ -66,6 +66,7 @@ export const SHORES = {
     key: "east", name: "East Side, Oahu", facing: "East", timezone: "Pacific/Honolulu",
     coast: ["laie", "malaekahana", "kokololio", "pounders", "hauula", "punaluu", "kahana", "kaaawa", "kualoa", "kaneohe", "oneawa", "castles", "kailua", "lanikai", "bellows", "sherwoods?", "waimanalo", "kaiona", "makapuu"],
     buoy: { ndbc: "51202", cdip: "098", name: "Mokapu Point buoy", at: [-157.681, 21.415], open_sea: [317, 164] },
+    offshore_share: 0.5,
     beach: { name: "Kailua", faces: 60, point: "21.397,-157.730", wind_grid: "HFO/160,149" },
     winds: [{ id: "BELH1", name: "Bellows", miles: 2, side: "southeast", rows: 100 }, { id: "065HE", name: "Makapuu", miles: 8, side: "southeast", rows: 24 }],
     tide: { id: "1612376", name: "Waimanalo", miles: 5 },

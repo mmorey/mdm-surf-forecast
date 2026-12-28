@@ -319,7 +319,7 @@ function showOffshore({ offshore, buoy }) {
     el("p", { class: "muted" }, `Groundswell at buoy ${id}, ${offshoreMiles(miles)} northwest, at ${clock(time)}. The times show about when each swell reaches the ${shore.buoy.name}.`),
     el("div", { class: "rows-ahead" }, ...(rows.length ? rows : [el("p", {}, "No groundswell is on its way from the northwest.")])),
     ...newText(fresh),
-    ...(rows.length && shore.offshore_share < 1 ? [el("p", { class: "muted" }, `Oahu shelters this side, so only about a quarter of these heights usually reaches the ${shore.buoy.name}.`)] : []));
+    ...(rows.length && shore.offshore_share < 1 ? [el("p", { class: "muted" }, `Oahu shelters this side, so only about ${shore.offshore_share === 0.5 ? "half" : "a quarter"} of these heights usually reaches the ${shore.buoy.name}.${shore.key === "east" ? ` Swell from the east does not pass buoy ${id}.` : ""}`)] : []));
 }
 
 function niceStep(max) { return [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(s => max / s <= 5) || 200; }

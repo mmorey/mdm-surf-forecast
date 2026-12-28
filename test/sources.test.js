@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ISLAND, joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadWaves, readBrownWater, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { ISLAND } from "../js/origins.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadWaves, readBrownWater, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";

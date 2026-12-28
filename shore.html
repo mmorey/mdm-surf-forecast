@@ -75,6 +75,10 @@
       <p class="muted" id="right-now-note"></p>
     </details>
   </section>
+  <section id="on-its-way">
+    <h2>On its way</h2>
+    <div id="offshore"></div>
+  </section>
   <section>
     <h2>Next 7 days</h2>
     <p class="muted" id="cycle"></p>
@@ -151,7 +155,7 @@
 import { SHORES } from "./js/shores.js";
 import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, placeTimeline, point, problemsOf, sec, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
 import "./js/settings.js";
-import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
+import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, offshoreMiles, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
 import { moveCrests } from "./js/crests.js";
 import { VIEWS, keepView, keptView, otherView } from "./js/views.js";
@@ -163,6 +167,7 @@ import { spotFeet, stepAt } from "./js/waves.js";
 import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
 import { daylight, sunDays } from "./js/sun.js";
 import { READING, RIM, placeReadings, polar } from "./js/readings.js";
+import { isNew } from "./js/offshore.js";
 import { dayParts, surfAt } from "./js/days.js";
 import { after, forecastWind, moments, windAt } from "./js/moments.js";
 
@@ -278,6 +283,22 @@ function showSwells({ swells, chop, height, water }) {
     el("div", {}, el("p", { class: "muted" }, "All swells"), ...(rows.length ? rows : [el("p", {}, "No swell of 6 seconds or longer")])),
     el("div", { class: "readout muted" }, ...[["Chop", heightText(chop)], ["All waves", heightText(height)], ...(water == null ? [] : [["Water", temperatureText(water)]])]
       .map(([label, value]) => el("span", {}, `${label} `, el("b", {}, value)))));
+}
+
+const hourText = t => `${local(t, { hour: "numeric" })}${dateOf(t) === dateOf(Date.now()) ? "" : ` ${local(t, { weekday: "short" })}`}`.replaceAll(" ", "\u00a0");
+
+/** The groundswells that a buoy northwest of Kauai measured before they reach this shore. */
+function showOffshore({ offshore, buoy }) {
+  if (!shore.offshore_share) return;
+  if (!offshore) return $("offshore").replaceChildren(el("p", { class: "muted" }, missing("offshore")));
+  const { id, miles, time, swells } = offshore, fresh = buoy ? swells.filter(s => isNew(s, buoy.spectrum, shore.offshore_share)) : [];
+  const rows = swells.map(s => el("div", { class: "row" }, arrow(s.direction, s.kind),
+    ...[heightText(s.height), sec(s.period), compass(s.direction), hourText(s.arrives)].map(text => el("span", {}, text))));
+  $("offshore").replaceChildren(
+    el("p", { class: "muted" }, `Groundswell at buoy ${id}, ${offshoreMiles(miles)} northwest, at ${clock(time)}. The times show about when each swell reaches the ${shore.buoy.name}.`),
+    el("div", { class: "rows-ahead" }, ...(rows.length ? rows : [el("p", {}, "No groundswell is on its way from the northwest.")])),
+    ...(fresh.length ? [el("p", {}, el("b", {}, `The ${fresh.map(s => sec(s.period)).join(" and ")} swell is new.`), ` The ${shore.buoy.name} shows little or nothing of it yet. The first waves can come a few hours early.`)] : []),
+    ...(rows.length && shore.offshore_share < 1 ? [el("p", { class: "muted" }, `Oahu shelters this side, so only about a quarter of these heights usually reaches the ${shore.buoy.name}.`)] : []));
 }
 
 function niceStep(max) { return [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(s => max / s <= 5) || 200; }
@@ -946,6 +967,7 @@ function show(latest) {
     if (data[source] && isStale(data[source])) problems.push(`The latest wind reading at ${station.winds[i].name} is more than 3 hours old.`);
   if (data.surf_warnings || !data.pending.has("surf_warnings")) showWarnings(data.surf_warnings?.list ?? null, data.brown_water ? waterWarnings(data.brown_water, shore.key, monthDay) : []);
   showNow(data);
+  showOffshore(data);
   showSurfOutlook(data.surf_heights);
   if (data.surf_heights && Date.now() - Date.parse(data.surf_heights.issued) > 24 * 36e5) problems.push("The surf height forecast is more than 24 hours old.");
   showWind(data);
@@ -956,6 +978,7 @@ function show(latest) {
 }
 
 document.title = `${shore.name} surf report`;
+if (!shore.offshore_share) $("on-its-way").remove();
 holdWarnings();
 placeTimeline();
 showScale();

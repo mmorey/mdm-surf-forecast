@@ -1,0 +1,88 @@
+// The addresses of the slow sources. The browser and our helper (worker/helper.js) both use this file, so that they ask for the same data.
+import { MOMENTS } from "./parse.js";
+
+const CDIP = "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime";
+const WAVE_MODEL = "https://noaa-gfs-bdp-pds.s3.amazonaws.com";
+const OCEAN_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ww3_global.dods";
+const NEARSHORE_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_oahu.dods";
+const HOUR = 36e5;
+const READINGS_PER_HOUR = 2;
+const WATER_READINGS = 6;
+export const HISTORY_HOURS = 48;
+
+/** Part of a buoy's history: `hours` back from now, and every how many readings. */
+// One recent reading is enough for the overview. A few more allow for readings that the buoy marks as bad.
+export const LATEST = { hours: 3, every: 1 };
+export const HISTORY = { hours: HISTORY_HOURS, every: 1 };
+// The slider on the overview moves 3 hours at a time, and a full history of 4 buoys is 1.5 MB.
+export const THINNED = { hours: HISTORY_HOURS, every: 3 * READINGS_PER_HOUR };
+
+/** West, south, east, north in degrees. */
+export const ISLAND = [-158.35, 21.2, -157.605, 21.75];
+/** The Pacific in degrees east: west, south, east, north. */
+export const PACIFIC = [120, -58, 290, 60];
+const OCEAN_STEP_HOURS = 12;
+
+const lastRows = (contents, time, back, every = 1) => {
+  const count = Number(contents.match(new RegExp(`${time}\\[${time} = (\\d+)\\]`))?.[1]);
+  return count ? `[${Math.max(0, count - 1 - back)}:${every}:${count - 1}]` : null;
+};
+
+export async function buoyText(cdip, { hours, every }, read) {
+  const file = `${CDIP}/${cdip}p1_rt.nc`, contents = await read(`${file}.dds`);
+  const rows = lastRows(contents, "waveTime", hours * READINGS_PER_HOUR, every), waterRows = lastRows(contents, "sstTime", WATER_READINGS);
+  const grids = ["waveEnergyDensity", ...MOMENTS].map(name => `${name}.${name}${rows}`);
+  return read(`${file}.ascii?waveTime${rows},waveFlagPrimary${rows},waveFrequency,${grids}${waterRows ? `,sstFlagPrimary${waterRows},sstSeaSurfaceTemperature${waterRows}` : ""}`);
+}
+
+/** Only the total wave height, which is a much smaller request than the spectra. */
+export async function heightsText(cdip, hours, read) {
+  const file = `${CDIP}/${cdip}p1_rt.nc`, rows = lastRows(await read(`${file}.dds`), "waveTime", hours * READINGS_PER_HOUR);
+  return read(`${file}.ascii?${["waveTime", "waveFlagPrimary", "waveHs"].map(name => name + rows)}`);
+}
+
+/** The newest forecast bulletin at `now`. `read` must throw an error with the `status` of the reply. */
+export async function bulletinText(ndbc, read, now) {
+  const run = 6 * HOUR;
+  for (let back = 0; back < 6; back++) {
+    const [day, hour] = new Date((Math.floor(now / run) - back) * run).toISOString().replaceAll("-", "").split(/[T:]/);
+    try {
+      return await read(`${WAVE_MODEL}/gfs.${day}/${hour}/wave/station/bulls.t${hour}z/gfswave.${ndbc}.bull`);
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
+  }
+  throw new Error("no recent forecast bulletin found");
+}
+
+const toSecond = t => new Date(t).toISOString().slice(0, 19);
+
+/** The nearshore model has a point every 0.005 degrees, and we take every second one. */
+export function wavesUrl([west, south, east, north], names, now) {
+  const from = toSecond(Math.floor(now / HOUR - HISTORY_HOURS) * HOUR);
+  const rows = `[(${from}Z):3:(last)][(0.0)][(${south}):2:(${north})][(${360 + west}):2:(${360 + east})]`;
+  return `${NEARSHORE_MODEL}?${names.map(name => name + rows)}`;
+}
+
+// Readers in the same 3 hours ask for the same times, so one kept reply serves them all.
+const OCEAN_START_HOURS = 3;
+/** The first time on the Pacific map. The steps from here include a time at most 3 hours before `now`. */
+export const oceanStart = now => Math.floor(now / HOUR / OCEAN_START_HOURS) * OCEAN_START_HOURS * HOUR - HISTORY_HOURS * HOUR;
+
+/** The ocean model has a point every half degree and every hour. We take every second point for the heights, and one every 4 degrees for the arrows.
+ * The server cannot thin out one field more than another in the same request. */
+export const OCEAN_FIELDS = { heights: { names: ["Thgt"], every: 2 }, directions: { names: ["Tdir", "Tper"], every: 8 } };
+export function oceanUrl(fields, start) {
+  const { names, every } = OCEAN_FIELDS[fields], [west, south, east, north] = PACIFIC;
+  const rows = `[(${toSecond(start)}Z):${OCEAN_STEP_HOURS}:(last)][(0.0)][(${south}):${every}:(${north})][(${west}):${every}:(${east})]`;
+  return `${OCEAN_MODEL}?${names.map(name => name + rows)}`;
+}
+
+/** The addresses at our helper. */
+export const helperPath = {
+  buoy: (cdip, { hours, every }) => `/buoy/${cdip}/${hours}/${every}`,
+  forecast: ndbc => `/forecast/${ndbc}`,
+  waves: area => `/waves/${area}`,
+  ocean: (fields, start) => `/pacific/${fields}/${start / HOUR}`,
+  offshore: id => `/${id}`,
+};

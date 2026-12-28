@@ -85,6 +85,7 @@
           <tr><td>Wave energy at each period</td><td>The CDIP buoy for each shore, from <a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/realtime/catalog.html">CDIP's live files</a></td><td>Every 30 minutes</td></tr>
           <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
           <tr><td>Water temperature</td><td>Same buoy and file, near the surface</td><td>Every 30 minutes</td></tr>
+          <tr><td>Swells on their way</td><td>NOAA buoys <a href="https://www.ndbc.noaa.gov/station_page.php?station=51101">51101</a> and <a href="https://www.ndbc.noaa.gov/station_page.php?station=51001">51001</a>, northwest of Kauai. See <a href="#offshore">how</a></td><td>About every 30 minutes</td></tr>
           <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
           <tr><td>Moving waves, colors and heights on the maps</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
           <tr><td>Wave heights on the Pacific map</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-global/">PacIOOS global wave model</a> (WaveWatch III)</td><td>Once a day, at about 1:30 PM</td></tr>
@@ -99,7 +100,7 @@
         </tbody>
       </table>
     </div>
-    <p>Your browser loads everything else straight from these sources and does the calculations itself. It checks for new data every 10 minutes, and when you pull down to refresh. The browser keeps the wave maps for 2 hours. When you open a page again within an hour, it shows the values from your last visit until the new ones arrive. Warnings always load fresh.</p>
+    <p>Your browser does the calculations itself. It loads the wind, tide, surf heights, warnings and brown water advisories straight from these sources. For the buoys, the swell forecast and the wave maps, a small helper of ours on Cloudflare keeps a recent copy of each file, unchanged, so that the page opens faster. A new buoy reading can show up to 10 minutes later that way, a new forecast up to an hour later, and a new wave map a few hours later. When the helper does not answer, your browser asks the source itself. NOAA does not let other websites read the files of the two buoys northwest of Kauai, so those come only through the helper. The page checks for new data every 10 minutes, and when you pull down to refresh. The browser keeps the wave maps for 2 hours. When you open a page again within an hour, it shows the values from your last visit until the new ones arrive. Warnings always load fresh.</p>
     <p>After your first visit, the site also opens without a connection. It then shows the last report that your browser saved for that page, up to 24 hours old, and says when it is from. It never shows saved warnings.</p>
     <h3>Stations for each shore</h3>
     <div class="scroll">
@@ -504,6 +505,20 @@
     </div>
     <p>The page for all of Oahu shows the swell with the most energy at each buoy, the surf height for the present half of the day and the wind at the first station for each shore.</p>
     <p class="muted">Data provided by PacIOOS (<a href="https://www.pacioos.org">www.pacioos.org</a>), which is a part of the U.S. Integrated Ocean Observing System (IOOS®), funded in part by NOAA Awards #NA21NOS0120091 and #NA26NOSX012C0015.</p>
+  </section>
+
+  <section id="offshore">
+    <h2>Swells on their way</h2>
+    <p>Two NOAA buoys float about 300 miles from Oahu, northwest of Kauai. A northwest swell passes them hours before it reaches the North Shore and the West Side, so they show what is really coming, not what a model expects. We use buoy 51101, and buoy 51001 when 51101 has no reading from the last 3 hours.</p>
+    <ol>
+      <li><strong>Average.</strong> One reading of a small, new swell is noisy, so we average the readings from the last 2 hours.</li>
+      <li><strong>Split.</strong> We split the average into swells in the same way as at the buoys near Oahu, but without the last step for two swells with the same period. We keep groundswell of 1 ft or more.</li>
+      <li><strong>Leave out swells that miss.</strong> A swell stays only when it travels less than 60° away from the line to the buoy near the shore, and when Oahu does not block it.</li>
+      <li><strong>Work out the time.</strong> A group of swell waves travels at 1.75 mph for each second of its period, so a 20 second swell travels at 35 mph. The front of a swell is a long line. When it comes at an angle to the line between the buoys, it has less distance to cover.</li>
+      <li><strong>Mark new swells.</strong> A swell of 14 seconds or longer and 1.5 ft or more is new when the buoy near the shore has less than half of the height that we expect there.</li>
+    </ol>
+    <p>We tested this on 45 days of readings up to December 27, 2026. For groundswell of 15 seconds or longer, the heights at buoy 51101 and 9 hours later at Waimea Bay rise and fall together (a correlation of 0.97, where 1 is a perfect match). The report would have marked 7 new swells for Waimea Bay, and all 7 arrived. The first waves came 3 to 6 hours after the mark, up to 5 hours before the calculated time, because a swell builds slowly from its front.</p>
+    <p>The heights are for the open ocean at the offshore buoy. At Waimea Bay they are about the same on average. The buoy for the West Side gets about a quarter of them, because Oahu and Kauai block most of a northwest swell. Only one new swell in the test was marked there, and it arrived.</p>
   </section>
 
   <section id="outlook">

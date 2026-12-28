@@ -1,6 +1,7 @@
 import { OCEAN, paintBands, showScale } from "./bands.js";
 import { $, compass, dayAndTime, el, local, nearest, sec, svg, whenNear } from "./page.js";
-import { PACIFIC, pacificDirections, pacificWaves } from "./sources.js";
+import { PACIFIC } from "./origins.js";
+import { pacificDirections, pacificWaves } from "./sources.js";
 import { bearing, bestAimed, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
 import { distanceText, isMetric, roughHeight } from "./units.js";
 import { directionAt, heightAt, highestIn, peaksIn } from "./waves.js";

@@ -1,0 +1,82 @@
+// A Cloudflare Worker that keeps the slow sources ready for the site, and passes on two buoys of NDBC, which does not allow browser requests.
+import { buoyText, bulletinText, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, oceanStart, oceanUrl, THINNED, wavesUrl } from "../js/origins.js";
+import { OFFSHORE_BUOYS } from "../js/offshore.js";
+import { SHORES } from "../js/shores.js";
+
+const SITES = ["https://oahuswell.com", "https://www.oahuswell.com", "http://localhost:8051", "http://127.0.0.1:8051"];
+const MINUTE = 60, HOUR = 60 * MINUTE, HOUR_MS = 36e5;
+const MAPS_TIMER = "10 */2 * * *", MAPS_TIMER_MS = 2 * HOUR_MS;
+const buoys = Object.values(SHORES).map(shore => shore.buoy), areas = [ISLAND, ...Object.values(SHORES).map(shore => shore.map.model)];
+
+async function request(url, headers = {}) {
+  const reply = await fetch(url, { headers, signal: AbortSignal.timeout(25000) });
+  if (!reply.ok) throw Object.assign(new Error(`${reply.status} from ${url}`), { status: reply.status });
+  return reply;
+}
+const text = async url => (await request(url)).text();
+// The grids go through as a stream, because even a small change to all their values takes more than the 10 ms of the free plan.
+const binary = async url => (await request(url, { "accept-encoding": "identity" })).body;
+
+// The files hold 45 days, newest first. This is about 5 hours.
+const SPECTRA_BYTES = 8000;
+async function newestRows(id, extension) {
+  const all = (await (await request(`https://www.ndbc.noaa.gov/data/realtime2/${id}.${extension}`, { range: `bytes=0-${SPECTRA_BYTES}` })).text()).slice(0, SPECTRA_BYTES);
+  return all.slice(0, all.lastIndexOf("\n") + 1);
+}
+async function spectra(id) {
+  const [density, directions] = await Promise.all([newestRows(id, "data_spec"), newestRows(id, "swdir")]);
+  return JSON.stringify({ density, directions });
+}
+
+/** `keep` is how long Cloudflare's locations may repeat a reply. The timers put the routes with `store` in KEPT, for at most that long, because every location can read it.
+ * The buoys are not stored, so that a reading is never more than a few minutes late. */
+const routes = new Map([
+  ...OFFSHORE_BUOYS.map(({ id }) => [helperPath.offshore(id), { keep: 5 * MINUTE, load: () => spectra(id) }]),
+  ...buoys.flatMap(({ cdip }) => [LATEST, HISTORY, THINNED].map(part => [helperPath.buoy(cdip, part), { keep: 5 * MINUTE, load: () => buoyText(cdip, part, text) }])),
+]);
+const forecasts = new Map(buoys.map(({ ndbc }) => [helperPath.forecast(ndbc), { keep: 10 * MINUTE, store: 6 * HOUR, load: () => bulletinText(ndbc, text, Date.now()) }]));
+const maps = new Map(areas.map(area => [helperPath.waves(area), { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(wavesUrl(area, ["shgt", "pdir"], Date.now())) }]));
+
+/** The Pacific paths hold a start time. Only the current one and its neighbors exist, so that nobody can ask for any other. */
+function oceanRoute(path) {
+  const [, fields, hours] = path.match(/^\/pacific\/(heights|directions)\/(\d+)$/) ?? [];
+  if (!fields || Math.abs(hours * HOUR_MS - oceanStart(Date.now())) > 6 * HOUR_MS || hours % 3) return;
+  return { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(oceanUrl(fields, hours * HOUR_MS)) };
+}
+const routeOf = path => routes.get(path) ?? forecasts.get(path) ?? maps.get(path) ?? oceanRoute(path);
+
+/** The next Pacific start time is ready before the first reader asks for it. */
+const mapPaths = now => {
+  const starts = new Set([oceanStart(now), oceanStart(now + MAPS_TIMER_MS)]);
+  return [...maps.keys(), ...[...starts].flatMap(start => Object.keys(OCEAN_FIELDS).map(fields => helperPath.ocean(fields, start)))];
+};
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("origin"), path = decodeURIComponent(new URL(request.url).pathname);
+    const headers = { vary: "origin", ...(SITES.includes(origin) ? { "access-control-allow-origin": origin } : {}) };
+    const route = request.method === "GET" ? routeOf(path) : null;
+    if (!route) return new Response("Not found", { status: 404, headers });
+    try {
+      const body = route.store && await env.KEPT.get(path, "stream") || await route.load();
+      return new Response(body, { headers: { ...headers,
+        // Cloudflare compresses text, but not unknown binary data.
+        "content-type": "text/plain",
+        "cache-control": "no-cache", "cdn-cache-control": `max-age=${route.keep}, stale-while-revalidate=${route.keep}` } });
+    } catch (error) {
+      console.error(path, error);
+      return new Response("The source did not answer", { status: 502, headers: { ...headers, "cache-control": "no-store" } });
+    }
+  },
+  /** One request at a time, because the PacIOOS server is small. A source that fails keeps its last stored reply. */
+  async scheduled({ cron }, env) {
+    for (const path of cron === MAPS_TIMER ? mapPaths(Date.now()) : forecasts.keys()) {
+      const { load, store } = routeOf(path);
+      try {
+        await env.KEPT.put(path, await load(), { expirationTtl: store });
+      } catch (error) {
+        console.error(path, error);
+      }
+    }
+  },
+};

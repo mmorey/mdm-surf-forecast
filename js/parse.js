@@ -36,6 +36,20 @@ function readWater(variables) {
   return celsius?.findLast((_, i) => flags[i] === GOOD) ?? null;
 }
 
+const rowsByTime = text => new Map(text.split("\n").filter(line => /^\d/.test(line)).map(line => {
+  const [year, month, day, hour, minute] = line.split(/\s+/).map(Number);
+  return [Date.UTC(year, month - 1, day, hour, minute), [...line.matchAll(/([\d.]+) \(([\d.]+)\)/g)].map(([, value, freq]) => ({ value: Number(value), freq: Number(freq) }))];
+}));
+
+/** The spectra of an NDBC buoy, oldest first. NDBC writes 999 for a missing direction. */
+export function parseSpectra({ density, directions }) {
+  const from = rowsByTime(directions);
+  const records = [...rowsByTime(density)].filter(([t, bands]) => bands.length && from.get(t)?.length === bands.length)
+    .map(([t, bands]) => ({ t, freqs: bands.map(b => b.freq), density: bands.map(b => b.value), directions: from.get(t).map(d => d.value > 360 ? null : d.value) }));
+  if (!records.length) throw new Error("NDBC returned no usable spectra");
+  return records.sort((a, b) => a.t - b.t);
+}
+
 export function parseHeights(text) {
   const variables = parseOpendap(text), [times] = variables.get("waveTime"), [flags] = variables.get("waveFlagPrimary"), [metres] = variables.get("waveHs");
   return times.map((t, i) => ({ time: stamp(t * 1000), height: metres[i] * FEET })).filter((_, i) => flags[i] === GOOD);

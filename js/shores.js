@@ -6,12 +6,14 @@
 // `photo` is the area of photos/<key>-land.webp, in the same order as `box`.
 // `coast` lists place names on the shore as patterns, without marks, to sort brown water advisories by shore. Kaena Point is on two shores, so it is left out.
 // The photos are transparent over the sea, so that the wave colors show.
+// `offshore_share` is the part of a northwest swell's height at the buoys northwest of Kauai that reaches this shore's buoy. Without it, the page has no "On its way".
 // `open_sea` is the arc of directions from the buoy, clockwise, that no part of Oahu blocks.
 export const SHORES = {
   north: {
     key: "north", name: "North Shore, Oahu", facing: "North", timezone: "Pacific/Honolulu",
     coast: ["mokuleia", "kawaihapai", "waialua", "haleiwa", "puaena", "papailoa", "laniakea", "chuns", "kapaeloa", "waimea", "three tables", "sharks cove", "pipeline", "ehukai", "sunset", "kawela", "turtle bay", "kahuku"],
     buoy: { ndbc: "51201", cdip: "106", name: "Waimea Bay buoy", at: [-158.118, 21.671], open_sea: [238, 73] },
+    offshore_share: 1,
     beach: { name: "Waimea Bay", faces: 315, point: "21.642,-158.066", wind_grid: "HFO/145,160" },
     winds: [{ id: "KFWH1", name: "Kii", miles: 8, side: "northeast", rows: 100 }, { id: "039HE", name: "Mokuleia", miles: 12, side: "west", rows: 24 }],
     tide: { id: "1612668", name: "Haleiwa", miles: 4 },
@@ -44,6 +46,7 @@ export const SHORES = {
     key: "west", name: "West Side, Oahu", facing: "West", timezone: "Pacific/Honolulu",
     coast: ["yokohama", "keawaula", "makua", "makaha", "waianae", "pokai", "maili", "nanakuli", "tracks", "kahe", "ko ?olina", "kohola", "ulua", "electric beach", "barbers point"],
     buoy: { ndbc: "51212", cdip: "238", name: "Barbers Point buoy", at: [-158.149, 21.323], open_sea: [122, 334] },
+    offshore_share: 0.25,
     beach: { name: "Makaha", faces: 250, point: "21.477,-158.218", wind_grid: "HFO/139,152" },
     winds: [{ id: "017HE", name: "Waianae", miles: 3, side: "southeast", rows: 300 }, { id: "MKRH1", name: "Makua", miles: 4, side: "north", rows: 12 }],
     tide: { id: "1612482", name: "Waianae", miles: 3 },

@@ -6,5 +6,8 @@
   "scripts": {
     "start": "python3 -m http.server 8051 --bind 127.0.0.1",
     "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

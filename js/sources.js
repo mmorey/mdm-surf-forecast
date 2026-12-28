@@ -1,26 +1,23 @@
 import { DAYS_BEFORE } from "./check.js";
-import { MOMENTS, parseBulletin, parseBuoy, parseGrids, parseHeights, parseSurfForecast, parseWarning, stamp } from "./parse.js";
+import { OFFSHORE_BUOYS, OLDEST_HOURS, swellsOnTheirWay } from "./offshore.js";
+import { buoyText, bulletinText, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, wavesUrl } from "./origins.js";
+import { parseBulletin, parseBuoy, parseGrids, parseHeights, parseSpectra, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import { cached, recall, recallEntry, remember } from "./store.js";
 import * as swells from "./swells.js";
 import { plain } from "./water.js";
 
-// NDBC and NOMADS publish the same data, but they do not allow browser requests.
-const CDIP = "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime";
-const WAVE_MODEL = "https://noaa-gfs-bdp-pds.s3.amazonaws.com";
-const OCEAN_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ww3_global.dods";
-const NEARSHORE_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_oahu.dods";
 // The Department of Health does not allow browser requests. This independent site passes its advisories on.
 const BROWN_WATER = "https://safetoswimhawaii.com/.netlify/functions/api";
+// Our own helper on Cloudflare (worker/helper.js) keeps the slow sources ready, and passes on the offshore buoys of NDBC.
+const HELPER = "https://ndbc.matthew-morey.workers.dev";
 const MPH_PER_KMH = 0.621371;
 const HOUR = 36e5;
-const READINGS_PER_HOUR = 2;
-export const HISTORY_HOURS = 48;
 export const MIN_HEIGHT_FT = 0.3;
 
 const mph = kmh => kmh == null ? null : kmh * MPH_PER_KMH;
 
-async function request(url) {
-  const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(45000) });
+async function request(url, patience = 45000) {
+  const response = await fetch(url, { cache: "no-cache", signal: AbortSignal.timeout(patience) });
   if (!response.ok) throw Object.assign(new Error(`${response.status} from ${url}`), { status: response.status });
   return response;
 }
@@ -28,45 +25,32 @@ const fetchJson = async url => (await request(url)).json();
 const fetchText = async url => (await request(url)).text();
 const fetchBytes = async url => (await request(url)).arrayBuffer();
 
-const WATER_READINGS = 6;
-const lastRows = (contents, time, back, every = 1) => {
-  const count = Number(contents.match(new RegExp(`${time}\\[${time} = (\\d+)\\]`))?.[1]);
-  return count ? `[${Math.max(0, count - 1 - back)}:${every}:${count - 1}]` : null;
-};
-
-export async function loadBuoy({ cdip }, read = fetchText, hours = HISTORY_HOURS, every = 1) {
-  const file = `${CDIP}/${cdip}p1_rt.nc`, contents = await read(`${file}.dds`);
-  const rows = lastRows(contents, "waveTime", hours * READINGS_PER_HOUR, every), waterRows = lastRows(contents, "sstTime", WATER_READINGS);
-  const grid = name => `${name}.${name}${rows}`;
-  const grids = ["waveEnergyDensity", ...MOMENTS].map(grid);
-  return parseBuoy(await read(`${file}.ascii?waveTime${rows},waveFlagPrimary${rows},waveFrequency,${grids}${waterRows ? `,sstFlagPrimary${waterRows},sstSeaSurfaceTemperature${waterRows}` : ""}`));
-}
-
-/** Only the total wave height, which is a much smaller request than the spectra. */
-export async function loadHeights({ cdip }, hours, read = fetchText) {
-  const file = `${CDIP}/${cdip}p1_rt.nc`, rows = lastRows(await read(`${file}.dds`), "waveTime", hours * READINGS_PER_HOUR);
-  return parseHeights(await read(`${file}.ascii?${["waveTime", "waveFlagPrimary", "waveHs"].map(name => name + rows)}`));
-}
-
-export async function loadForecast({ ndbc }, read = fetchText, now = Date.now()) {
-  const run = 6 * HOUR;
-  for (let back = 0; back < 6; back++) {
-    const [day, hour] = new Date((Math.floor(now / run) - back) * run).toISOString().replaceAll("-", "").split(/[T:]/);
-    try {
-      return parseBulletin(await read(`${WAVE_MODEL}/gfs.${day}/${hour}/wave/station/bulls.t${hour}z/gfswave.${ndbc}.bull`));
-    } catch (error) {
-      if (error.status !== 404) throw error;
-    }
+const HELPER_PATIENCE_MS = 10000, HELPER_REST_MS = 10 * 60 * 1000;
+let helperBackAt = 0;
+/** Ask our helper first. When it fails or its reply is no good, ask the source itself, so that the site does not depend on the helper. */
+async function helped(path, how, understand, direct) {
+  if (Date.now() >= helperBackAt) try {
+    return understand(await (await request(HELPER + path, HELPER_PATIENCE_MS))[how]());
+  } catch (error) {
+    console.warn("helper", path, error);
+    // The helper answers 502 when only the source has a fault.
+    if (error.status !== 502) helperBackAt = Date.now() + HELPER_REST_MS;
   }
-  throw new Error("no recent forecast bulletin found");
+  return understand(await direct());
 }
 
-/** `area` is west, south, east, north in degrees. The model has a point every 0.005 degrees, and we take every second one. */
-export async function loadWaves([west, south, east, north], names = ["shgt", "pdir"], read = fetchBytes, now = Date.now()) {
-  const from = new Date(Math.floor(now / HOUR - HISTORY_HOURS) * HOUR).toISOString().slice(0, 19);
-  const rows = `[(${from}Z):3:(last)][(0.0)][(${south}):2:(${north})][(${360 + west}):2:(${360 + east})]`;
-  return readWaves(parseGrids(await read(`${NEARSHORE_MODEL}?${names.map(name => name + rows)}`)), now);
-}
+export const loadBuoy = async ({ cdip }, read = fetchText, part = HISTORY) => parseBuoy(await buoyText(cdip, part, read));
+const loadBuoyFast = ({ cdip }, part) => helped(helperPath.buoy(cdip, part), "text", parseBuoy, () => buoyText(cdip, part, fetchText));
+
+const loadHeights = async ({ cdip }, hours) => parseHeights(await heightsText(cdip, hours, fetchText));
+
+export const loadForecast = async ({ ndbc }, read = fetchText, now = Date.now()) => parseBulletin(await bulletinText(ndbc, read, now));
+const loadForecastFast = ({ ndbc }) => helped(helperPath.forecast(ndbc), "text", parseBulletin, () => bulletinText(ndbc, fetchText, Date.now()));
+
+const WAVE_NAMES = ["shgt", "pdir"];
+/** `area` is west, south, east, north in degrees. */
+export const loadWaves = async (area, names = WAVE_NAMES, read = fetchBytes, now = Date.now()) => readWaves(parseGrids(await read(wavesUrl(area, names, now))), now);
+const loadWavesFast = area => helped(helperPath.waves(area), "arrayBuffer", bytes => readWaves(parseGrids(bytes)), () => fetchBytes(wavesUrl(area, WAVE_NAMES, Date.now())));
 
 export function readWaves({ shgt, pdir }, now = Date.now()) {
   const times = shgt.time.map(t => t * 1000);
@@ -76,43 +60,32 @@ export function readWaves({ shgt, pdir }, now = Date.now()) {
 
 // The model runs once a day and its server is small, so the pages share one reply and do not ask again for a while.
 const WAVES_KEEP_MS = 2 * HOUR;
-function wavesFor(area, names) {
-  const key = `waves ${area} ${names}`;
-  return Object.assign(() => cached(key, WAVES_KEEP_MS, () => loadWaves(area, names)), { saved: () => recallEntry(key, SAVED_MS) });
+function wavesFor(area) {
+  const key = `waves ${area} ${WAVE_NAMES}`;
+  return Object.assign(() => cached(key, WAVES_KEEP_MS, () => loadWavesFast(area)), { saved: () => recallEntry(key, SAVED_MS) });
 }
 
-/** The Pacific in degrees east: west, south, east, north. */
-export const PACIFIC = [120, -58, 290, 60];
-const OCEAN_STEP_HOURS = 12;
-
-async function oceanGrids(names, from, every, read) {
-  const [west, south, east, north] = PACIFIC, start = new Date(from).toISOString().slice(0, 19);
-  const rows = `[(${start}Z):${OCEAN_STEP_HOURS}:(last)][(0.0)][(${south}):${every}:(${north})][(${west}):${every}:(${east})]`;
-  return parseGrids(await read(`${OCEAN_MODEL}?${names.map(name => name + rows)}`));
-}
-
-/** The model has a point every half degree and every hour. We take every second point, and steps that include the current hour. */
-export async function loadPacific(read = fetchBytes, now = Date.now()) {
-  const { Thgt } = await oceanGrids(["Thgt"], Math.floor(now / HOUR - HISTORY_HOURS) * HOUR, 2, read);
+export const loadPacific = async (read = fetchBytes, now = Date.now()) => readPacific(parseGrids(await read(oceanUrl("heights", oceanStart(now)))), now);
+function readPacific({ Thgt }, now = Date.now()) {
   const times = Thgt.time.map(t => t * 1000);
   if (times.at(-1) < now) throw new Error("the ocean wave model has not run recently");
   return { times, lats: Thgt.latitude, lons: Thgt.longitude, heights: Thgt.values };
 }
 
-/** The directions that the strongest waves come from, and their periods, every 4 degrees. The server cannot thin out one field more than another in the same request. */
-export async function loadPacificDirections({ times }, read = fetchBytes) {
-  const { Tdir, Tper } = await oceanGrids(["Tdir", "Tper"], times[0], 8, read);
-  return { lats: Tdir.latitude, lons: Tdir.longitude, directions: Tdir.values, periods: Tper.values };
-}
+/** The directions that the strongest waves come from, and their periods, at the times of the heights. */
+export const loadPacificDirections = async ({ times }, read = fetchBytes) => readPacificDirections(parseGrids(await read(oceanUrl("directions", times[0]))));
+const readPacificDirections = ({ Tdir, Tper }) => ({ lats: Tdir.latitude, lons: Tdir.longitude, directions: Tdir.values, periods: Tper.values });
+
+const oceanFast = (fields, start, read) => helped(helperPath.ocean(fields, start), "arrayBuffer", bytes => read(parseGrids(bytes)), () => fetchBytes(oceanUrl(fields, start)));
 
 const keep = (key, load) => cached(key, WAVES_KEEP_MS, () => withRetries(load, RETRY_WAITS));
 const orSaved = (load, key) => load().catch(async error => await recall(key, SAVED_MS) ?? Promise.reject(error));
-export const pacificWaves = () => orSaved(() => keep("pacific", loadPacific), "pacific");
+export const pacificWaves = () => orSaved(() => keep("pacific", () => oceanFast("heights", oceanStart(Date.now()), grids => readPacific(grids))), "pacific");
 /** Directions belong to one set of heights, so they are kept under one key and used only for the same start time. */
 export async function pacificDirections(waves) {
   const key = "pacific directions", kept = await recall(key, SAVED_MS), from = waves.times[0];
   if (kept?.from === from) return kept;
-  const directions = { from, ...await withRetries(() => loadPacificDirections(waves), RETRY_WAITS) };
+  const directions = { from, ...await withRetries(() => oceanFast("directions", from, readPacificDirections), RETRY_WAITS) };
   remember(key, directions);
   return directions;
 }
@@ -155,6 +128,21 @@ export function readForecast({ cycle, hours }, open_sea = [0, 359]) {
     });
     return { time: hour.time, height: metres * swells.FEET, swells: swells.rank(found), main: swells.kindHeight(found, "main"), strongest: swells.strongestMain(found) };
   }) };
+}
+
+/** The groundswells that pass a buoy northwest of Kauai on their way to this shore. The second buoy stands in when the first has nothing new. */
+export async function loadOffshore({ at, open_sea }, read = fetchJson, now = Date.now()) {
+  for (const { id, at: from } of OFFSHORE_BUOYS) {
+    try {
+      const records = parseSpectra(await read(HELPER + helperPath.offshore(id)));
+      if (now - records.at(-1).t > OLDEST_HOURS * HOUR) throw new Error(`buoy ${id} has no new readings`);
+      const found = swellsOnTheirWay(records, from, at);
+      return { id, ...found, swells: found.swells.filter(s => !crossesLand(s.direction, open_sea)) };
+    } catch (error) {
+      console.warn("offshore", error);
+    }
+  }
+  throw new Error("no offshore buoy answered");
 }
 
 export function readObservations({ features }) {
@@ -214,9 +202,9 @@ function tideUrl({ id }) {
 
 const loadWind = async ({ id, rows }) => readObservations(await fetchJson(`https://api.weather.gov/stations/${id}/observations?limit=${rows}`));
 
-export const sourcesFor = ({ buoy, beach, winds, tide, facing, map }) => ({
-  buoy: async () => readBuoy(await loadBuoy(buoy)),
-  forecast: async () => readForecast(await loadForecast(buoy), buoy.open_sea),
+export const sourcesFor = ({ buoy, beach, winds, tide, facing, map, offshore_share }) => ({
+  buoy: async () => readBuoy(await loadBuoyFast(buoy, HISTORY)),
+  forecast: async () => readForecast(await loadForecastFast(buoy), buoy.open_sea),
   wind: () => loadWind(winds[0]),
   second_wind: () => loadWind(winds[1]),
   wind_forecast: async () => readWindForecast(await fetchJson(`https://api.weather.gov/gridpoints/${beach.wind_grid}`)),
@@ -224,12 +212,10 @@ export const sourcesFor = ({ buoy, beach, winds, tide, facing, map }) => ({
   surf_warnings: async () => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`)),
   surf_heights: async () => readSurf(await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest"), facing),
   brown_water: loadBrownWater,
-  waves: wavesFor(map.model, ["shgt", "pdir"]),
+  waves: wavesFor(map.model),
+  ...(offshore_share ? { offshore: () => loadOffshore(buoy) } : {}),
 });
 
-export const ISLAND = [-158.35, 21.2, -157.605, 21.75];
-// One recent reading is enough here. A few more allow for readings that the buoy or the station marks as bad.
-const LATEST_HOURS = 3;
 const LATEST_ROWS = 12;
 
 const forEach = (shores, name, load) => Object.values(shores).map(shore => [`${shore.key}_${name}`, () => load(shore)]);
@@ -238,27 +224,24 @@ const forEach = (shores, name, load) => Object.values(shores).map(shore => [`${s
 export function overviewSources(shores) {
   const all = Object.values(shores), each = (name, load) => forEach(shores, name, load);
   return Object.fromEntries([
-    ["waves", wavesFor(ISLAND, ["shgt", "pdir"])],
+    ["waves", wavesFor(ISLAND)],
     ["surf_heights", async () => {
       const product = await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest");
       return Object.fromEntries(all.map(({ key, facing }) => [key, readSurf(product, facing)]));
     }],
     ["brown_water", loadBrownWater],
-    ...each("buoy", async ({ buoy }) => readBuoy(await loadBuoy(buoy, fetchText, LATEST_HOURS))),
+    ...each("buoy", async ({ buoy }) => readBuoy(await loadBuoyFast(buoy, LATEST))),
     ...each("wind", ({ winds: [station] }) => loadWind({ ...station, rows: Math.min(station.rows, LATEST_ROWS) })),
     ...each("warnings", async ({ beach }) => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`))),
   ]);
 }
 
-// The slider on the overview moves 3 hours at a time, and a full history of 4 buoys is 2.4 MB.
-const EVERY_3_HOURS = 3 * READINGS_PER_HOUR;
-
 /** The past and the future of every shore, for the time slider on the overview. */
 export function timeSources(shores) {
   const each = (name, load) => forEach(shores, name, load);
   return Object.fromEntries([
-    ...each("buoy", async ({ buoy }) => readBuoy(await loadBuoy(buoy, fetchText, HISTORY_HOURS, EVERY_3_HOURS))),
-    ...each("forecast", async ({ buoy }) => readForecast(await loadForecast(buoy), buoy.open_sea)),
+    ...each("buoy", async ({ buoy }) => readBuoy(await loadBuoyFast(buoy, THINNED))),
+    ...each("forecast", async ({ buoy }) => readForecast(await loadForecastFast(buoy), buoy.open_sea)),
     ...each("wind", ({ winds: [station] }) => loadWind(station)),
     ...each("wind_forecast", async ({ beach }) => readWindForecast(await fetchJson(`https://api.weather.gov/gridpoints/${beach.wind_grid}`))),
   ]);
@@ -277,7 +260,7 @@ export function joinWarnings(byShore) {
     ({ ...warning, text: [...text], where: shores.size === byShore.length ? "for all shores" : `for the ${[...shores].join(" and ")}` }));
 }
 
-const labelOf = (name, station) => name === "waves" ? "PacIOOS nearshore wave" : name === "brown_water" ? "Brown water advisory" : `NOAA ${name === "second_wind" ? `${station.winds[1].name} wind` : name.replaceAll("_", " ")}`;
+const labelOf = (name, station) => name === "waves" ? "PacIOOS nearshore wave" : name === "brown_water" ? "Brown water advisory" : name === "offshore" ? "NOAA offshore buoy" : `NOAA ${name === "second_wind" ? `${station.winds[1].name} wind` : name.replaceAll("_", " ")}`;
 
 const RETRY_WAITS = [2000, 8000];
 /** Phones cut connections when a page goes to the background, so one failure is not worth reporting. */

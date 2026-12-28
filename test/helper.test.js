@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { oceanStart } from "../js/origins.js";
+import { SHORES } from "../js/shores.js";
+import { overviewSources, sourcesFor, timeSources } from "../js/sources.js";
+import worker from "../worker/helper.js";
+
+const SITE = "https://oahuswell.com", HOUR = 36e5;
+const kept = new Map(), env = { KEPT: { get: async path => kept.get(path) ?? null, put: async (path, body) => { kept.set(path, await new Response(body).text()); } } };
+const ask = (path, origin = SITE) => worker.fetch(new Request(`https://helper.test${path}`, { headers: { origin } }), env);
+
+test("the helper passes on whole rows of the offshore buoys, and only to this site", async t => {
+  const text = `${"x".repeat(4000)}\n`.repeat(3), asked = [];
+  t.mock.method(globalThis, "fetch", async url => { asked.push(url.split("/").at(-1)); return new Response(text, { status: 206 }); });
+  const good = await ask("/51101"), { density, directions } = await good.json();
+  assert.equal(good.headers.get("access-control-allow-origin"), SITE);
+  assert.equal(density, `${"x".repeat(4000)}\n`);
+  assert.equal(directions, density);
+  assert.deepEqual(asked, ["51101.data_spec", "51101.swdir"]);
+  assert.equal((await ask("/51101", "https://example.com")).headers.get("access-control-allow-origin"), null);
+});
+
+test("the helper has no other paths", async t => {
+  t.mock.method(globalThis, "fetch", async () => assert.fail("asked a source"));
+  const start = oceanStart(Date.now()) / HOUR;
+  for (const path of ["/", "/51201", "/buoy/999/48/1", "/buoy/106/9999/1", "/forecast/51000", "/waves/0,0,1,1", `/pacific/heights/${start + 1}`, `/pacific/heights/${start - 99}`, `/pacific/other/${start}`])
+    assert.equal((await ask(path)).status, 404, path);
+});
+
+test("a source that fails is not kept", async t => {
+  t.mock.method(console, "error", () => {});
+  t.mock.method(globalThis, "fetch", async () => new Response("", { status: 503 }));
+  const reply = await ask("/buoy/106/48/1");
+  assert.equal(reply.status, 502);
+  assert.equal(reply.headers.get("cache-control"), "no-store");
+  assert.equal(reply.headers.get("cdn-cache-control"), null);
+});
+
+test("the pages ask the helper only for paths that it has, and then the source itself", async t => {
+  t.mock.method(console, "warn", () => {});
+  t.mock.method(console, "error", () => {});
+  const paths = new Set(), direct = new Set();
+  t.mock.method(globalThis, "fetch", async url => {
+    const { host, pathname } = new URL(url);
+    if (host.endsWith("workers.dev")) paths.add(pathname); else direct.add(host);
+    return new Response("", { status: 502 });
+  });
+  const pages = [...Object.values(SHORES).map(sourcesFor), overviewSources(SHORES), timeSources(SHORES)];
+  for (const sources of pages) for (const [name, load] of Object.entries(sources)) if (/buoy|forecast$|waves|offshore/.test(name)) await assert.rejects(load());
+  assert.equal(paths.size, 2 + 4 * 3 + 4 + 5);
+  for (const path of paths) assert.equal((await ask(path)).status, 502, path);
+  assert.ok(["thredds.cdip.ucsd.edu", "noaa-gfs-bdp-pds.s3.amazonaws.com", "pae-paha.pacioos.hawaii.edu"].every(host => direct.has(host)));
+});
+
+test("the timers store the maps and the forecasts, and a source that fails keeps its last reply", async t => {
+  t.mock.method(console, "error", () => {});
+  const [forecastTimer, mapsTimer] = readFileSync(new URL("../worker/wrangler.toml", import.meta.url), "utf8").match(/crons = \[(.*)\]/)[1].split(", ").map(c => JSON.parse(c));
+  const source = t.mock.method(globalThis, "fetch", async () => new Response("first"));
+  await worker.scheduled({ cron: forecastTimer }, env);
+  assert.deepEqual([...kept.keys()], Object.values(SHORES).map(s => `/forecast/${s.buoy.ndbc}`));
+  await worker.scheduled({ cron: mapsTimer }, env);
+  const start = oceanStart(Date.now()) / HOUR;
+  for (const path of ["/waves/-158.35,21.2,-157.605,21.75", `/pacific/heights/${start}`, `/pacific/directions/${start}`]) assert.ok(kept.has(path), path);
+  source.mock.mockImplementation(async () => new Response("", { status: 503 }));
+  await worker.scheduled({ cron: forecastTimer }, env);
+  const reply = await ask("/forecast/51201");
+  assert.equal(await reply.text(), "first");
+  assert.match(reply.headers.get("cdn-cache-control"), /max-age=600/);
+});

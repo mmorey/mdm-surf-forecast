@@ -2,7 +2,7 @@
 
 This file provides guidance to coding agents when working with code in this repository.
 
-Surf report for Oahu, live at https://oahuswell.com. It is a static site in plain HTML, CSS and JavaScript modules: no dependencies, no build step, no linter, no server.
+Surf report for Oahu, live at https://oahuswell.com. It is a static site in plain HTML, CSS and JavaScript modules: no dependencies, no build step, no linter. GitHub Pages serves it. The only server code is a small Cloudflare Worker in `worker/`, which keeps the slow data sources ready.
 
 ## Commands
 
@@ -11,9 +11,10 @@ npm start                                                # http://localhost:8051
 npm test                                                 # all tests (Node 20 or later)
 node --test test/swells.test.js                          # one file
 node --test --test-name-pattern="crosses north" test/swells.test.js   # one test
+cd worker && npx wrangler deploy                         # the Cloudflare Worker, after a change in worker/ or js/origins.js
 ```
 
-**A push to `main` deploys the site.** GitHub Pages serves the repository root. The `CNAME` file holds the custom domain, so do not delete it. The served files must work as they are, with relative links.
+**A push to `main` deploys the site, but not the Worker.** GitHub Pages serves the repository root. The `CNAME` file holds the custom domain, so do not delete it. The served files must work as they are, with relative links.
 
 `python3 -m http.server` sometimes drops connections when a page loads many files, and the page then stays on "Loading…". Reload before you look for a fault in the code.
 
@@ -37,7 +38,23 @@ node --test --test-name-pattern="crosses north" test/swells.test.js   # one test
 6. `placeTimeline` in `js/page.js` moves the time slider in the page: at the bottom of the screen on a phone, above the content that it moves on a wider screen.
 7. Boxes keep their space while their data loads, so that the page does not jump. `main` has the class `waiting` until the first `show`, `holdWarnings` keeps room for the warnings, and `style.css` sets minimum heights. After a layout change, check the layout shift score in Lighthouse.
 
-Every source loads directly in the browser, so a new source must allow requests from other sites (CORS). NDBC and NOMADS carry the same buoy and forecast data but do not allow them. The Hawaii Department of Health does not either, so its brown water advisories come through safetoswimhawaii.com, an independent site that can change or stop. The PacIOOS server is small: make one request at a time and keep the 2-hour cache. That is why the Pacific map (`js/pacific.js`) waits for the page data and for the reader to scroll near it.
+The site must work without the Worker, so a new source must allow requests from other sites (CORS). The offshore buoys are the only exception. Warnings never go through the Worker. NDBC and NOMADS also carry the data of the buoys near Oahu and the forecast, but do not allow them. The Hawaii Department of Health does not either, so its brown water advisories come through safetoswimhawaii.com, an independent site that can change or stop. The PacIOOS server is small: make one request at a time and keep the 2-hour cache. That is why the Pacific map (`js/pacific.js`) waits for the page data and for the reader to scroll near it.
+
+### The Cloudflare Worker
+
+- `worker/helper.js` keeps the slow sources ready, and passes on two NDBC buoys, because NDBC does not allow browser requests. Its timers (`worker/wrangler.toml`) put the forecast bulletins and the PacIOOS grids in Workers KV. The buoys are loaded on demand, so that they stay fresh.
+- Cloudflare's cache in front of the Worker repeats each reply for some minutes (`keep`). A timer cannot fill that cache for all locations: we tried, and Honolulu did not see the copies.
+- `js/origins.js` holds the addresses of these sources and the paths of the Worker. The browser and the Worker both import it. `helped` in `js/sources.js` asks the Worker first, and the source itself when that fails.
+- The Worker answers only a fixed list of paths, made from `js/shores.js`. After a change to a buoy, a map area or `js/origins.js`, deploy the Worker before you push. Until then the pages get a 404 and use the source itself.
+- The free plan allows 100,000 requests a day, also for replies from the cache, 1,000 KV writes a day (the timers use about 300) and 10 ms of processor time for each request. So the Worker must not change the grids. To see the time, run `npx wrangler tail --format json` in `worker/`.
+- It needs no secrets, and gives the CORS header only to the sites in its `SITES` list. Its address is `HELPER` in `js/sources.js`, and `npm start` uses the live Worker too.
+- When you change a reply of the Worker, deploy it so that the old pages still work, because readers can have an older copy of the site.
+- `wrangler` in `package.json` is only for this deploy. The site must not import packages.
+
+### Offshore buoys
+
+- `js/offshore.js` turns the spectra into "On its way" on the North and West pages. A shore shows it when it has an `offshore_share` in `js/shores.js`. Its settings were chosen on 45 days of readings, and `method.html` gives the results.
+- When the Worker or NDBC does not answer, the page uses the saved values and tells the reader, as for every other source.
 
 ### Use without a connection
 

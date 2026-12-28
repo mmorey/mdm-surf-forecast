@@ -33,6 +33,8 @@ export const tideNumber = (feet, narrow = false) => fixed(chartHeight(feet), met
 export const tideText = feet => `${tideNumber(feet)}${lengthUnit()}`;
 export const speedText = mph => `${Math.round(chartSpeed(mph))}\u00a0${speedUnit()}`;
 export const distanceText = miles => metric ? `${Math.round(miles * KM_PER_MILE).toLocaleString("en-US")} km` : `${miles.toLocaleString("en-US")} miles`;
+/** A distance that only needs to be about right. */
+export const offshoreMiles = miles => metric ? `${Math.round(miles * KM_PER_MILE / 10) * 10} km` : `${Math.round(miles / 10) * 10} miles`;
 export const temperatureText = celsius => metric ? `${fixed(celsius, 1)}\u00a0°C` : `${Math.round(celsius * 9 / 5 + 32)}\u00a0°F`;
 export const aboutAMile = () => metric ? "about 1.5 km" : "about a mile";
 

@@ -1,0 +1,15 @@
+name = "ndbc"
+main = "helper.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[cache]
+enabled = true
+
+[[kv_namespaces]]
+binding = "KEPT"
+id = "fe85f187ce004f3487ef94bb614a8bcf"
+
+# The forecasts every 30 minutes and the maps every 2 hours: about 300 of the 1,000 free writes a day.
+[triggers]
+crons = ["*/30 * * * *", "10 */2 * * *"]

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ISLAND } from "../js/origins.js";
-import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadStorms, loadWaves, readBrownWater, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadStorms, loadWaves, preloadShores, readBrownWater, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";
@@ -429,4 +429,26 @@ test("a place outside the model takes the nearest place inside it", () => {
   assert.ok(Math.abs(heightAt(waves, 0, ...place).ft - 4 * 3.28084) < 0.001);
   assert.equal(directionAt(waves, 0, ...place), 40);
   assert.deepEqual(insideModel(waves, -157.5, 21.5), [-157.5, 21.5]);
+});
+
+test("the overview loads the shore pages ahead, but never their warnings, and not again too soon", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1e12 });
+  const asked = [];
+  const source = (name, fails) => async () => { asked.push(name); if (fails) throw new Error("offline"); return `new ${name}`; };
+  const sourcesOf = () => ({ tide: source("tide"), wind: source("wind", true), surf_warnings: source("surf_warnings"), brown_water: source("brown_water"), waves: source("waves") });
+  const shores = { ahead: { key: "ahead" } };
+  await preloadShores(shores, sourcesOf);
+  assert.deepEqual(asked, ["tide", "wind"]);
+
+  let first = null, answer;
+  const slow = new Promise(resolve => { answer = resolve; });
+  await loadAll({ key: "ahead" }, null, latest => { first ??= latest.tide; answer("newer"); }, { sources: { tide: () => slow }, page: "ahead" });
+  assert.equal(first, "new tide");
+
+  t.mock.timers.tick(29 * 6e4);
+  await preloadShores(shores, sourcesOf);
+  assert.deepEqual(asked, ["tide", "wind", "wind"]);
+  t.mock.timers.tick(6e4);
+  await preloadShores(shores, sourcesOf);
+  assert.deepEqual(asked, ["tide", "wind", "wind", "tide", "wind"]);
 });

@@ -306,6 +306,17 @@ const LAST_VISIT_MS = HOUR;
 const SAVED_MS = 24 * HOUR, SAVED_AFTER_MS = 3000;
 // A warning must never come from an earlier visit. The waves have their own, longer limit.
 const LAST_VISIT_LEAVES_OUT = /warnings$|^brown_water$|^waves$/;
+const visitKey = (page, name) => LAST_VISIT_LEAVES_OUT.test(name) ? null : `${page} ${name}`;
+
+const PRELOAD_KEEP_MS = HOUR / 2;
+/** Load the data of the shore pages ahead of the first tap. A shore page loads new values itself, so a failure here does not matter. */
+export async function preloadShores(shores, sourcesOf = sourcesFor) {
+  if (globalThis.navigator?.connection?.saveData) return;
+  await Promise.allSettled(Object.values(shores).flatMap(shore => Object.entries(sourcesOf(shore)).map(async ([name, load]) => {
+    const key = visitKey(shore.key, name);
+    if (key && !await recallEntry(key, PRELOAD_KEEP_MS)) await remember(key, await load());
+  })));
+}
 
 /**
  * Load every source, and call `show` with the data so far at the start and after each source answers.
@@ -316,7 +327,7 @@ export async function loadAll(station, last, show, { sources = sourcesFor(statio
   const names = Object.keys(sources), pending = new Set(names), failed = new Set(), errors = [];
   const data = { station, pending, errors, reached: false, savedAt: null, times: { ...last?.times } };
   for (const name of names) data[name] = last?.[name] ?? null;
-  const stored = name => page && !LAST_VISIT_LEAVES_OUT.test(name) ? `${page} ${name}` : null;
+  const stored = name => page && visitKey(page, name);
   const showSoFar = (late = false) => {
     const old = names.filter(name => data[name] != null && data.times[name] && (failed.has(name) || late && pending.has(name))).map(name => data.times[name]);
     data.savedAt = old.length ? Math.min(...old) : null;

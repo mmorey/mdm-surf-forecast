@@ -101,7 +101,7 @@ import { pacificTimes, refreshPacific, showPacificAt, startPacific } from "./js/
 import { SHORES } from "./js/shores.js";
 import "./js/settings.js";
 import { ISLAND } from "./js/origins.js";
-import { joinWarnings, loadAll, overviewSources, timeSources } from "./js/sources.js";
+import { joinWarnings, loadAll, overviewSources, preloadShores, timeSources } from "./js/sources.js";
 import { aboutAMile, heightRange, heightText, isMetric, speedText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
 import { VIEWS, keepView, keptView, otherView } from "./js/views.js";
@@ -333,10 +333,13 @@ $("time-slider").addEventListener("input", e => { pick(nearest(sliderTimes().map
 $("time-now").addEventListener("click", () => { pick(null); $("time-slider").focus(); });
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (data) { showMap(); showTime(); } }, 100); });
+const PRELOAD_AFTER_MS = 1000;
 let ready;
 keepFresh(() => {
   const loaded = loadAll(null, data, show, { sources: overviewSources(SHORES), page: "oahu" });
   loaded.then(refreshPacific);
+  // The page's own data goes first, but one slow source must not hold up the shores.
+  Promise.race([loaded, new Promise(resolve => setTimeout(resolve, PRELOAD_AFTER_MS))]).then(() => preloadShores(SHORES));
   if (timesAsked) loaded.then(loadTimes);
   return ready = loaded;
 });

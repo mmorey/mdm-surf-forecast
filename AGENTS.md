@@ -34,7 +34,7 @@ cd worker && npx wrangler deploy                         # the Cloudflare Worker
 2. `loadAll` calls the page's `show(data)` once at the start and again after each source answers. So `show` must work with any part of `data` missing. `data.pending` separates "Loading…" from "No data available."
 3. A source that fails keeps its last value and adds a message to `data.errors`.
 4. `js/store.js` keeps replies in IndexedDB: the PacIOOS waves and the forecast check for 2 hours, and the other page data for 1 hour, to show on the next visit until the new values arrive. When a source does not answer, `loadAll` uses values up to 24 hours old and sets `data.savedAt`, and `problemsOf` in `js/page.js` tells the reader. It must never hold warnings. When you change the shape of any page data, raise `VERSION` there.
-5. `keepFresh` in `js/page.js` runs the load again every 10 minutes and when the reader returns to the page.
+5. `keepFresh` in `js/page.js` runs the load again every 10 minutes and when the reader returns to the page. On the overview, `preloadShores` in `js/sources.js` then saves the data of the four shore pages, so that the first tap on a shore shows it at once. It leaves out the warnings and the wave maps, and any value saved in the last 30 minutes.
 6. `placeTimeline` in `js/page.js` moves the time slider in the page: at the bottom of the screen on a phone, above the content that it moves on a wider screen.
 7. Boxes keep their space while their data loads, so that the page does not jump. `main` has the class `waiting` until the first `show`, `holdWarnings` keeps room for the warnings, and `style.css` sets minimum heights. After a layout change, check the layout shift score in Lighthouse.
 

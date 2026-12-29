@@ -3,7 +3,7 @@
 const FILES = [
   "index.html", "shore.html", "method.html", "install.html", "style.css", "manifest.webmanifest",
   "icons/icon.svg", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
-  "js/bands.js", "js/check.js", "js/crests.js", "js/days.js", "js/islands.js", "js/moments.js", "js/offshore.js", "js/origins.js", "js/outlook.js", "js/pacific.js", "js/page.js", "js/parse.js", "js/readings.js", "js/route.js", "js/settings.js", "js/shores.js", "js/storms.js",
+  "js/bands.js", "js/check.js", "js/crests.js", "js/days.js", "js/dial.js", "js/islands.js", "js/moments.js", "js/offshore.js", "js/origins.js", "js/outlook.js", "js/pacific.js", "js/page.js", "js/parse.js", "js/readings.js", "js/route.js", "js/settings.js", "js/shores.js", "js/storms.js",
   "js/sources.js", "js/store.js", "js/sun.js", "js/swells.js", "js/theme.js", "js/travel.js", "js/units.js", "js/views.js", "js/water.js", "js/waves.js"
 ];
 // Photos and their sizes in bytes. A photo is downloaded once, and again only when its size here changes.

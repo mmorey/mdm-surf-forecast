@@ -57,7 +57,7 @@
       <div id="now-tide"></div>
       <div id="now-dial">
         <p class="muted">Swell and wind</p>
-        <svg id="now-compass" viewBox="-156 -144 312 330" role="img"></svg>
+        <svg class="dial" id="now-compass" viewBox="-160 -162 320 324" role="img"></svg>
         <p class="muted" id="now-wind"></p>
       </div>
     </div>
@@ -108,9 +108,9 @@
     <p class="muted" id="map-note"></p>
     <div class="linked">
       <h3>Swell compass</h3>
-      <p class="muted">Each wedge points to where a swell comes from, and a bigger wedge has more energy. The purple arrow points the way the wind blows. Swells are at the buoy.</p>
+      <p class="muted">The lines roll in from where each swell comes from. Longer rows and thicker lines have more energy, and wider gaps are longer periods. The purple arrow points the way the wind blows. Swells are at the buoy.</p>
       <div class="compass">
-        <svg id="compass" viewBox="-172 -160 344 320" role="img"></svg>
+        <svg class="dial" id="compass" viewBox="-160 -162 320 324" role="img"></svg>
         <div id="compass-list"></div>
       </div>
     </div>
@@ -169,7 +169,8 @@ import { paintBands, showScale } from "./js/bands.js";
 import { spotFeet, stepAt } from "./js/waves.js";
 import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
 import { daylight, sunDays } from "./js/sun.js";
-import { READING, RIM, placeReadings, polar } from "./js/readings.js";
+import { ISLAND_BLOCKS, dialText, drawDial, isAlong, letterAt, pointer } from "./js/dial.js";
+import { RIM, placeReadings, polar, reachOf } from "./js/readings.js";
 import { isNew, MIN_EXPECTED_FT, OFFSHORE_BUOYS, SAMOA, SAMOA_DAYS_AHEAD, shareOfWay } from "./js/offshore.js";
 import { drawRoute } from "./js/route.js";
 import { milesBetween, travelMs } from "./js/travel.js";
@@ -228,51 +229,21 @@ function tideCurve(turns, now) {
   return root;
 }
 
-const COMPASS_CENTER = { r: 5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 2 };
-const compassText = (x, y, text, attrs = {}) => svg("text", { x, y, "text-anchor": "middle", ...attrs }, text);
-const isAlong = (wind, angle) => wind != null && Math.abs((wind - angle + 540) % 360 - 180) < 9;
-
-/** The sea and land sides of the shore, with the rim. The center is at 0, 0. */
-function compassBase(rim) {
-  const { faces } = shore.beach, [x1, y1] = polar(faces - 90, rim), [x2, y2] = polar(faces + 90, rim);
-  return [svg("circle", { r: rim, fill: "var(--sea)" }), svg("path", { d: `M${x2} ${y2}A${rim} ${rim} 0 0 1 ${x1} ${y1}Z`, fill: "var(--land)" }),
-    svg("circle", { r: rim, fill: "none", stroke: "var(--axis)", "stroke-width": 2 }), ...[1 / 3, 2 / 3].map(share => svg("circle", { r: rim * share, fill: "none", stroke: "var(--axis)", "stroke-dasharray": "3 4" }))];
-}
-
-function wedge({ direction, kind }, reach) {
-  const [x1, y1] = polar(direction - 5, reach), [x2, y2] = polar(direction + 5, reach);
-  return svg("path", { d: `M0 0L${x1} ${y1}A${reach} ${reach} 0 0 1 ${x2} ${y2}Z`, fill: `var(--${kind})`, stroke: "var(--surface)", "stroke-width": 1.5, "stroke-linejoin": "round" });
-}
-
-const NOW_LONGEST = RIM * 0.72, NOW_SHORTEST = 48, NOW_HALF_WIDTH = 156, NOW_HEIGHT = 330;
 function showNowCompass(buoy, breeze) {
   const root = $("now-compass"), { faces } = shore.beach, swells = onMap(buoy?.swells ?? []), strongest = Math.max(...swells.map(s => s.energy));
-  const write = compassText, wind = breeze?.direction, label = breeze && polar(wind ?? 0, RIM + 36), isOutside = wind != null && Math.abs(label[0]) + READING.halfWidth <= NOW_HALF_WIDTH;
-  const top = isOutside && label[1] < 0 ? NOW_HEIGHT - RIM - 6 : RIM + 6;
-  root.setAttribute("viewBox", `${-NOW_HALF_WIDTH} ${-top} ${2 * NOW_HALF_WIDTH} ${NOW_HEIGHT}`);
-
-  root.replaceChildren(...compassBase(RIM));
-  const letters = ["N", "E", "S", "W"].map((name, i) => {
-    const [x, y] = polar(i * 90, RIM - (isAlong(wind, i * 90) ? 32 : 13));
-    root.append(write(x, y + 5, name));
-    return [x, y, 7, 8];
-  });
-
-  const marks = swells.map(s => ({ s, direction: s.direction, from: 0, to: Math.max(NOW_SHORTEST, NOW_LONGEST * Math.sqrt(s.energy / strongest)) }));
-  for (const { s, to } of marks) root.append(wedge(s, to));
-  if (wind != null) root.append(mapArrow(...polar(wind, RIM), wind, 36, 6, "var(--air)"));
-  root.append(svg("circle", COMPASS_CENTER));
-
-  const speed = breeze && (([x, y]) => write(x, y + 5, speedText(breeze.speed), { class: "reading", style: "fill:var(--air)" }));
-  if (isOutside) root.append(speed(label));
-  // A label beside the compass would make the compass smaller, so an east or west wind has its speed inside.
-  else if (wind != null) marks.push({ direction: wind, from: RIM - 20, to: RIM - 20 });
-  const spots = placeReadings(marks, [...letters, ...(wind == null ? [] : [[...polar(wind, RIM - 10), 9, 11]])]);
+  const wind = breeze?.direction, parts = swells.map(s => ({ s, share: s.energy / strongest }));
+  drawDial(root, parts, wind);
+  const marks = parts.map(({ s, share }) => ({ s, direction: s.direction, from: 0, to: reachOf(share) }));
+  if (wind != null) marks.push({ direction: wind, from: RIM - 20, to: RIM - 20 });
+  const letters = [0, 90, 180, 270].filter(angle => isAlong(wind, angle)).map(angle => [...letterAt(angle, wind), 7, 8]);
+  const spots = placeReadings(marks, [...ISLAND_BLOCKS, ...letters, ...(wind == null ? [] : [[...polar(wind, RIM - 10), 9, 11]])]);
+  root.append(...marks.flatMap(({ s, direction, to }, i) => s && spots[i] ? pointer(spots[i].x, spots[i].y, direction, to) : []));
   for (const [i, { s }] of marks.entries()) if (spots[i]) {
     const { x, y } = spots[i];
-    root.append(...(s ? [write(x, y - 2, heightText(s.height), { class: "reading" }), write(x, y + 14, sec(s.period), { class: "reading small", style: `fill:var(--${s.kind})` })] : [speed([x, y])]));
+    if (s) root.append(dialText(x, y - 2, heightText(s.height), { class: "reading" }), dialText(x, y + 14, sec(s.period), { class: "reading small", style: `fill:var(--${s.kind})` }));
+    else root.append(dialText(x, y + 5, speedText(breeze.speed), { class: "reading", style: "fill:var(--air)" }));
   }
-  if (!swells.length) root.append(write(0, 40, buoy ? "No swell of 6 seconds or longer" : missing("buoy")));
+  if (!swells.length) root.append(dialText(0, 60, buoy ? "No swell of 6 seconds or longer" : missing("buoy")));
 
   $("now-wind").textContent = !breeze ? `Wind: ${missing("wind", "wind_forecast").toLowerCase()}`
     : wind == null ? `Wind ${speedText(breeze.speed)}, ${breeze.source}` : `Wind is ${shoreWind(wind, faces)}, ${breeze.source}`;
@@ -315,7 +286,7 @@ function showSamoa({ samoa, buoy }) {
   if (!samoa) return $("offshore").replaceChildren(el("p", { class: "muted" }, missing("samoa")));
   const ahead = samoa.peaks.filter(p => p.arrives > Date.now()), fresh = buoy ? ahead.filter(p => isNew(p, buoy.spectrum, 1)) : [];
   const rows = ahead.map(p => el("div", { class: "row" }, arrow(samoa.direction, "main"),
-    ...[heightText(p.height), sec(p.period), "", dayPart(p.arrives)].map(text => el("span", {}, text))));
+    ...[heightText(p.height), sec(p.period), dayPart(p.arrives)].map(text => el("span", {}, text))));
   $("offshore").replaceChildren(
     el("p", { class: "muted" }, `South swell that passed the buoy at American Samoa, ${offshoreMiles(samoa.miles)} away, in the last 5 days. The newest reading is from ${clock(samoa.time)}.`),
     el("div", { class: "rows-ahead" }, ...(rows.length ? rows : [el("p", {}, `No south swell of ${heightText(MIN_EXPECTED_FT)} or more is due to peak here in the next ${SAMOA_DAYS_AHEAD} days.`)])),
@@ -602,9 +573,9 @@ function showWind(data) {
   const { station } = data;
   $("wind").replaceChildren(el("p", { class: "muted" }, "All wind stations"), ...WINDS.map((source, i) => {
     const { name } = station.winds[i], h = data[source]?.history.at(-1);
-    if (!h) return el("div", { class: "row" }, arrow(null), el("span", {}, "–"), el("span", { class: "muted" }, missing(source)), el("span", {}, name));
+    if (!h) return el("div", { class: "row" }, el("b", {}, name), arrow(null), el("b", {}, "–"), el("span"), el("p", { class: "muted" }, missing(source)));
     const about = [h.direction != null && shoreWind(h.direction, station.beach.faces), h.gust != null && `gusts ${speedText(h.gust)}`, clock(Date.parse(h.time))].filter(Boolean);
-    return el("div", { class: "row" }, arrow(h.direction, "air"), el("span", {}, speedText(h.speed)), el("span", {}, compass(h.direction)), el("span", {}, name),
+    return el("div", { class: "row" }, el("b", {}, name), arrow(h.direction, "air"), el("b", {}, speedText(h.speed)), el("span", {}, compass(h.direction)),
       el("p", { class: "muted" }, capital(about.join(", "))));
   }));
 }
@@ -719,15 +690,9 @@ function drawDay(host, start, turns) {
 const COAST = shore.map, EARTH_RADIUS = 6378137, METRES_PER_DEGREE = EARTH_RADIUS * Math.PI / 180;
 let view = keptView();
 
-function mapArrow(x, y, direction, length, thickness, color) {
-  const w = thickness / 2, head = thickness * 1.3 + 4, tip = length / 2, neck = tip - head * 1.3;
-  return svg("path", { d: `M${-w} ${-tip}H${w}V${neck}H${head}L0 ${tip}L${-head} ${neck}H${-w}Z`, fill: color,
-    stroke: "var(--surface)", "stroke-width": 1.5, "stroke-linejoin": "round", transform: `translate(${x} ${y}) rotate(${direction})` });
-}
-
 const PERIOD_BOX = { halfWidth: 17, halfHeight: 8 };
-// Each label takes the free spot nearest the tip of its wedge, clear of the other labels, the wedges and the center.
-// A spot off the swell's own direction costs more, so labels in a crowd keep the order of their wedges.
+// Each label takes the free spot nearest the start of its swell's lines, clear of the other labels, the lines and the island.
+// A spot off the swell's own direction costs more, so labels in a crowd keep the order of their swells.
 function placePeriods(wedges, limit) {
   const { halfWidth, halfHeight } = PERIOD_BOX, placed = [], corners = [-1, -0.5, 0, 0.5, 1];
   const turnFrom = (s, dx, dy) => Math.abs((Math.atan2(dx, -dy) * 180 / Math.PI - s.direction + 900) % 360 - 180);
@@ -736,7 +701,7 @@ function placePeriods(wedges, limit) {
     return Math.hypot(dx, dy) < reach + 2 && turnFrom(s, dx, dy) < 8;
   })));
   const onLabel = (x, y) => placed.some(p => Math.abs(p.x - x) < 2 * halfWidth && Math.abs(p.y - y) < 2 * halfHeight);
-  const onCenter = (x, y) => Math.abs(x) < halfWidth + 6 && Math.abs(y) < halfHeight + 6;
+  const onIsland = (x, y) => ISLAND_BLOCKS.some(([bx, by, w, h]) => Math.abs(x - bx) < halfWidth + w && Math.abs(y - by) < halfHeight + h);
   for (const { s, reach } of [...wedges].sort((a, b) => b.reach - a.reach)) {
     const angle = s.direction * Math.PI / 180;
     const gap = Math.abs(Math.sin(angle)) * halfWidth + Math.abs(Math.cos(angle)) * halfHeight + 3;
@@ -744,7 +709,7 @@ function placePeriods(wedges, limit) {
     let best = { x: idealX, y: idealY, cost: Infinity };
     for (let dx = -72; dx <= 72; dx += 3) for (let dy = -72; dy <= 72; dy += 3) {
       const x = idealX + dx, y = idealY + dy, cost = Math.hypot(dx, dy) + 0.4 * turnFrom(s, x, y);
-      if (cost < best.cost && Math.hypot(x, y) < limit && !onLabel(x, y) && !onCenter(x, y) && !onWedge(x, y)) best = { x, y, cost };
+      if (cost < best.cost && Math.hypot(x, y) < limit && !onLabel(x, y) && !onIsland(x, y) && !onWedge(x, y)) best = { x, y, cost };
     }
     placed.push({ ...best, s });
   }
@@ -904,31 +869,11 @@ function showMap(t) {
   layer.setAttribute("aria-label", `${VIEWS[view].name}, ${shore.name}. ${problem || `Wave height ${aboutAMile()} offshore: ${heights.join(", ")}`}.`);
 }
 
-const DIAL_RIM = 120;
-/** Beside the wind arrow, on the side nearer north or south, so that the box can have one size for every direction. */
-function windLabelAt(wind) {
-  const [x, y] = polar(wind, 1), towardPole = 16 * Math.abs(x) * (x * y > 0 ? 1 : -1);
-  return polar(wind + towardPole, DIAL_RIM + 28);
-}
-
 function showCompass(swells, strongest, breeze) {
-  const root = $("compass"), list = $("compass-list");
-  const wind = breeze?.direction;
-  root.replaceChildren(...compassBase(DIAL_RIM));
-  ["N", "E", "S", "W"].forEach((name, i) => {
-    const [x, y] = polar(i * 90, DIAL_RIM - 13);
-    if (!isAlong(wind, i * 90)) root.append(compassText(x, y + 5, name));
-  });
-  // A wedge's area grows with the square of its length, so the root makes the area show the energy.
-  const wedges = swells.map(s => ({ s, reach: DIAL_RIM * 0.65 * Math.sqrt(s.energy / strongest) }));
-  for (const { s, reach } of wedges.toSorted((a, b) => b.reach - a.reach)) root.append(wedge(s, reach));
-  root.append(svg("circle", COMPASS_CENTER));
-  for (const { x, y, s } of placePeriods(wedges, DIAL_RIM - 28))
-    root.append(compassText(x, y + 5, sec(s.period), { class: "reading", style: `fill:var(--${s.kind})` }));
-  if (wind != null) {
-    const [x, y] = windLabelAt(wind);
-    root.append(mapArrow(...polar(wind, DIAL_RIM), wind, 34, 6, "var(--air)"), compassText(x, y + 5, speedText(breeze.speed), { class: "reading", style: "fill:var(--air)" }));
-  }
+  const root = $("compass"), list = $("compass-list"), parts = swells.map(s => ({ s, share: s.energy / strongest }));
+  drawDial(root, parts, breeze?.direction);
+  for (const { x, y, s } of placePeriods(parts.map(({ s, share }) => ({ s, reach: reachOf(share) })), RIM - 26))
+    root.append(dialText(x, y + 5, sec(s.period), { class: "reading", style: `fill:var(--${s.kind})` }));
 
   const row = (kind, ...cells) => el("div", { class: "row" }, el("i", { style: `background:var(--${kind})` }), ...cells.map(text => el("span", {}, text)));
   const noSwell = data.buoy || data.forecast ? "No swell of 6 seconds or longer" : missing("buoy", "forecast");

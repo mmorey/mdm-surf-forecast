@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<title>Idea: from the beach</title>
+<style>
+  :root { color-scheme: light dark; --ink: light-dark(#191919, #efefef); --surface: light-dark(#fff, #191919); --main: light-dark(#257de0, #338ced); --wind: light-dark(#f47230, #e76624); --air: light-dark(#6a4ce2, #9887ef); }
+  body { margin: 0; padding: 20px; background: light-dark(#f9f9f9, #0b0b0b); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  #views { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 312px), 1fr)); gap: 24px; max-width: 1040px; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 16px; margin: 0 0 6px; }
+  svg { display: block; width: 100%; border-radius: 12px; }
+  text { font: 600 16px system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+  .period { font-size: 14px; }
+  .bearing { font-size: 13px; fill: #fff; }
+  .speed { text-anchor: start; }
+</style>
+</head>
+<body>
+<h1>Idea: from the beach</h1>
+<div id="views"></div>
+<script type="module">
+// Readings of December 29, 2026, 4:30 AM. The site has the same values as `data.buoy.swells`, `windNow(data)` and `shore.beach.faces`.
+const swell = (height, period, direction, energy) => ({ height, period, direction, energy, kind: period >= 10 ? "main" : "wind" });
+const SAMPLES = {
+  "North Shore": { faces: 315, wind: { speed: 15, direction: 62 }, swells: [swell(6.1, 14, 316, 1386), swell(6.3, 13, 334, 1117), { ...swell(4.7, 10, 346, 393), kind: "wind" }, swell(2.9, 7, 6, 70)] },
+  "South Shore": { faces: 210, wind: { speed: 2, direction: 139 }, swells: [swell(1.2, 7, 149, 14)] },
+  "West Side": { faces: 250, wind: { speed: 3, direction: 23 }, swells: [swell(4.6, 15, 310, 900), swell(3, 11, 306, 206)] },
+  "East Side": { faces: 60, wind: { speed: 21, direction: 47 }, swells: [swell(4.6, 12, 0, 528), swell(3.6, 11, 356, 267), swell(2.8, 8, 35, 96), swell(2.7, 7, 55, 66)] },
+};
+
+const WIDTH = 312, HORIZON = 146, PIXELS_PER_DEGREE = 1.62, LABEL_WIDTH = 62, EDGE = 32, LINES = 6;
+// The view covers the sea in front of the beach. A swell from farther to the side is not drawn.
+const HALF_VIEW_DEG = 92;
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const turn = (from, to) => (to - from + 540) % 360 - 180;
+const n = value => value.toFixed(1);
+
+/** Moves labels apart so that they stay in one row, in the order of their swells. */
+function spreadLabels(humps) {
+  const row = humps.toSorted((a, b) => a.x - b.x);
+  for (const hump of row) hump.label = hump.x;
+  for (let round = 0; round < 60; round++) {
+    row.forEach((hump, i) => {
+      const push = i ? (LABEL_WIDTH - hump.label + row[i - 1].label) / 2 : 0;
+      if (push > 0) { row[i - 1].label -= push; hump.label += push; }
+    });
+    for (const hump of row) hump.label = Math.max(EDGE, Math.min(WIDTH - EDGE, hump.label));
+  }
+}
+
+const humpPath = ({ x, width, height }) => `M${n(x - 2.6 * width)} ${HORIZON}${Array.from({ length: 53 }, (_, k) => {
+  const across = (k - 26) / 10;
+  return `L${n(x + across * width)} ${n(HORIZON - height * Math.exp(-1.4 * across ** 2))}`;
+}).join("")}Z`;
+
+let count = 0;
+function view({ faces, wind, swells }) {
+  const id = `beach${count++}`, across = direction => WIDTH / 2 + turn(faces, direction) * PIXELS_PER_DEGREE, strongest = Math.max(...swells.map(s => s.energy));
+  const humps = swells.filter(s => Math.abs(turn(faces, s.direction)) < HALF_VIEW_DEG)
+    .map(s => ({ s, x: across(s.direction), share: Math.sqrt(s.energy / strongest), width: s.period * 1.25, height: 12 + 40 * Math.sqrt(s.energy / strongest) }));
+  spreadLabels(humps);
+  const labelY = HORIZON - Math.max(0, ...humps.map(h => h.height)) - 36;
+  const bearings = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((name, i) => [name, i * 45]).filter(([, angle]) => Math.abs(turn(faces, angle)) <= 86);
+
+  const box = document.createElement("div");
+  box.innerHTML = `<svg viewBox="0 -14 ${WIDTH} 292" role="img" aria-label="${humps.map(({ s }) => `${s.height} feet at ${s.period} seconds from ${s.direction} degrees`).join(". ")}. Wind ${wind.speed} miles an hour from ${wind.direction} degrees.">
+    <defs>
+      <linearGradient id="${id}sky" x2="0" y2="1"><stop stop-color="light-dark(#8fc4ee, #101a3a)"/><stop offset=".65" stop-color="light-dark(#cfe6f7, #3d3a6b)"/><stop offset="1" stop-color="light-dark(#fdeccb, #d9806a)"/></linearGradient>
+      <linearGradient id="${id}sea" x2="0" y2="1"><stop stop-color="light-dark(#1c6fb5, #143a66)"/><stop offset="1" stop-color="light-dark(#4fb3c9, #1d6680)"/></linearGradient>
+    </defs>
+    <rect y="-14" width="${WIDTH}" height="161" fill="url(#${id}sky)"/>
+    ${humps.toReversed().map(h => `<path d="${humpPath(h)}" fill="var(--${h.s.kind})" opacity=".92"/>`).join("")}
+    <rect y="${HORIZON}" width="${WIDTH}" height="140" fill="url(#${id}sea)"/>
+    <g fill="none" stroke="#fff" stroke-linecap="round">${humps.map(() => `<g class="lines">${"<path/>".repeat(LINES)}</g>`).join("")}</g>
+    ${bearings.map(([name, angle]) => `<path d="M${n(across(angle))} ${HORIZON}v5" stroke="#fff" opacity=".7"/><text class="bearing" x="${n(across(angle))}" y="${HORIZON + 18}">${name}</text>`).join("")}
+    <path d="M0 252Q80 238 160 250T312 244V280H0Z" fill="#fff" opacity=".75"/>
+    <path d="M0 257Q80 243 160 255T312 249V280H0Z" fill="light-dark(#e8d6ae, #8f7d5b)"/>
+    ${humps.map(({ s, x, label, height }) => `<path d="M${n(label)} ${n(labelY + 18)}L${n(x)} ${n(HORIZON - height - 2)}" stroke="var(--ink)" opacity=".55"/><text x="${n(label)}" y="${n(labelY - 6)}">${s.height} ft</text><text class="period" x="${n(label)}" y="${n(labelY + 9)}">${s.period} s</text>`).join("")}
+    <g transform="translate(24 10)"><circle r="15" fill="var(--surface)"/><path d="M0 9L-6 -8L0 -4L6 -8Z" fill="var(--air)" transform="rotate(${wind.direction - faces})"/></g>
+    <text class="speed" x="45" y="15">${wind.speed} mph</text>
+  </svg>`;
+
+  const groups = [...box.querySelectorAll(".lines")].map((group, i) => ({ ...humps[i], paths: [...group.children] }));
+  const move = seconds => groups.forEach(({ s, x, share, paths }) => paths.forEach((path, i) => {
+    const age = (i / LINES + seconds * s.period * 0.0055) % 1, near = age ** 2;
+    const y = HORIZON + 25 + near * 78, middle = x + (WIDTH / 2 - x) * near * 0.75, half = (5 + 58 * near) * (0.45 + 0.55 * share);
+    path.setAttribute("d", `M${n(middle - half)} ${n(y + half * 0.06)}Q${n(middle)} ${n(y - half * 0.16)} ${n(middle + half)} ${n(y + half * 0.06)}`);
+    path.setAttribute("stroke-width", n((0.8 + 3.4 * near) * (0.5 + 0.5 * share)));
+    path.setAttribute("opacity", n(0.75 * Math.min(1, age * 4, (1 - age) * 5)));
+  }));
+  move(3);
+  return { box, move };
+}
+
+const views = Object.entries(SAMPLES).map(([name, sample]) => {
+  const { box, move } = view(sample), title = document.createElement("h2");
+  title.textContent = name;
+  box.prepend(title);
+  document.getElementById("views").append(box);
+  return move;
+});
+requestAnimationFrame(function frame(now) {
+  if (!still.matches) views.forEach(move => move(now / 1000));
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

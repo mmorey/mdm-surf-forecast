@@ -1,13 +1,26 @@
 /** The compass in "Right now" has its center at 0, 0. North is up, and y grows down. */
 export const RIM = 138, READING = { halfWidth: 29, halfHeight: 17 };
-const GRID = 4, HALF_WEDGE_DEG = 5, RAD = Math.PI / 180;
+const GRID = 4, HALF_WEDGE_DEG = 6, RAD = Math.PI / 180;
 export const polar = (angle, distance) => [Math.sin(angle * RAD) * distance, -Math.cos(angle * RAD) * distance];
-const turn = (from, to) => (to - from + 540) % 360 - 180;
+export const turn = (from, to) => (to - from + 540) % 360 - 180;
+
+/** Each swell is a row of lines this many degrees to each side. They end at the island. */
+export const LINE_HALF_DEG = 6.2, NEAREST_LINE = 22;
+const SHORTEST = 40, LONGEST = 94, GAP_FOR_SECOND = 1.05;
+/** How far out the lines of a swell start. `share` is its energy as a part of the strongest swell. */
+export const reachOf = share => SHORTEST + (LONGEST - SHORTEST) * Math.sqrt(share);
+/** The distance of each line from the center. While `phase` goes from 0 to 1, each line moves in to the place of the next one. */
+export const lineDistances = (period, reach, phase) => {
+  const gap = period * GAP_FOR_SECOND;
+  return Array.from({ length: Math.ceil(reach / gap) }, (_, i) => (i + 1 - phase) * gap);
+};
+
 const orders = list => list.length < 2 ? [list] : list.flatMap((item, i) => orders(list.toSpliced(i, 1)).map(rest => [item, ...rest]));
 
 /**
  * Puts each reading in a free spot next to its mark: a wedge from the center, or a point near the rim, such as the wind arrow.
  * `marks` are { direction, from, to } and `blocks` are the parts to keep clear, as [x, y, half width, half height].
+ * In a crowd, the first marks get the best spots, so put the strongest swell first.
  * Returns a spot for each mark, or null where no spot is free.
  */
 export function placeReadings(marks, blocks) {
@@ -20,9 +33,18 @@ export function placeReadings(marks, blocks) {
     if (Math.hypot(Math.abs(x) + halfWidth - 5, Math.abs(y) + halfHeight - 4) < RIM - 2
       && !solid.some(([bx, by, w, h]) => Math.abs(bx - x) < halfWidth + w && Math.abs(by - y) < halfHeight + h)) spots.push([x, y]);
 
-  const distance = ({ direction, from, to }, x, y) => {
+  const nearest = ({ direction, from, to }, x, y) => {
     const [ux, uy] = polar(direction, 1), along = Math.min(to, Math.max(from || to * 0.55, x * ux + y * uy));
-    return Math.hypot(x - along * ux, y - along * uy);
+    return [along * ux, along * uy];
+  };
+  const distance = (mark, x, y) => {
+    const [mx, my] = nearest(mark, x, y);
+    return Math.hypot(x - mx, y - my);
+  };
+  // The line from a reading to its swell must not cross the island.
+  const crosses = (mark, x, y) => {
+    const [mx, my] = nearest(mark, x, y);
+    return [0.2, 0.35, 0.5, 0.65, 0.8].some(part => blocks.some(([bx, by, w, h]) => Math.abs(x + (mx - x) * part - bx) < w && Math.abs(y + (my - y) * part - by) < h));
   };
   // On the far side of another wedge, a reading seems to belong to that wedge.
   const passed = (mark, x, y) => {
@@ -34,7 +56,7 @@ export function placeReadings(marks, blocks) {
   };
   const choices = marks.map(mark => spots.map(([x, y]) => {
     const own = distance(mark, x, y);
-    return { x, y, cost: own + (marks.some(o => o !== mark && distance(o, x, y) < own) ? 8 : 0) + (mark.from === 0 ? passed(mark, x, y) : 0) };
+    return { x, y, cost: own + (marks.some(o => o !== mark && distance(o, x, y) < own) ? 8 : 0) + (mark.from === 0 ? passed(mark, x, y) + (own > 30 && crosses(mark, x, y) ? 80 : 0) : 0) };
   }).sort((a, b) => a.cost - b.cost));
 
   let best = { cost: Infinity };
@@ -44,7 +66,7 @@ export function placeReadings(marks, blocks) {
     for (const i of order) {
       const spot = choices[i].find(({ x, y }) => !placed.some(p => p && Math.abs(p.x - x) < 2 * halfWidth && Math.abs(p.y - y) < 2 * halfHeight));
       placed[i] = spot ?? null;
-      cost += spot?.cost ?? 1000;
+      cost += (spot?.cost ?? 1000) * (1 + 0.5 * (marks.length - 1 - i));
       if (cost >= best.cost) break;
     }
     if (cost < best.cost) best = { cost, placed };

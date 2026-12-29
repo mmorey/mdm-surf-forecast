@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { READING, RIM, placeReadings, polar } from "../js/readings.js";
+import { READING, RIM, lineDistances, placeReadings, polar, reachOf } from "../js/readings.js";
 
 const wedge = (direction, to) => ({ direction, from: 0, to });
 const apart = spots => spots.every((a, i) => spots.every((b, j) => i === j || Math.abs(a.x - b.x) >= 2 * READING.halfWidth || Math.abs(a.y - b.y) >= 2 * READING.halfHeight));
@@ -37,4 +37,26 @@ test("a compass without marks has no readings", () => assert.deepEqual(placeRead
 
 test("the readings stay inside the rim", () => {
   for (const { x, y } of placeReadings([wedge(90, 99), { direction: 95, from: RIM - 20, to: RIM - 20 }], [])) assert.ok(Math.hypot(x, y) < RIM);
+});
+
+test("a swell with more energy starts farther out, inside the rim", () => {
+  assert.ok(reachOf(0.05) < reachOf(0.5) && reachOf(0.5) < reachOf(1) && reachOf(1) < RIM);
+});
+
+test("the lines of a swell move in without a jump, and a longer period has wider gaps", () => {
+  const start = lineDistances(14, 100, 0), end = lineDistances(14, 100, 1);
+  assert.equal(end[0], 0);
+  assert.deepEqual(end.slice(1), start.slice(0, -1));
+  assert.ok(start.at(-1) >= 100);
+  assert.ok(lineDistances(14, 100, 0)[0] > lineDistances(8, 100, 0)[0]);
+});
+
+test("the strongest swells keep their readings near them when many swells come from one side", () => {
+  const island = [[-8, -4, 24, 20], [14, 8, 20, 14]], directions = [26, 5, 56, 5, 25], energies = [243, 240, 228, 169, 139];
+  const marks = directions.map((direction, i) => wedge(direction, reachOf(energies[i] / energies[0]))), spots = placeReadings(marks, island);
+  assert.ok(apart(spots));
+  for (const i of [0, 1]) {
+    const [x, y] = polar(directions[i], marks[i].to);
+    assert.ok(Math.hypot(spots[i].x - x, spots[i].y - y) < 60, `${i}`);
+  }
 });

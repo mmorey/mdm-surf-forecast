@@ -179,7 +179,7 @@ details .readings p { margin-top: 0; }
 .readings .arrow { width: 18px; height: 18px; }
 #wind .row { grid-template-columns: 18px minmax(60px, auto) minmax(0, 1fr) auto; align-content: start; row-gap: 0; min-height: 48px; }
 #wind .row > p { grid-column: 2 / -1; font-size: 13px; }
-#offshore { display: grid; align-content: start; gap: 8px; min-height: 156px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+#offshore { display: grid; align-content: start; gap: 8px; min-height: 108px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .ahead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 12px 24px; align-items: start; margin-top: 8px; }
 .ahead > #offshore { order: -1; }
 #route { display: block; width: 100%; aspect-ratio: 360 / 200; border-radius: 8px; background: var(--sea); }

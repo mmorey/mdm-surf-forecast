@@ -42,7 +42,7 @@
 
   <section>
     <h2 id="sources">Where the data comes from</h2>
-    <svg class="diagram" viewBox="0 0 360 270" role="img" aria-label="Five data sources feed your browser, which finds the swells and draws the report.">
+    <svg class="diagram" viewBox="0 0 360 270" role="img" aria-label="The five main data sources feed your browser, which finds the swells and draws the report.">
       <rect x="1" y="2" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
       <text x="12" y="22" class="ink" font-weight="600">CDIP buoy</text>
       <text x="12" y="39">Wave energy</text>
@@ -77,7 +77,7 @@
       <rect x="308" y="82" width="51" height="50" rx="8" fill="none" stroke="var(--ink-2)"/>
       <text x="333.5" y="111" text-anchor="middle" class="ink" font-weight="600">Report</text>
     </svg>
-    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps runs the buoys. NOAA supplies the forecast, wind and tide. The Pacific Islands Ocean Observing System (PacIOOS) at the University of Hawaii supplies the waves on the maps, and USGS supplies the coastline photos.</p>
+    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps supplies the readings of the buoys near Oahu and in American Samoa. NOAA supplies the forecast, wind and tide, and the readings of two buoys northwest of Kauai. The Pacific Islands Ocean Observing System (PacIOOS) at the University of Hawaii supplies the waves on the maps, and USGS supplies the coastline photos. The Hawaii Department of Health posts the brown water advisories.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>What</th><th>Source</th><th>Updates</th></tr></thead>
@@ -97,11 +97,11 @@
           <tr><td>Brown water advisories</td><td><a href="https://eha-cloud.doh.hawaii.gov/cwb/">Hawaii Department of Health</a>, through <a href="https://safetoswimhawaii.com/">Safe to Swim Hawaii</a></td><td>When they change</td></tr>
           <tr><td>Tide</td><td>NOAA tide predictions for the nearest station on each shore</td><td>Calculated ahead of time</td></tr>
           <tr><td>Sunrise and sunset</td><td>Calculated on this page from the date and the location of each beach. See <a href="#sun">how</a></td><td>Every time the page checks for new data</td></tr>
-          <tr><td>Coastline photos</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos, stored with these pages. The shore photos are cut out along the U.S. Census Bureau coastline, which also draws the islands on the map of "On its way"</td><td>Rarely</td></tr>
+          <tr><td>Coastline photos</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos, stored with these pages. The shore photos are cut out along the U.S. Census Bureau coastline, which also draws the Hawaiian islands on the map of "On its way" and Oahu on the swell compasses</td><td>Rarely</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Your browser does the calculations itself. It loads the wind, tide, surf heights, warnings and brown water advisories straight from these sources. For the buoys, the swell forecast and the wave maps, a small helper of ours on Cloudflare keeps a recent copy of each file, unchanged, so that the page opens faster. A new buoy reading can show up to 10 minutes later that way, a new forecast up to an hour later, and a new wave map a few hours later. When the helper does not answer, your browser asks the source itself. NOAA does not let other websites read the files of the two buoys northwest of Kauai, so those come only through the helper. The page checks for new data every 10 minutes, and when you pull down to refresh. The browser keeps the wave maps for 2 hours. When you open a page again within an hour, it shows the values from your last visit until the new ones arrive. Warnings always load fresh.</p>
+    <p>Your browser does the calculations itself. It loads the wind, tide, surf heights, warnings and brown water advisories straight from these sources. For the buoys, the swell forecast and the maps, a small helper of ours on Cloudflare keeps a recent copy of the data, with the same values, so that the page opens faster. A new buoy reading can show up to 10 minutes later that way, a new forecast up to an hour later, and a new map a few hours later. When the helper does not answer, your browser asks the source itself. NOAA does not let other websites read the files of the two buoys northwest of Kauai, so those come only through the helper. The page checks for new data every 10 minutes, and when you pull down to refresh. The browser keeps the maps for 2 hours. When you open a page again within an hour, it shows the values from your last visit until the new ones arrive. Warnings always load fresh.</p>
     <p>The Oahu page also loads the data for the four shores, so that they open faster. That is about 0.9 MB, at most every 30 minutes. It does not do this when your browser is set to save data.</p>
     <p>After your first visit, the site also opens without a connection. It then shows the last report that your browser saved for that page, up to 24 hours old, and says when it is from. It never shows saved warnings.</p>
     <h3>Stations for each shore</h3>
@@ -117,7 +117,7 @@
       </table>
     </div>
     <p>The buoy for the west side floats off Barbers Point, at the south end of that coast, about 12 miles from Makaha. It also picks up swells from the south that can miss Makaha.</p>
-    <p>The buoys have no wind sensor, so the live wind comes from stations on land. Wind at the beach can be different, because the land shelters some spots more than others. The map and the wind chart use the first wind station in the table. For the current time, the map shows the wind at that station, and uses the forecast for the beach only when the reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
+    <p>The buoys have no wind sensor, so the live wind comes from stations on land. Wind at the beach can be different, because the land shelters some spots more than others. The swell compasses and the wind chart use the first wind station in the table. For the current time, the compasses show the wind at that station, and use the forecast for the beach only when the reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
   </section>
 
   <section>
@@ -469,9 +469,9 @@
       <text x="192" y="139">Buoy</text>
     </svg>
     <p>In the chart, the buoy's groundswell line counts all energy at 10 seconds or longer. The forecast line adds up the model's swells of 10 seconds or longer. The two lines may not meet exactly where the forecast starts.</p>
-    <p>Every map has two views. The Oahu map and the shore maps show the wave heights or the wave direction, and the Pacific map shows the waves or the wind and pressure. The small picture in the corner shows the other view, and a tap swaps them. The report remembers the view you used last, for the Oahu map and the shore maps together.</p>
+    <p>Each wave map has two views. The Oahu map and the shore maps show the wave heights or the wave direction, and the Pacific map shows the waves or the wind and pressure. The small picture in the corner shows the other view, and a tap swaps them. The report remembers the view you used last, for the Oahu map and the shore maps together.</p>
     <p>Each shore page also has two swell compasses, for the swells at the buoy. One is in "Right now", and one follows the slider. Oahu is in the middle, and north is up. Lines roll in from where each swell comes from, and a colored mark on the rim shows its direction in degrees. A longer row with thicker lines is a swell with more energy, and wider gaps are a longer period. The purple arrow points the way the wind blows. The movement only shows the direction: it is much faster than the real swells.</p>
-    <p>The compass in "Right now" also shows the height of each swell. Its longest row is always the strongest swell at that time, so do not compare its size between days or shores.</p>
+    <p>The compass in "Right now" also shows the height and period of each swell, where there is room. Its longest row is always the strongest swell at that time, so do not compare its size between days or shores.</p>
     <p>The lines go to the middle of the island on every shore page, because the compass shows directions and not places. The text below the compass in "Right now" says if the wind is offshore or onshore at the beach in the table.</p>
     <p>On the Oahu page, one slider moves the island map, the table of shores and the Pacific map. The Pacific map has a step every 12 hours, so it shows the one nearest to the slider and names its time.</p>
     <p>On a shore page, the slider moves the map, the compass and the swell, wind and tide charts together. It shows buoy readings for the past and the model for the future. Every time uses the same energy scale on this compass, so a swell grows and fades as you move the slider. Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach. On the Oahu page, the slider moves the map and the numbers for all four shores. The surf height covers only the first two days there too.</p>
@@ -483,7 +483,7 @@
     <h2>Waves on the maps</h2>
     <p>The buoys float miles offshore, and the island blocks and bends the waves on their way to the beach. PacIOOS runs a wave model that calculates this. It has a point about every third of a mile around Oahu, and we use every second point and every third hour.</p>
     <ul>
-      <li><strong>Moving lines for the wave direction.</strong> They travel the way the strongest waves travel at each place. Longer lines are higher waves, and their colors are the same steps as in the wave heights view. The model gives one direction for each point, so the lines cannot show a second swell. The model stops about 2.5 to 4.5 miles from the island, so the lines near the edge of the map repeat its outermost points. The swell compass on each shore page shows every swell.</li>
+      <li><strong>Moving lines for the wave direction.</strong> They travel the way the strongest waves travel at each place. Longer lines are higher waves, and their colors are the same steps as in the wave heights view. The model gives one direction for each point, so the lines cannot show a second swell. The model stops about 2.5 to 4.5 miles from the island, so the lines near the edge of the map repeat its outermost points. The swell compasses on each shore page show up to five swells at once.</li>
       <li><strong>Heights at the spots.</strong> Each one is the average of the model points 0.7 to 1.4 miles from the spot, because the model is not reliable right at the shore. This is the height in open water, not the size of the breaking waves. For breaking waves, use the surf height from the National Weather Service.</li>
       <li><strong>Colors for the wave heights.</strong> Each color is a 2 ft step of wave height, or 0.6 m with metric units. The colors close to the beach come from the points that are not reliable, so trust the heights at the spots more. Where the map reaches past the model, the colors repeat its outermost points. On the shore pages, this covers the widest area on the East Side.</li>
     </ul>
@@ -518,7 +518,7 @@
       <li><strong>Average.</strong> One reading of a small, new swell is noisy, so we average the readings from the last 2 hours.</li>
       <li><strong>Split.</strong> We split the average into swells in the same way as at the buoys near Oahu, but without the last step for two swells with the same period. We keep groundswell of 1 ft or more.</li>
       <li><strong>Leave out swells that miss.</strong> A swell stays only when it travels less than 60° away from the line to the buoy near the shore, and when Oahu does not block it.</li>
-      <li><strong>Work out the time.</strong> A group of swell waves travels at 1.75 mph for each second of its period, so a 20 second swell travels at 35 mph. The front of a swell is a long line. When it comes at an angle to the line between the buoys, it has less distance to cover.</li>
+      <li><strong>Work out the time.</strong> A group of swell waves travels at 1.75 mph for each second of its period, so a 20 second swell travels at 35 mph. The front of a swell is a long line. When it comes at an angle to the line between the buoys, it has less distance to cover. The list shows the day and the nearest hour.</li>
       <li><strong>Mark new swells.</strong> A swell of 14 seconds or longer and 1.5 ft or more is new when the buoy near the shore has less than half of the height that we expect there.</li>
     </ol>
     <p>We tested this on 45 days of readings up to December 27, 2026. For groundswell of 15 seconds or longer, the heights at buoy 51101 and 9 hours later at Waimea Bay rise and fall together (a correlation of 0.97, where 1 is a perfect match). The report would have marked 7 new swells for Waimea Bay, and all 7 arrived. The first waves came 3 to 6 hours after the mark, up to 5 hours before the calculated time, because a swell builds slowly from its front.</p>

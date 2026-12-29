@@ -6,18 +6,20 @@ A static site that shows swell, wind and tide from public data for the north, so
 
 ## How it works
 
-- `index.html` is the overview: a map of the whole island with moving waves and a card for each shore. `shore.html` is the full report for one shore. Old `/?shore=` links go to it.
+- `index.html` is the overview: a map of the waves around the island, the conditions on each shore, and a map of the Pacific. `shore.html` is the full report for one shore. Old `/?shore=` links go to it. `install.html` shows how to add the site to a Home Screen.
 - The browser does the calculations: `js/swells.js` splits the buoy spectrum into swells, and `js/sources.js` loads the data.
 - The browser loads wind, warnings and surf heights from the National Weather Service, tide from NOAA CO-OPS, and brown water advisories from the Department of Health through Safe to Swim Hawaii. GitHub Pages serves the site.
-- The slow sources go through a small Cloudflare Worker (`worker/helper.js`): the buoy spectra from CDIP, the wave model bulletin from NOAA's public S3 bucket, and the waves on the maps from PacIOOS. Timers store the forecasts every 30 minutes and the maps every 2 hours, and the Worker loads a buoy when a reader asks for it. Cloudflare then repeats each reply for some minutes from the location nearest to the reader. When the Worker does not answer, the browser asks the source itself. `js/origins.js` holds the addresses for both.
+- The slow sources go through a small Cloudflare Worker (`worker/helper.js`): the buoy spectra from CDIP, the wave model bulletin from NOAA's public S3 bucket, and the waves, wind and pressure on the maps from PacIOOS. Timers store the forecasts every 30 minutes and the maps every 2 hours, and the Worker loads a buoy when a reader asks for it. Cloudflare then repeats each reply for some minutes from the location nearest to the reader. When the Worker does not answer, the browser asks the source itself. `js/origins.js` holds the addresses for both.
 - The Worker also passes on two NDBC buoys northwest of Kauai, which show a northwest swell hours before it reaches Oahu. NDBC does not allow browser requests. `js/offshore.js` turns them into "On its way" on the North, West and East pages. The South page uses the CDIP buoy in American Samoa, which sees a south swell 3 to 4 days early.
-- About a second after the overview opens, it loads the data of the four shore pages (about 0.9 MB compressed), so that the first tap on a shore shows it at once. It leaves out the warnings, which must be new, and the wave maps, which are large.
-- PacIOOS runs a small server that times out when it gets about nine large requests at once. Each page makes one request, and `js/store.js` keeps the reply in the browser for 2 hours, also when the reader opens another page. The overview makes a second one for the Pacific map, but only when the reader scrolls near it and the first one is done.
+- When the overview has its own data, or after one second, it loads the data of the four shore pages (about 0.9 MB compressed), so that the first tap on a shore shows it at once. It leaves out the warnings, which must be new, and the wave maps, which are large.
+- PacIOOS runs a small server that times out when it gets about nine large requests at once. So the Worker asks for one map at a time, and a page asks PacIOOS itself only when the Worker does not answer. A shore page needs one reply. The overview needs three more for the Pacific map, one after the other, and only when the reader scrolls near it and the page has its own data. `js/store.js` keeps the replies in the browser for 2 hours, also when the reader opens another page.
 - `sw.js` keeps a copy of the site in the browser, so that it opens without a connection and shows the last report.
-- `photos/` holds the coastline photos, built once from the USGS tile cache. They are transparent over the sea, beyond about 220 m from the Census Bureau 1:500,000 coastline. The USGS export service can take 30 seconds or fail, so the page does not call it.
+- `photos/` holds the coastline photos, the land outline of the Pacific map, the pictures for `install.html` and the link preview. The coastline photos were built once from the USGS tile cache. They are transparent over the sea, beyond about 220 m from the Census Bureau 1:500,000 coastline. The USGS export service can take 30 seconds or fail, so the page does not call it.
 - `js/shores.js` lists the buoy, beach, wind stations, tide station and map for each shore. `?shore=south` (or `west`, `east`) picks one, and north is the default.
 - `js/parse.js` reads the text formats and the binary PacIOOS grids.
 - `js/waves.js` reads heights and directions from the PacIOOS grid, and `js/crests.js` draws the moving lines on the maps. `js/views.js` holds the two map views and the one the reader chose. `js/moments.js` finds the swells and the wind at the time on a slider. `js/bands.js` colors the water in the wave heights view.
+- `js/dial.js` draws the two swell compasses on a shore page, and `js/readings.js` finds a free spot for each reading on them. `js/route.js` draws the small map in "On its way". `js/islands.js` holds the island outlines for both.
+- `js/water.js` sorts the brown water advisories by shore.
 - `js/check.js` compares the forecasts from 1, 3 and 5 days ago with the buoy.
 - `js/travel.js` calculates how swells travel for the Pacific map.
 - `js/pacific.js` draws the Pacific map on the overview. The NOAA AWS mirror has the same kind of data, but it sends about 430 KB for each moment in a format that needs a JPEG 2000 decoder. PacIOOS sends about 460 KB for all of them. The arrows need a second, small request, because the server cannot thin out one field more than another. `photos/pacific-land.svg` is the Natural Earth 1:110 million land outline from 120 to 290 degrees east and 58 south to 60 north.
@@ -40,7 +42,7 @@ The local site uses the live Worker.
 
 ## Deploy
 
-A push to `main` deploys the site to GitHub Pages. It does not deploy the Worker. After a change in `worker/` or `js/origins.js`:
+A push to `main` deploys the site to GitHub Pages. It does not deploy the Worker. After a change in `worker/` or `js/origins.js`, or to a buoy or a map area in `js/shores.js` or `js/offshore.js`, deploy the Worker before you push:
 
 ```sh
 npx wrangler login    # once, with the Cloudflare account that has the Worker

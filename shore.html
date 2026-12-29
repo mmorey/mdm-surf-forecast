@@ -77,7 +77,10 @@
   </section>
   <section id="on-its-way">
     <h2>On its way</h2>
-    <div id="offshore"></div>
+    <div class="ahead">
+      <svg id="route" viewBox="0 0 360 200" role="img"></svg>
+      <div id="offshore"></div>
+    </div>
   </section>
   <section>
     <h2>Next 7 days</h2>
@@ -167,7 +170,9 @@ import { spotFeet, stepAt } from "./js/waves.js";
 import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
 import { daylight, sunDays } from "./js/sun.js";
 import { READING, RIM, placeReadings, polar } from "./js/readings.js";
-import { isNew, MIN_EXPECTED_FT, SAMOA_DAYS_AHEAD } from "./js/offshore.js";
+import { isNew, MIN_EXPECTED_FT, OFFSHORE_BUOYS, SAMOA, SAMOA_DAYS_AHEAD, shareOfWay } from "./js/offshore.js";
+import { drawRoute } from "./js/route.js";
+import { milesBetween, travelMs } from "./js/travel.js";
 import { dayParts, surfAt } from "./js/days.js";
 import { after, forecastWind, moments, windAt } from "./js/moments.js";
 
@@ -293,6 +298,16 @@ const dayPart = t => {
   const hour = Number(local(t, { hour: "numeric", hourCycle: "h23" }));
   return `${dateOf(t) === dateOf(Date.now()) ? "Today" : local(t, { weekday: "short" })} ${hour < 6 ? "before dawn" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}`.replaceAll(" ", "\u00a0");
 };
+
+/** The way from the indicator buoy to this shore, and about where each swell on the list is now. */
+function showRoute({ offshore, samoa }) {
+  if (!shore.offshore_share && !shore.samoa_share) return;
+  const now = Date.now(), to = shore.buoy.at, from = shore.samoa_share ? SAMOA.at : (OFFSHORE_BUOYS.find(b => b.id === offshore?.id) ?? OFFSHORE_BUOYS[0]).at, miles = milesBetween(from, to);
+  const fronts = shore.samoa_share
+    ? (samoa?.peaks ?? []).map(p => ({ period: p.period, direction: samoa.direction, share: shareOfWay(p.arrives - travelMs(miles, p.period), p.arrives, now) }))
+    : (offshore?.swells ?? []).map(s => ({ period: s.period, direction: s.direction, share: shareOfWay(offshore.time, s.arrives, now) }));
+  drawRoute($("route"), { from, to, fronts, far: Boolean(shore.samoa_share), fromName: shore.samoa_share ? "American Samoa" : `Buoy ${offshore?.id ?? OFFSHORE_BUOYS[0].id}`, toName: shore.name.split(",")[0], distance: offshoreMiles(miles) });
+}
 
 /** The south swells that passed the buoy in American Samoa, with the height that usually reaches this shore. */
 function showSamoa({ samoa, buoy }) {
@@ -988,6 +1003,7 @@ function show(latest) {
     if (data[source] && isStale(data[source])) problems.push(`The latest wind reading at ${station.winds[i].name} is more than 3 hours old.`);
   if (data.surf_warnings || !data.pending.has("surf_warnings")) showWarnings(data.surf_warnings?.list ?? null, data.brown_water ? waterWarnings(data.brown_water, shore.key, monthDay) : []);
   showNow(data);
+  showRoute(data);
   showOffshore(data);
   showSamoa(data);
   showSurfOutlook(data.surf_heights);

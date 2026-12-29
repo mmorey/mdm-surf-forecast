@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { AVERAGE_HOURS, MAX_MISS_DEG, MIN_OFFSHORE_FT, NEW_BELOW_SHARE, NEW_FROM_FT, NEW_FROM_S, OFFSHORE_BUOYS, MIN_EXPECTED_FT, SAMOA, SAMOA_DAYS_AHEAD, SAMOA_MAX_MISS_DEG, SAMOA_OLDEST_HOURS, SAMOA_PERIODS, expectedFromSamoa, isNew, swellsOnTheirWay } from "../js/offshore.js";
+import { AVERAGE_HOURS, MAX_MISS_DEG, MIN_OFFSHORE_FT, NEW_BELOW_SHARE, NEW_FROM_FT, NEW_FROM_S, OFFSHORE_BUOYS, MIN_EXPECTED_FT, SAMOA, SAMOA_DAYS_AHEAD, SAMOA_MAX_MISS_DEG, SAMOA_OLDEST_HOURS, SAMOA_PERIODS, expectedFromSamoa, groupFronts, isNew, shareOfWay, swellsOnTheirWay } from "../js/offshore.js";
 import { parseSpectra } from "../js/parse.js";
 import { SHORES } from "../js/shores.js";
 import { loadOffshore, readSamoa, sourcesFor } from "../js/sources.js";
@@ -92,4 +92,16 @@ test("the method page has the settings for the offshore buoys", () => {
   for (const words of [`last ${AVERAGE_HOURS} hours`, `less than ${MAX_MISS_DEG}°`, `${MIN_OFFSHORE_FT} ft or more`, `${NEW_FROM_S} seconds or longer and ${NEW_FROM_FT} ft or more`, NEW_BELOW_SHARE === 0.5 && "less than half", ...OFFSHORE_BUOYS.map(b => b.id),
     `CDIP ${SAMOA.cdip}`, `less than ${SAMOA_MAX_MISS_DEG}°`, `${SAMOA_PERIODS.from} to ${SAMOA_PERIODS.to} seconds`, `next ${SAMOA_DAYS_AHEAD} days`, `peaks of ${MIN_EXPECTED_FT} ft or more`, `last ${SAMOA_OLDEST_HOURS} hours`, SHORES.south.samoa_share === 0.5 && "about half of the height"])
     assert.ok(text.includes(words), words);
+});
+
+test("a swell moves from the first buoy to the shore, and is gone when it arrives", () => {
+  assert.equal(shareOfWay(100, 200, 100), 0);
+  assert.equal(shareOfWay(100, 200, 150), 0.5);
+  assert.equal(shareOfWay(100, 200, 90), 0);
+  assert.equal(shareOfWay(100, 200, 200), null);
+});
+
+test("swells close together share a label", () => {
+  const fronts = [{ period: 13, share: 0.5 }, { period: 20, share: 0.1 }, { period: 17, share: 0.15 }, { period: 15, share: null }];
+  assert.deepEqual(groupFronts(fronts, 200).map(group => group.map(f => f.period)), [[20, 17], [13]]);
 });

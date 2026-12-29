@@ -180,6 +180,16 @@ details .readings p { margin-top: 0; }
 #wind .row { grid-template-columns: 18px minmax(60px, auto) minmax(0, 1fr) auto; align-content: start; row-gap: 0; min-height: 48px; }
 #wind .row > p { grid-column: 2 / -1; font-size: 13px; }
 #offshore { display: grid; align-content: start; gap: 8px; min-height: 156px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.ahead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 12px 24px; align-items: start; margin-top: 8px; }
+.ahead > #offshore { order: -1; }
+#route { display: block; width: 100%; aspect-ratio: 360 / 200; border-radius: 8px; background: var(--sea); }
+#route .land { fill: color-mix(in srgb, var(--land), var(--ink) 18%); stroke: var(--axis); stroke-width: 0.5px; }
+#route .way { fill: none; stroke: var(--ink-2); stroke-width: 1.5px; stroke-dasharray: 3 4; }
+#route .equator { stroke: var(--axis); }
+#route .place { fill: var(--ink); }
+#route .front { fill: var(--main); }
+#route text { fill: var(--ink-2); font-size: 13px; stroke: var(--sea); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+#route .name { fill: var(--ink); font-weight: 600; }
 .rows-ahead { max-width: 420px; }
 .rows-ahead .row { grid-template-columns: 18px 56px 40px minmax(0, 1fr) auto; min-height: 28px; }
 .rows-ahead .arrow { width: 18px; height: 18px; }
@@ -318,6 +328,8 @@ details p { margin-top: 10px; font-size: 15px; }
   .overview footer { padding: 0 12px; }
   .overview footer .muted, .overview footer p { font-size: 12px; }
   .coast .arrow { width: 18px; height: 18px; }
+  .ahead { grid-template-columns: minmax(0, 1fr); }
+  .ahead > #offshore { order: 0; }
 }
 /* An installed iPhone app reaches the edge of the screen, where a swipe up goes to the Home Screen. */
 @media (max-width: 560px) and (display-mode: standalone) {

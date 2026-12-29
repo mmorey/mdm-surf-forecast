@@ -82,3 +82,18 @@ export function expectedFromSamoa(records, to, share, now) {
     && hours.slice(i - PEAK_HOURS, i).every(h => h.height < hour.height) && hours.slice(i + 1, i + PEAK_HOURS + 1).every(h => h.height <= hour.height));
   return { time: records.at(-1).time, miles, direction: bearing(to, SAMOA.at), peaks };
 }
+
+const LABEL_ROOM = 30;
+/** How far a swell has come, from 0 at the first buoy to 1 at the shore, or null when it has already arrived. */
+export const shareOfWay = (passed, arrives, now) => now >= arrives ? null : Math.max(0, (now - passed) / (arrives - passed));
+
+/** Swells too close together for a label each, joined from the first buoy to the shore. */
+export function groupFronts(fronts, length, room = LABEL_ROOM) {
+  const groups = [];
+  for (const front of fronts.filter(f => f.share != null).sort((a, b) => a.share - b.share)) {
+    const last = groups.at(-1);
+    if (last && (front.share - last.at(-1).share) * length < room) last.push(front);
+    else groups.push([front]);
+  }
+  return groups;
+}

@@ -6,9 +6,9 @@ import { placeAlong } from "./travel.js";
 const WIDTH = 360, HEIGHT = 200;
 // The middle of the map in degrees east and north, and its height in degrees.
 const NEAR = { middle: [200.1, 22.75], tall: 4.1 }, FAR = { middle: [194, 3.5], tall: 47 };
-const FRONT_HALF = 18;
-const FRONT = `M${-FRONT_HALF} -1.5H${FRONT_HALF}V1.5H${-FRONT_HALF}ZM-6 -3H6L0 -12Z`;
-// How long a moving bar of a 16 s swell needs for the whole way, and the wait before all bars start again.
+const FRONT_HALF = 16;
+const FRONT = `M${-FRONT_HALF} 3.5Q0 -3.5 ${FRONT_HALF} 3.5`;
+// How long a moving line of a 16 s swell needs for the whole way, and the wait before all lines start again.
 const TRIP_MS = 5000, PAUSE_MS = 1500, TRIP_STEPS = 20;
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const drawn = new WeakMap(), onScreen = new WeakMap();
@@ -28,16 +28,16 @@ function playOrPause(host) {
 }
 const watcher = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => { onScreen.set(target, isIntersecting); playOrPause(target); }));
 
-/** Faint bars that travel from the place of each swell now to the shore. A longer period travels faster, as in deep water. */
-function sendAhead(bars, fronts, at) {
+/** Faint lines that travel from the place of each swell now to the shore. A longer period travels faster, as in deep water. */
+function sendAhead(lines, fronts, at) {
   const trips = fronts.map(({ share, period }) => TRIP_MS * (1 - share) * 16 / period), all = Math.max(...trips) + PAUSE_MS;
-  bars.forEach((bar, n) => {
+  lines.forEach((line, n) => {
     const { share, direction } = fronts[n], end = trips[n] / all;
     const steps = Array.from({ length: TRIP_STEPS + 1 }, (_, i) => {
       const done = i / TRIP_STEPS, [x, y] = at(share + (1 - share) * done);
       return { offset: end * done, opacity: 0.6 * Math.min(1, done * 5, (1 - done) * 5), transform: `translate(${x}px, ${y}px) rotate(${(direction + 180) % 360}deg)` };
     });
-    bar.animate([...steps, { ...steps.at(-1), offset: 1 }], { duration: all, iterations: Infinity });
+    line.animate([...steps, { ...steps.at(-1), offset: 1 }], { duration: all, iterations: Infinity });
   });
 }
 
@@ -60,7 +60,7 @@ export function drawRoute(host, { from, to, fronts, far, fromName, toName, dista
     const [x, y] = place(placeAlong(from, to, group.at(-1).share));
     return [...lines, text(x + FRONT_HALF + 6, y + 4, [...new Set(group.map(f => sec(f.period)))].join(", "), "name")];
   });
-  const moving = still.matches ? [] : groups.flat(), bars = moving.map(() => svg("path", { class: "front", d: FRONT, opacity: 0 }));
+  const moving = still.matches ? [] : groups.flat(), ahead = moving.map(() => svg("path", { class: "front", d: FRONT, opacity: 0 }));
   host.setAttribute("aria-label", `Map of the way from ${fromName} to the ${toName}, ${distance}. ${groups.flat().map(f => `The ${sec(f.period)} swell has come about ${Math.round(f.share * 100)}% of the way.`).join(" ")}`.trim());
   host.replaceChildren(
     ...(far ? [svg("path", { class: "equator", d: `M0 ${equator}H${WIDTH}` }), text(8, equator - 5, "Equator")] : []),
@@ -70,8 +70,8 @@ export function drawRoute(host, { from, to, fronts, far, fromName, toName, dista
     text(beside[0] - 20, beside[1] + 14, distance, "", "end"),
     text(x1, far ? y1 + 19 : y1 - 9, fromName, "name", "middle"),
     far ? text(x2, y2 - 9, toName, "name", "middle") : text(x2 + 8, y2 - 8, toName, "name"),
-    ...bars, ...marks);
-  sendAhead(bars, moving, share => place(placeAlong(from, to, share)));
+    ...ahead, ...marks);
+  sendAhead(ahead, moving, share => place(placeAlong(from, to, share)));
   watcher.observe(host);
   playOrPause(host);
 }

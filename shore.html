@@ -261,7 +261,10 @@ function showSwells({ swells, chop, height, water }) {
       .map(([label, value]) => el("span", {}, `${label} `, el("b", {}, value)))));
 }
 
-const hourText = t => `${local(t, { hour: "numeric" })}${dateOf(t) === dateOf(Date.now()) ? "" : ` ${local(t, { weekday: "short" })}`}`.replaceAll(" ", "\u00a0");
+const arrivalText = t => {
+  const hour = Math.round(t / 36e5) * 36e5;
+  return `${dateOf(hour) === dateOf(Date.now()) ? "Today" : local(hour, { weekday: "short" })} ${local(hour, { hour: "numeric" }).replaceAll(" ", "\u00a0")}`;
+};
 
 const newText = fresh => fresh.length ? [el("p", {}, el("b", {}, `The ${fresh.map(s => sec(s.period)).join(" and ")} swell is new.`), ` The ${shore.buoy.name} shows little or nothing of it yet. The first waves can come a few hours early.`)] : [];
 
@@ -300,7 +303,7 @@ function showOffshore({ offshore, buoy }) {
   if (!offshore) return $("offshore").replaceChildren(el("p", { class: "muted" }, missing("offshore")));
   const { id, miles, time, swells } = offshore, fresh = buoy ? swells.filter(s => isNew(s, buoy.spectrum, shore.offshore_share)) : [];
   const rows = swells.map(s => el("div", { class: "row" }, arrow(s.direction, s.kind),
-    ...[heightText(s.height), sec(s.period), compass(s.direction), hourText(s.arrives)].map(text => el("span", {}, text))));
+    ...[heightText(s.height), sec(s.period), compass(s.direction), arrivalText(s.arrives)].map(text => el("span", {}, text))));
   $("offshore").replaceChildren(
     el("p", { class: "muted" }, `Groundswell at buoy ${id}, ${offshoreMiles(miles)} northwest, at ${clock(time)}. The times show about when each swell reaches the ${shore.buoy.name}.`),
     el("div", { class: "rows-ahead" }, ...(rows.length ? rows : [el("p", {}, "No groundswell is on its way from the northwest.")])),

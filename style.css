@@ -200,11 +200,12 @@ details .readings p { margin-top: 0; }
 #route .way { fill: none; stroke: var(--ink-2); stroke-width: 1.5px; stroke-dasharray: 3 4; }
 #route .equator { stroke: var(--axis); }
 #route .place { fill: var(--ink); }
-#route .front { fill: var(--main); }
+#route .front { fill: none; stroke: var(--main); stroke-width: 3px; stroke-linecap: round; }
 #route text { fill: var(--ink-2); font-size: 13px; stroke: var(--sea); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
 #route .name { fill: var(--ink); font-weight: 600; }
 .rows-ahead { max-width: 420px; }
 .rows-ahead .row { grid-template-columns: 18px 56px 40px 88px minmax(0, 1fr); min-height: 28px; }
+@media (max-width: 760px) { .rows-ahead .row { grid-template-columns: 18px 51px 34px 84px minmax(0, 1fr); gap: 7px; } }
 .rows-ahead .arrow { width: 18px; height: 18px; }
 .rows-ahead .row > :nth-child(4):last-child { grid-column: 4 / -1; }
 .rows-ahead .row > :last-child { font-weight: 600; }

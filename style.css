@@ -100,6 +100,33 @@ a { color: inherit; }
 .steps li + li { margin-top: 0; }
 .steps img { display: block; width: 100%; height: auto; margin-top: 8px; border: 1px solid var(--grid); border-radius: 12px; }
 .prose h3 { font-size: 15px; margin-top: 22px; }
+nav.contents { padding: 20px 20px 12px; margin-bottom: 16px; border-radius: 12px; background: var(--surface); }
+.prose .contents ol, .contents ol { margin: 6px 0 0; padding: 0; list-style: none; }
+.prose .contents li + li { margin: 0; }
+.contents a { display: flex; align-items: center; min-height: 36px; text-decoration: none; }
+.contents a:hover { text-decoration: underline; }
+.contents a[aria-current] { font-weight: 600; }
+.prose section { scroll-margin-top: 12px; }
+#contents-button { position: sticky; bottom: 8px; z-index: 2; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 16px; padding: 6px 16px; border: 1px solid var(--axis); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; text-align: left; box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); cursor: pointer; }
+/* It keeps its space, so that nothing moves when it shows. */
+#contents-button[hidden] { visibility: hidden; }
+#contents-button span { font-size: 13px; white-space: nowrap; }
+#contents-button svg { flex: none; width: 12px; }
+#contents-button b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#contents-box { width: min(560px, 100% - 16px); max-width: none; max-height: 80dvh; margin: auto auto 8px; padding: 0; border: 1px solid var(--axis); border-radius: 14px; background: var(--surface); color: var(--ink); overscroll-behavior: contain; }
+#contents-box::backdrop { background: #0008; }
+#contents-box .contents { padding: 6px 20px; }
+#contents-box ol { margin: 0; }
+#contents-box a { min-height: 44px; }
+#contents-box li + li { border-top: 1px solid var(--grid); }
+@media (min-width: 1100px) {
+  .prose:has(> .contents) { display: grid; grid-template-columns: 230px minmax(0, 1fr); column-gap: 32px; max-width: 1022px; }
+  .prose:has(> .contents) > * { grid-column: 2; }
+  .prose > nav.contents { grid-column: 1; grid-row: 1 / span 30; align-self: start; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; margin: 0; padding: 0; background: none; font-size: 14px; }
+  nav.contents a { min-height: 32px; color: var(--ink-2); }
+  nav.contents a:is([aria-current], :hover) { color: var(--ink); }
+  #contents-button { display: none; }
+}
 .tight .total td { font-weight: 600; }
 .tight { margin-top: 12px; }
 .tight td { padding-block: 4px; }
@@ -359,6 +386,8 @@ details p { margin-top: 10px; font-size: 15px; }
 @media (max-width: 560px) and (display-mode: standalone) {
   @supports (-webkit-touch-callout: none) {
     .stick, .stick.bar { bottom: 28px; }
+    #contents-button { bottom: 28px; }
+    #contents-box { margin-bottom: 28px; }
   }
 }
 @media (max-width: 359px) { h1 { font-size: 21px; } .now { grid-template-columns: auto minmax(0, 1fr); } .now strong { font-size: 21px; } .tide-curve { width: 36px; height: 21px; } #swells .row, .rows .row { grid-template-columns: 18px 52px 34px 76px minmax(0, 1fr); gap: 4px; } .rows-ahead { column-gap: 5px; font-size: 13px; } .rows-ahead .arrow { display: none; } .coast .swell .muted { white-space: normal; } }

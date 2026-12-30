@@ -33,15 +33,39 @@
     <p class="muted">This page uses feet, miles and mph. The report can also show metric units, which you choose in its settings. Text from the National Weather Service always stays in feet.</p>
   </header>
 
-  <section>
+  <nav class="contents" aria-labelledby="contents-title">
+    <h2 id="contents-title">On this page</h2>
+    <ol>
+      <li><a href="#why">Why this report exists</a></li>
+      <li><a href="#sources">Where the data comes from</a></li>
+      <li><a href="#swells">How we find each swell</a></li>
+      <li><a href="#sort">How we sort them</a></li>
+      <li><a href="#example">A worked example</a></li>
+      <li><a href="#forecast">How the forecast differs</a></li>
+      <li><a href="#maps">Waves on the maps</a></li>
+      <li><a href="#offshore">Swells on their way</a></li>
+      <li><a href="#outlook">How we write the outlook</a></li>
+      <li><a href="#check">How we check the forecast</a></li>
+      <li><a href="#normal">How we compare with normal</a></li>
+      <li><a href="#noaa">How NOAA splits swells</a></li>
+      <li><a href="#wind">Offshore and onshore wind</a></li>
+      <li><a href="#sun">How we calculate sunrise and sunset</a></li>
+      <li><a href="#tide">How we show the tide</a></li>
+      <li><a href="#surf">Surf height and warnings</a></li>
+      <li><a href="#surfline">How well it matches Surfline</a></li>
+      <li><a href="#limits">What to keep in mind</a></li>
+    </ol>
+  </nav>
+
+  <section id="why">
     <h2>Why this report exists</h2>
     <p>Oahu Swell is for weather and data nerds. It shows you what the buoys measure and what the models calculate, so that you can make your own decision about the surf. It does not rate the waves or tell you where to go.</p>
     <p>All the data comes from free sources that anyone can use, and taxpayers fund the work behind them. This page names every source and shows the math, so you can check any number yourself. The code is <a href="https://github.com/mmorey/mdm-surf-forecast">open source</a> too.</p>
     <p>If you want surf reports from the beach and live cameras, <a href="https://www.surfline.com/">Surfline</a> is still the best.</p>
   </section>
 
-  <section>
-    <h2 id="sources">Where the data comes from</h2>
+  <section id="sources">
+    <h2>Where the data comes from</h2>
     <svg class="diagram" viewBox="0 0 360 270" role="img" aria-label="The five main data sources feed your browser, which finds the swells and draws the report.">
       <rect x="1" y="2" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
       <text x="12" y="22" class="ink" font-weight="600">CDIP buoy</text>
@@ -121,7 +145,7 @@
     <p>The buoys have no wind sensor, so the live wind comes from stations on land. Wind at the beach can be different, because the land shelters some spots more than others. The swell compasses and the wind chart use the first wind station in the table. For the current time, the compasses show the wind at that station, and use the forecast for the beach only when the reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
   </section>
 
-  <section>
+  <section id="swells">
     <h2>How we find each swell</h2>
     <p>A buoy does not report separate swells. It reports how much wave energy arrives at each period, from long, slow swell to short chop. We split that curve into swells.</p>
     <p>The buoy only feels the total: every swell and all the chop lifting it at the same time. This is one minute of an example sea, drawn from the heights and periods in the worked example below.</p>
@@ -243,7 +267,7 @@
     <p class="muted">The arrows are simplified. The left panel is a made-up example, and the other two use the numbers from the reading.</p>
   </section>
 
-  <section>
+  <section id="sort">
     <h2>How we sort them</h2>
     <ul>
       <li><strong>Groundswell:</strong> 10 seconds or longer. There can be several at once, from different directions.</li>
@@ -445,7 +469,7 @@
     </svg>
   </section>
 
-  <section>
+  <section id="forecast">
     <h2>How the forecast differs</h2>
     <p>NOAA's wave model splits its own forecast into swells, so our method is not used there. The next section compares the two methods. We convert the heights to feet and turn the directions around, because the model lists where waves are going and buoys list where they come from.</p>
     <p>The model is too coarse to see Oahu, so it also lists groundswell that the island blocks, such as a northwest groundswell at the south shore. We leave out a groundswell when it would have to cross the island to reach the buoy, with 30° of allowance because waves bend around land. We checked this over 8 days in December 2026. For the south shore buoy, the typical groundswell error dropped from 1.2 ft to 0.3 ft. The other shores hardly changed. We keep shorter waves, because local wind makes them on every side of the island. For the south shore, the forecast for all waves was still about 1.3 ft too high on average.</p>
@@ -586,7 +610,7 @@
     <p>Heights are less certain. In the same test, North Shore peaks were about 2.5 ft higher at the buoy than in forecasts up to 4 days ahead.</p>
   </section>
 
-  <section>
+  <section id="check">
     <h2>How we check the forecast</h2>
     <p>NOAA keeps its earlier forecasts online. Each shore page loads the ones from 1, 3 and 5 days ago and draws them next to the wave height that the buoy measured. We leave out the groundswell that Oahu blocks, as we do for the current forecast.</p>
     <p>Both sides are the significant wave height of all waves together, which is about the average of the highest third of the waves. CDIP calculates it from the energy that the buoy measures, and NOAA from the energy in its model. We compare them hour by hour, with the buoy reading nearest to each hour.</p>
@@ -687,7 +711,7 @@
     <p>We cannot use NOAA's method on the buoy directly, because the buoy does not measure the full map. The map can be estimated, but an estimate can add false swells or blur real ones. The details here come from NOAA's <a href="https://github.com/NOAA-EMC/WW3/blob/develop/model/src/w3partmd.F90">published model code</a>.</p>
   </section>
 
-  <section>
+  <section id="wind">
     <h2>Offshore and onshore wind</h2>
     <p>We compare the wind with the direction that the beach faces. Waimea Bay faces northwest, so there:</p>
     <svg class="diagram" viewBox="0 0 360 262" role="img" aria-label="Compass for Waimea Bay, which faces northwest. Wind from the northwest is onshore, wind from the southeast is offshore, and the directions between are cross-shore.">
@@ -762,7 +786,7 @@
     <p>The bands in the charts run from sunrise to sunset.</p>
   </section>
 
-  <section>
+  <section id="tide">
     <h2>How we show the tide</h2>
     <p>NOAA predicts the time and height of each high and low tide at the tide station for each shore. We draw a smooth curve between them, so the heights in between are estimates.</p>
     <svg class="diagram" viewBox="0 0 360 142" role="img" aria-label="NOAA gives the time and height of each high and low tide, shown as dots. A smooth curve joins them.">
@@ -783,7 +807,7 @@
     <p>These are predictions, not measurements. They leave out large surf and wind, which can raise the water at the beach.</p>
   </section>
 
-  <section>
+  <section id="surf">
     <h2>Surf height and warnings</h2>
     <p>Swell height and surf height are different numbers. Swell height is for open water at the buoy. Surf height is the face of a breaking wave, from trough to crest, and it is often much larger.</p>
     <p>Forecasters at the National Weather Service in Honolulu write the surf height forecast. There is one range for all the north-facing shores of Oahu, and one each for south, west and east, so a single beach can be smaller or larger. They say that waves larger than the range arrive from time to time. We show their numbers without any change.</p>
@@ -791,7 +815,7 @@
     <p>Brown water advisories come from the Hawaii Department of Health. Rain washes dirt, sewage and other pollution into the sea, and the department posts an advisory for the places it affects. Its server does not let other websites read the advisories, so we get them from Safe to Swim Hawaii, an independent site that passes them on. We sort them by shore from the place names. An advisory for a place that we do not know shows on every shore. No advisory does not mean that the water was tested. We do not show sewage spills or high bacteria counts.</p>
   </section>
 
-  <section>
+  <section id="surfline">
     <h2>How well it matches Surfline</h2>
     <p>We compared our swells with Surfline's swell list for 18 CDIP buoys over 3 days in December 2026: 4 around Oahu, and 14 on the US West and East Coasts. That is 2,183 half-hour readings and 6,587 Surfline swells of 1 ft or more. We chose the joining settings on 44 earlier readings from the North Shore buoy, and those are not counted here.</p>
     <p>A swell matches when its period is within 15% (or 1 second), its direction within 30° and its height within 30%.</p>
@@ -812,7 +836,7 @@
     <p>About 47% of the swells we show are not in Surfline's list, because we often split the sea into more swells. Surfline's list is also an estimate, so a difference does not show which one is right. None of Surfline's data appears in the report.</p>
   </section>
 
-  <section>
+  <section id="limits">
     <h2>What to keep in mind</h2>
     <ul>
       <li>Swell heights are for open water at the buoy. Waves at the beach can be larger or smaller, depending on the reef, the swell direction and the tide.</li>
@@ -830,8 +854,42 @@
     <span><strong>Keep Oahu Swell on your Home Screen</strong><span class="muted">Check the surf with one tap, without the browser bars.</span></span>
     <b>Show me how</b>
   </a>
+  <button type="button" id="contents-button" aria-haspopup="dialog" hidden><span class="muted">On this page</span><b></b><svg viewBox="0 0 12 8" width="12" height="8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6.5L6 1.5L11 6.5"/></svg></button>
 </main>
+<dialog id="contents-box" aria-label="On this page"></dialog>
 <script type="module" src="js/settings.js"></script>
+<script type="module">
+const list = document.querySelector(".contents"), button = document.getElementById("contents-button"), box = document.getElementById("contents-box");
+const sections = [...document.querySelectorAll("section")], copy = document.createElement("div");
+copy.className = "contents";
+copy.append(list.querySelector("ol").cloneNode(true));
+box.append(copy);
+const links = [...document.querySelectorAll(".contents a")];
+let current = null;
+
+function follow() {
+  const bottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+  const now = bottom ? sections.at(-1) : sections.findLast(s => s.getBoundingClientRect().top < innerHeight / 3);
+  button.hidden = list.getBoundingClientRect().bottom > 0;
+  if (now === current) return;
+  current = now;
+  button.querySelector("b").textContent = now?.querySelector("h2").textContent ?? "";
+  for (const link of links) {
+    if (link.hash === `#${now?.id}`) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
+  }
+}
+
+button.addEventListener("click", () => {
+  box.showModal();
+  (box.querySelector("[aria-current]") ?? box.querySelector("a")).focus();
+});
+// The list fills the box, so a click on the box itself is a click outside.
+box.addEventListener("click", e => { if (e.target === box || e.target.closest("a")) box.close(); });
+addEventListener("scroll", follow, { passive: true });
+addEventListener("resize", follow);
+follow();
+</script>
 <script>if (location.search) document.getElementById("back").href = `shore.html${location.search}`;</script>
 </body>
 </html>

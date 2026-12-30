@@ -75,7 +75,7 @@ The site must work without the Worker, so a new source must allow requests from 
 - Swell kinds are `main` (groundswell, 10 s or longer), `wind` (wind swell, 6 to 10 s) and `chop` (under 6 s).
 - `js/outlook.js` finds swell events in the forecast, for the bars and sentences in "Next 7 days".
 
-**`method.html` must match the code.** Tests search its text for the current settings, a worked example (`test/fixtures/`) and the sun times. When you change a setting or a calculation, update the page too.
+**`method.html` must match the code.** Tests search its text for the current settings, a worked example (`test/fixtures/`) and the sun times. When you change a setting or a calculation, update the page too. Give each section an `id` and a link in its contents list. A small script copies the list into the box that the button at the bottom opens on narrow screens.
 
 ### Units and theme
 

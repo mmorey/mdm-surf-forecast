@@ -1,7 +1,8 @@
-// A Cloudflare Worker that keeps the slow sources ready for the site, and passes on two buoys of NDBC, which does not allow browser requests.
-import { buoyText, bulletinText, FROM_SAMOA, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl } from "../js/origins.js";
+// A Cloudflare Worker that keeps the slow sources ready for the site, and passes on two buoys of NDBC and the brown water advisories of the Department of Health, which do not allow browser requests.
+import { buoyText, bulletinText, FROM_SAMOA, HEALTH_DEPARTMENT, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl } from "../js/origins.js";
 import { OFFSHORE_BUOYS, SAMOA } from "../js/offshore.js";
 import { SHORES } from "../js/shores.js";
+import { readHealthDepartment } from "../js/water.js";
 
 const SITES = ["https://oahuswell.com", "https://www.oahuswell.com", "http://localhost:8051", "http://127.0.0.1:8051"];
 const MINUTE = 60, HOUR = 60 * MINUTE, HOUR_MS = 36e5;
@@ -36,6 +37,9 @@ const routes = new Map([
   [helperPath.buoy(SAMOA.cdip, FROM_SAMOA), { keep: 30 * MINUTE, load: () => buoyText(SAMOA.cdip, FROM_SAMOA, text) }],
 ]);
 const forecasts = new Map(buoys.map(({ ndbc }) => [helperPath.forecast(ndbc), { keep: 10 * MINUTE, store: 6 * HOUR, load: () => bulletinText(ndbc, text, Date.now()) }]));
+// `at` tells the page how old the stored advisories are when the server of the Department of Health is down.
+const advisories = new Map([[helperPath.brownWater, { keep: 5 * MINUTE, store: 24 * HOUR,
+  load: async () => JSON.stringify({ at: Date.now(), list: readHealthDepartment(await (await request(HEALTH_DEPARTMENT)).json()) }) }]]);
 const maps = new Map(areas.map(area => [helperPath.waves(area), { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(wavesUrl(area, WAVE_NAMES, Date.now())) }]));
 
 /** The Pacific paths hold a start time. Only the current one and its neighbors exist, so that nobody can ask for any other. */
@@ -44,7 +48,7 @@ function oceanRoute(path) {
   if (!fields || Math.abs(hours * HOUR_MS - oceanStart(Date.now())) > 6 * HOUR_MS || hours % 3) return;
   return { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(oceanUrl(fields, hours * HOUR_MS)) };
 }
-const routeOf = path => routes.get(path) ?? forecasts.get(path) ?? maps.get(path) ?? oceanRoute(path);
+const routeOf = path => routes.get(path) ?? forecasts.get(path) ?? advisories.get(path) ?? maps.get(path) ?? oceanRoute(path);
 
 /** The next Pacific start time is ready before the first reader asks for it. */
 const mapPaths = now => {
@@ -71,7 +75,7 @@ export default {
   },
   /** One request at a time, because the PacIOOS server is small. A source that fails keeps its last stored reply. */
   async scheduled({ cron }, env) {
-    for (const path of cron === MAPS_TIMER ? mapPaths(Date.now()) : forecasts.keys()) {
+    for (const path of cron === MAPS_TIMER ? mapPaths(Date.now()) : [...forecasts.keys(), ...advisories.keys()]) {
       const { load, store } = routeOf(path);
       try {
         await env.KEPT.put(path, await load(), { expirationTtl: store });

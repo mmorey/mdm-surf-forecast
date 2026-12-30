@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ISLAND } from "../js/origins.js";
-import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadStorms, loadWaves, preloadShores, readBrownWater, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
-import { shoresOf, waterWarnings } from "../js/water.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadStorms, loadWaves, preloadShores, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { readHealthDepartment, readSafeToSwim, shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";
 import { directionAt, heightAt, highestIn, insideModel, nearestValue, peaksIn, periodAt, spotFeet, spotPeriod, stepAt, windSpeedAt } from "../js/waves.js";
@@ -278,13 +278,23 @@ test("warnings come before advisories, and cancelled ones are dropped", () => {
 
 const advisory = (location, extra = {}) => ({ type: "Brown Water Advisory", status: "Open", island: "Oʻahu", statewide: false, islandWide: false,
   title: `Brown Water Advisory at ${location}, Oʻahu`, location, issuanceDate: "2026-12-04T02:13:02.3500000Z", cause: "Rain.", ...extra });
-const waterFrom = (...active) => readBrownWater({ dohReachable: true, active });
+const waterFrom = (...active) => ({ list: readSafeToSwim({ dohReachable: true, active }) });
 
 test("only open brown water advisories for Oahu count", () => {
   const { list } = waterFrom(advisory("Waimea Bay"), advisory("Waimea Bay Landing", { island: "Kauaʻi" }), advisory("Sunset Beach", { status: "Closed" }),
     advisory("Kailua Beach", { type: "Sewage Spill" }), advisory("", { island: "", statewide: true, title: "Brown Water Advisory, Statewide" }));
   assert.deepEqual(list, [{ place: "Waimea Bay", everywhere: false, posted: "2026-12-04T02:13Z", cause: "Rain" }, { place: "Statewide", everywhere: true, posted: "2026-12-04T02:13Z", cause: "Rain" }]);
-  assert.throws(() => readBrownWater({ dohReachable: false, active: [] }), /no advisories/);
+  assert.throws(() => readSafeToSwim({ dohReachable: false, active: [] }), /no advisories/);
+});
+
+test("the Department of Health and Safe to Swim Hawaii give the same advisories", () => {
+  const event = (locationName, extra = {}) => ({ type: "Brown Water Advisory", status: "Open", isStatewide: false, isIslandWide: false, island: { name: "O‘ahu", cleanName: "Oahu" },
+    title: `Brown Water Advisory at ${locationName}, O‘ahu`, locationName, postedDate: "2026-12-04T02:13:02.3500000", cause: "Rain", createdBy: "someone@example.com", ...extra });
+  const list = [event("Waimea Bay"), event("Kalihiwai Bay", { island: { cleanName: "Kauai" } }), event("Sunset Beach", { status: "Closed" }), event("Kailua Beach", { type: "Sewage Spill" }),
+    event(null, { island: null, isStatewide: true, title: "Brown Water Advisory, Statewide" }), event(null, { isIslandWide: true, title: "Brown Water Advisory, Island of O‘ahu" })];
+  assert.deepEqual(readHealthDepartment({ list }), [...waterFrom(advisory("Waimea Bay"), advisory("", { island: "", statewide: true, title: "Brown Water Advisory, Statewide" })).list,
+    { place: "Island of O‘ahu", everywhere: true, posted: "2026-12-04T02:13Z", cause: "Rain" }]);
+  assert.throws(() => readHealthDepartment({}), /no advisories/);
 });
 
 test("brown water advisories go to the shores that they name", () => {

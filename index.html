@@ -296,6 +296,7 @@ function showCoasts() {
 
 function show(latest) {
   data = latest;
+  if (!data.pending.has("waves")) wavesDone();
   document.querySelector("main").classList.remove("waiting");
   const names = SHORE_LIST.map(({ key }) => `${key}_warnings`), loaded = SHORE_LIST.filter(({ key }) => data[`${key}_warnings`]);
   if (!names.some(name => data.pending.has(name)))
@@ -335,14 +336,16 @@ $("time-now").addEventListener("click", () => { pick(null); $("time-slider").foc
 let resizing;
 addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (data) { showMap(); showTime(); } }, 100); });
 const PRELOAD_AFTER_MS = 1000;
-let ready;
+// The Pacific map and the Oahu map use the same small server, so the first one waits for the second, and for nothing else.
+let wavesDone;
+const ready = new Promise(resolve => { wavesDone = resolve; });
 keepFresh(() => {
   const loaded = loadAll(null, data, show, { sources: overviewSources(SHORES), page: "oahu" });
   loaded.then(refreshPacific);
   // The page's own data goes first, but one slow source must not hold up the shores.
   Promise.race([loaded, new Promise(resolve => setTimeout(resolve, PRELOAD_AFTER_MS))]).then(() => preloadShores(SHORES));
   if (timesAsked) loaded.then(loadTimes);
-  return ready = loaded;
+  return loaded;
 });
 startPacific(ready, () => { if (data) showTime(); });
 </script>

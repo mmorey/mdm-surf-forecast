@@ -6,6 +6,8 @@ const WAVE_MODEL = "https://noaa-gfs-bdp-pds.s3.amazonaws.com";
 const OCEAN_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ww3_global.dods";
 const WEATHER_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ncep_global.dods";
 const NEARSHORE_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_oahu.dods";
+/** The open advisories of the Department of Health for all islands. It does not allow browser requests. */
+export const HEALTH_DEPARTMENT = "https://eha-cloud.doh.hawaii.gov/cwb/api/json/reply/GetEvents?status=Open";
 const HOUR = 36e5;
 const READINGS_PER_HOUR = 2;
 const WATER_READINGS = 6;
@@ -97,4 +99,5 @@ export const helperPath = {
   waves: area => `/waves/${area}`,
   ocean: (fields, start) => `/pacific/${fields}/${start / HOUR}`,
   offshore: id => `/${id}`,
+  brownWater: "/brown-water",
 };

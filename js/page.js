@@ -132,10 +132,12 @@ export function whenNear(host, ready, start) {
   }, { rootMargin: "300px" }).observe(host);
 }
 
+const WATER_STALE_MS = 2 * 36e5;
 /** What the reader must know about `data` that is missing or old. */
-export function problemsOf({ reached, pending, errors, savedAt }) {
-  const from = savedAt && `${local(savedAt, { weekday: "short" })} ${clock(savedAt)}`.replaceAll(" ", "\u00a0");
-  if (reached) return savedAt && Date.now() - savedAt > 36e5 ? [...errors, `Some of the data is from ${from}.`] : errors;
+export function problemsOf({ reached, pending, errors, savedAt, brown_water }) {
+  const moment = t => `${local(t, { weekday: "short" })} ${clock(t)}`.replaceAll(" ", "\u00a0"), from = savedAt && moment(savedAt);
+  if (reached) return [...errors, ...savedAt && Date.now() - savedAt > 36e5 ? [`Some of the data is from ${from}.`] : [],
+    ...brown_water && Date.now() - brown_water.at > WATER_STALE_MS ? [`The Department of Health has not answered since ${moment(brown_water.at)}, so brown water advisories can be missing or out of date.`] : []];
   if (pending.size) return savedAt ? [`Still waiting for new data. Until then, this is the report from ${from}.`] : [];
   if (!errors.length) return [];
   return [savedAt ? `No connection. This is the report from ${from}.` : "No connection. Try again when you have a signal."];

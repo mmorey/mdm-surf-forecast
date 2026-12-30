@@ -47,8 +47,8 @@ test("the pages ask the helper only for paths that it has, and then the source i
     return new Response("", { status: 502 });
   });
   const pages = [...Object.values(SHORES).map(sourcesFor), overviewSources(SHORES), timeSources(SHORES)];
-  for (const sources of pages) for (const [name, load] of Object.entries(sources)) if (/buoy|forecast$|waves|offshore|samoa/.test(name)) await assert.rejects(load());
-  assert.equal(paths.size, 2 + 4 * 3 + 1 + 4 + 5);
+  for (const sources of pages) for (const [name, load] of Object.entries(sources)) if (/buoy|forecast$|waves|offshore|samoa|brown/.test(name)) await assert.rejects(load());
+  assert.equal(paths.size, 2 + 4 * 3 + 1 + 4 + 5 + 1);
   for (const path of paths) assert.equal((await ask(path)).status, 502, path);
   assert.ok(["thredds.cdip.ucsd.edu", "noaa-gfs-bdp-pds.s3.amazonaws.com", "pae-paha.pacioos.hawaii.edu"].every(host => direct.has(host)));
 });
@@ -56,9 +56,9 @@ test("the pages ask the helper only for paths that it has, and then the source i
 test("the timers store the maps and the forecasts, and a source that fails keeps its last reply", async t => {
   t.mock.method(console, "error", () => {});
   const [forecastTimer, mapsTimer] = readFileSync(new URL("../worker/wrangler.toml", import.meta.url), "utf8").match(/crons = \[(.*)\]/)[1].split(", ").map(c => JSON.parse(c));
-  const source = t.mock.method(globalThis, "fetch", async () => new Response("first"));
+  const source = t.mock.method(globalThis, "fetch", async url => new Response(url.includes("doh.hawaii.gov") ? '{"list":[]}' : "first"));
   await worker.scheduled({ cron: forecastTimer }, env);
-  assert.deepEqual([...kept.keys()], Object.values(SHORES).map(s => `/forecast/${s.buoy.ndbc}`));
+  assert.deepEqual([...kept.keys()], [...Object.values(SHORES).map(s => `/forecast/${s.buoy.ndbc}`), "/brown-water"]);
   await worker.scheduled({ cron: mapsTimer }, env);
   const start = oceanStart(Date.now()) / HOUR;
   for (const path of ["/waves/-158.35,21.2,-157.605,21.75", `/pacific/heights/${start}`, `/pacific/directions/${start}`, `/pacific/periods/${start}`, `/pacific/storms/${start}`]) assert.ok(kept.has(path), path);
@@ -67,4 +67,7 @@ test("the timers store the maps and the forecasts, and a source that fails keeps
   const reply = await ask("/forecast/51201");
   assert.equal(await reply.text(), "first");
   assert.match(reply.headers.get("cdn-cache-control"), /max-age=600/);
+  const water = await (await ask("/brown-water")).json();
+  assert.deepEqual(water.list, []);
+  assert.ok(Date.now() - water.at < HOUR);
 });

@@ -320,7 +320,7 @@ export async function refreshPacific() {
   draw();
 }
 
-/** `ready` settles when the page has its own data, so that the small PacIOOS server gets one request at a time. `onLoad` runs after each load. */
+/** `ready` settles when the page has its own maps, so that the small PacIOOS server gets one request at a time. `onLoad` runs after each load. */
 export function startPacific(ready, onLoad) {
   loaded = onLoad;
   draw();

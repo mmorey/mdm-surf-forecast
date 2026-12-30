@@ -4,10 +4,10 @@ import { buoyText, bulletinText, FROM_SAMOA, heightsText, helperPath, HISTORY, H
 import { parseBulletin, parseBuoy, parseGrids, parseHeights, parseSpectra, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import { cached, recall, recallEntry, remember } from "./store.js";
 import * as swells from "./swells.js";
-import { plain } from "./water.js";
+import { readSafeToSwim } from "./water.js";
 
-// The Department of Health does not allow browser requests. This independent site passes its advisories on.
-const BROWN_WATER = "https://safetoswimhawaii.com/.netlify/functions/api";
+// When our helper does not answer, this independent site passes on the advisories of the Department of Health.
+const SAFE_TO_SWIM = "https://safetoswimhawaii.com/.netlify/functions/api";
 // Our own helper on Cloudflare (worker/helper.js) keeps the slow sources ready, and passes on the offshore buoys of NDBC.
 const HELPER = "https://ndbc.matthew-morey.workers.dev";
 const MPH_PER_KMH = 0.621371;
@@ -212,12 +212,8 @@ export function readWarnings({ features }) {
   return { list: features.map(f => f.properties).filter(p => p.status === "Actual" && p.messageType !== "Cancel").map(parseWarning).sort((a, b) => rankOf(a) - rankOf(b)) };
 }
 
-export function readBrownWater({ dohReachable, active }) {
-  if (dohReachable !== true || !Array.isArray(active)) throw new Error("no advisories from the Department of Health");
-  return { list: active.filter(a => a.type === "Brown Water Advisory" && a.status === "Open" && (a.statewide || plain(a.island) === "oahu"))
-    .map(a => ({ place: a.location || a.title.replace(/^Brown Water Advisory,? (at |for )?/, ""), everywhere: a.statewide || a.islandWide, posted: stamp(`${a.issuanceDate.slice(0, 19)}Z`), cause: a.cause?.trim().replace(/\.$/, "") || null })) };
-}
-const loadBrownWater = async () => readBrownWater(await fetchJson(BROWN_WATER));
+// `at` is when the Department of Health last answered.
+const loadBrownWater = () => helped(helperPath.brownWater, "json", water => water, async () => ({ at: Date.now(), list: readSafeToSwim(await fetchJson(SAFE_TO_SWIM)) }));
 
 export const readSurf = ({ issuanceTime, productText }, facing) => ({ issued: stamp(issuanceTime), ...parseSurfForecast(productText, facing) });
 

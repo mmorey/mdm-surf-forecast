@@ -235,6 +235,8 @@ details .readings p { margin-top: 0; }
 .time { margin: 12px 0 4px; }
 .ocean circle { fill: #fff; stroke: #0b1a30; stroke-width: 1.5px; }
 .ocean path { fill: #fff; stroke: rgb(11 26 48 / 0.75); stroke-width: 2px; stroke-linejoin: round; paint-order: stroke; }
+.ocean .crest { fill: none; stroke: #fff; stroke-linecap: round; }
+.ocean .edge { stroke: rgb(11 26 48 / 0.75); stroke-width: 4px; }
 #ocean { cursor: crosshair; }
 @media (prefers-reduced-motion: no-preference) {
   .ocean .glide { animation: glide linear infinite; }

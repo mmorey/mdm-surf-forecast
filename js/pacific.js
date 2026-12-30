@@ -11,22 +11,22 @@ const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EA
 // West, south, east, north. The areas leave out the Atlantic, the Arctic and the seas behind Asia.
 const OCEANS = [{ name: "North Pacific", area: [143, 20, 236, 59], at: [205, 32] }, { name: "South Pacific", area: [155, -57, 283, -12], at: [220, -24] }];
 const OAHU = [202.03, 21.47];
-const ARROW = "M0 -8L4.5 -1H1.2V8H-1.2V-1H-4.5Z", ARROW_ROOM = 24, EDGE_ROOM = 12;
-// Seconds for one glide of an arrow. The wind goes from the slow end, when calm, to the fast end at FASTEST_MPH.
+const ARROW = "M0 -8L4.5 -1H1.2V8H-1.2V-1H-4.5Z", CREST = "M-8 3.5Q0 -5.5 8 3.5", MARK_ROOM = 24, EDGE_ROOM = 12;
+// Seconds for one glide of a mark. The wind goes from the slow end, when calm, to the fast end at FASTEST_MPH.
 const WAVE_GLIDE = 2.4, WIND_GLIDE = [3.2, 1.2], FASTEST_MPH = 50;
 const MAIN_SWELL = { feet: 15, apart: 8 };
-// How far from its peak a main swell's arrow can sit, in degrees, and the share of the peak height it must still have.
+// How far from its peak a main swell's mark can sit, in degrees, and the share of the peak height it must still have.
 const PEAK_REACH = 14, PEAK_SHARE = 0.4;
 // Waves that miss Oahu by more degrees than this get no arrival time.
 const WIDEST_GAP = 60;
 const SNAP_PX = 24, NEAREST_MILES = 200;
-// On a narrower map the ocean names would take the place of the arrows on the way to Oahu.
+// On a narrower map the ocean names would take the place of the marks on the way to Oahu.
 const NAMES_FROM_PX = 560;
 // Millibars between two pressure lines. Closer lines would fill a small map.
 const linesEvery = () => width < NAMES_FROM_PX ? 8 : 4, PREVIEW_LINES_EVERY = 16;
 const STORMS_WITHIN = 3 * 36e5;
 const VIEWS = {
-  waves: { title: "Waves across the Pacific", name: "Waves", scale: OCEAN, note: "The arrows show the way the strongest waves travel. The white dots mark the highest waves." },
+  waves: { title: "Waves across the Pacific", name: "Waves", scale: OCEAN, note: "The curved lines move and bend the way the strongest waves travel. The white dots mark the highest waves." },
   storms: { title: "Wind and pressure over the Pacific", name: "Wind and pressure", phoneName: "Wind", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
 };
 
@@ -141,7 +141,7 @@ function pickPlace(event) {
   if (overSea({ lon, lat })) startTrack(lon, lat);
 }
 
-/** For each main swell, the direction point nearest its peak where an arrow is clear of the dots and labels. */
+/** For each main swell, the direction point nearest its peak where a mark is clear of the dots and labels. */
 function peakSpots(step, texts) {
   const dots = [...labels.querySelectorAll("circle")].map(dot => [Number(dot.getAttribute("cx")), Number(dot.getAttribute("cy"))]), spots = [];
   const clear = (x, y) => x > 9 && y > 9 && x < width - 9 && y < height - 9 && !dots.some(([px, py]) => Math.hypot(px - x, py - y) < 13)
@@ -155,7 +155,7 @@ function peakSpots(step, texts) {
   return spots;
 }
 
-function arrowAt(grid, step, x, y) {
+function markAt(grid, step, x, y) {
   const [lon, lat] = toLonLat(x, y), from = directionAt(grid, step, lon, lat);
   if (from == null || grid === storms && !overSea({ lon, lat })) return null;
   // The map makes a degree of longitude as wide as a degree of latitude, so away from the equator it stretches east and west.
@@ -163,22 +163,24 @@ function arrowAt(grid, step, x, y) {
   const [calm, fast] = WIND_GLIDE, seconds = grid === storms ? calm + (fast - calm) * Math.min(1, windSpeedAt(storms, step, lon, lat) / FASTEST_MPH) : WAVE_GLIDE;
   // Neighbors start at very different moments, so that no part of the map fades together. A place keeps its moment when the map is drawn again.
   const start = Math.abs(Math.sin(x * 12.99 + y * 78.23) * 43758.55) % 1 * seconds;
-  const arrow = svg("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed()})` });
-  arrow.append(svg("path", { d: ARROW, class: "glide", style: `animation-duration: ${seconds.toFixed(2)}s; animation-delay: -${start.toFixed(2)}s` }));
-  return arrow;
+  const mark = svg("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed()})` });
+  const glide = svg("g", { class: "glide", style: `animation-duration: ${seconds.toFixed(2)}s; animation-delay: -${start.toFixed(2)}s` });
+  glide.append(...grid === storms ? [svg("path", { d: ARROW })] : [svg("path", { d: CREST, class: "crest edge" }), svg("path", { d: CREST, class: "crest" })]);
+  mark.append(glide);
+  return mark;
 }
 
-/** Arrows point the way the waves or the wind travel, and leave the labels free. The regular rows give way to the arrows of the main swells. */
-function arrows(grid, step) {
+/** Curved lines for the waves and arrows for the wind, which leave the labels free. The regular rows give way to the marks of the main swells. */
+function marks(grid, step) {
   const { lats, lons } = grid, taken = [previewBox(), ...[...labels.querySelectorAll("text")].map(text => text.getBBox())], spots = grid === directions ? peakSpots(step, taken) : [];
   const free = (x, y) => !taken.some(box => x > box.x - 22 && x < box.x + box.width + 10 && y > box.y - 14 && y < box.y + box.height + 14);
-  const every = Math.ceil(ARROW_ROOM / (width * (lons[1] - lons[0]) / (EAST - WEST)));
+  const every = Math.ceil(MARK_ROOM / (width * (lons[1] - lons[0]) / (EAST - WEST)));
   const rows = lats.flatMap((lat, j) => lons.map((lon, i) => {
     const [x, y] = toMap(lon, lat);
     if (j % every || i % every || spots.some(([px, py]) => Math.hypot(px - x, py - y) < 20) || x < 8 || y < 8 || x > width - 8 || y > height - 8 || !free(x, y)) return null;
     return [x, y];
   })).filter(Boolean);
-  return [...spots, ...rows].map(([x, y]) => arrowAt(grid, step, x, y)).filter(Boolean);
+  return [...spots, ...rows].map(([x, y]) => markAt(grid, step, x, y)).filter(Boolean);
 }
 
 /** The step of the wind and pressure at `t`, or null when they are not loaded or do not reach it. */
@@ -207,7 +209,7 @@ function drawStorms(step, t) {
     return svg("text", { x: Math.min(Math.max(x, 28), right - 28), y: Math.min(Math.max(y + 5, 17), height - 6), "text-anchor": "middle", class: "period" }, `${kind === "low" ? "L" : "H"} ${Math.round(mb)}`);
   };
   labels.replaceChildren(...(track ? trackLine(t) : []), ...centers.map(name), ...label(...OAHU, "Oahu", "home"));
-  if (step != null) labels.prepend(...arrows(storms, step));
+  if (step != null) labels.prepend(...marks(storms, step));
   labels.setAttribute("aria-label", `Wind and air pressure over the Pacific. ${centers.map(c => `${c.kind === "low" ? "Low" : "High"} of ${Math.round(c.mb)} millibars at ${place(c)}`).join(". ")}.`);
 }
 
@@ -251,7 +253,7 @@ function draw() {
   showTrack();
   if (view === "storms") return drawStorms(air, t);
   labels.replaceChildren(...(track ? trackLine(t) : []), ...named.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, roughHeight(p.feet), "peak")), ...label(...OAHU, "Oahu", "home"));
-  if (directions) labels.prepend(...arrows(directions, step));
+  if (directions) labels.prepend(...marks(directions, step));
   labels.setAttribute("aria-label", `Wave heights across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${roughHeight(p.feet)}`).join(". ")}.`);
 }
 

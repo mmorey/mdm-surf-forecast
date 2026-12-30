@@ -87,6 +87,6 @@ The site must work without the Worker, so a new source must allow requests from 
 
 ### Maps
 
-- Every map has two views and a small preview that swaps them. The main map and the preview use the same drawing code at two sizes. The preview of the Pacific map covers North America, and `js/pacific.js` keeps the arrows and labels clear of it.
+- Every map has two views and a small preview that swaps them. The main map and the preview use the same drawing code at two sizes. The preview of the Pacific map covers North America, and `js/pacific.js` keeps the wave lines, wind arrows and labels clear of it. On the maps, a curved line is always a wave, and an arrow is wind.
 - `photos/` holds coastline photos that are transparent over the sea, so the wave colors show through. They were built once, and the script is not in this repository. A change to a shore's `photo` area needs a new photo.
 - Label positions in `js/shores.js` and `index.html` were set by hand to avoid overlaps. After a change, check the labels in both units at phone and desktop widths.

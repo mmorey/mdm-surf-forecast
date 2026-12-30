@@ -91,7 +91,7 @@
           <tr><td>Wave heights on the Pacific map</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-global/">PacIOOS global wave model</a> (WaveWatch III)</td><td>Once a day, at about 1:30 PM</td></tr>
           <tr><td>Wind and pressure on the Pacific map</td><td>NOAA's weather model, the Global Forecast System (GFS), through <a href="https://pae-paha.pacioos.hawaii.edu/erddap/info/ncep_global/index.html">PacIOOS</a></td><td>Several times a day</td></tr>
           <tr><td>Wind now</td><td>Two weather stations on land for each shore, from the National Weather Service</td><td>Every 6 minutes to every hour</td></tr>
-          <tr><td>Wind forecast</td><td>National Weather Service forecast for the map square at each beach</td><td>Several times a day</td></tr>
+          <tr><td>Wind forecast, sky, air temperature and chance of rain</td><td>National Weather Service forecast for the map square at each beach</td><td>Several times a day</td></tr>
           <tr><td>Surf height at the beach</td><td>National Weather Service <a href="https://api.weather.gov/products/types/SRF/locations/HFO/latest">Surf Zone Forecast for Hawaii</a></td><td>Two or three times a day</td></tr>
           <tr><td>Warnings</td><td>National Weather Service active alerts for the land at each beach</td><td>When they change</td></tr>
           <tr><td>Brown water advisories</td><td><a href="https://eha-cloud.doh.hawaii.gov/cwb/">Hawaii Department of Health</a>, through <a href="https://safetoswimhawaii.com/">Safe to Swim Hawaii</a></td><td>When they change</td></tr>
@@ -477,6 +477,7 @@
     <p>On a shore page, the slider moves the map, the compass and the swell, wind and tide charts together. It shows buoy readings for the past and the model for the future. Every time uses the same energy scale on this compass, so a swell grows and fades as you move the slider. Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach. On the Oahu page, the slider moves the map and the numbers for all four shores. The surf height covers only the first two days there too.</p>
     <p>The arrows under the swell chart show one swell only: the groundswell with the most energy at that time. When a different swell becomes the strongest, the direction can jump.</p>
     <p>The next 7 days show the forecast for three times: 7 AM, 1 PM and 5 PM. Today, the morning stays until noon, the afternoon until 5 PM and the evening until 8 PM. The number on each day is its biggest single swell at the buoy, at those times. "Only chop" means that every swell is under 6 seconds. The surf height is there only for the first two days, because the National Weather Service gives no numbers after that.</p>
+    <p>The last line of each part of the day is the weather at the beach: the sky, the air temperature and the chance of rain. It comes from the same National Weather Service forecast as the wind. The sky is "Sunny" with up to 25% clouds, "Mostly sunny" up to 50%, "Partly sunny" up to 69%, "Mostly cloudy" up to 87%, and "Cloudy" above that. "Rain 20%" means a 20% chance of rain. It is for a period of 6 or 12 hours around that time, to the nearest 5%.</p>
   </section>
 
   <section id="maps">

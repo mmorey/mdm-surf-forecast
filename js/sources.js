@@ -178,7 +178,7 @@ export function readObservations({ features }) {
 }
 
 /** Expand values such as "2026-12-22T10:00:00+00:00/P1DT6H" to one value per hour. */
-function hourly({ values }) {
+function hourly({ values } = { values: [] }) {
   const hours = new Map();
   for (const { validTime, value } of values) {
     const [start, duration] = validTime.split("/");
@@ -189,9 +189,10 @@ function hourly({ values }) {
 }
 
 export function readWindForecast({ properties: p }) {
-  const [speed, gust, direction] = [p.windSpeed, p.windGust, p.windDirection].map(hourly);
+  const [speed, gust, direction, clouds, celsius, rain] = [p.windSpeed, p.windGust, p.windDirection, p.skyCover, p.temperature, p.probabilityOfPrecipitation].map(layer => hourly(layer));
   const hours = [...speed].filter(([, v]) => v != null).sort(([a], [b]) => a - b)
-    .map(([t, v]) => ({ time: stamp(t), speed: mph(v), gust: mph(gust.get(t)), direction: direction.get(t) ?? null }));
+    .map(([t, v]) => ({ time: stamp(t), speed: mph(v), gust: mph(gust.get(t)), direction: direction.get(t) ?? null,
+      clouds: clouds.get(t) ?? null, celsius: celsius.get(t) ?? null, rain: rain.get(t) ?? null }));
   if (!hours.length) throw new Error("wind forecast has no hours");
   return { updated: stamp(p.updateTime), hours };
 }

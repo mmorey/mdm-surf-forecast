@@ -174,7 +174,7 @@ import { RIM, placeReadings, polar, reachOf } from "./js/readings.js";
 import { isNew, MIN_EXPECTED_FT, OFFSHORE_BUOYS, SAMOA, SAMOA_DAYS_AHEAD, shareOfWay } from "./js/offshore.js";
 import { drawRoute } from "./js/route.js";
 import { milesBetween, travelMs } from "./js/travel.js";
-import { dayParts, surfAt } from "./js/days.js";
+import { dayParts, rainText, skyName, surfAt } from "./js/days.js";
 import { after, forecastWind, moments, windAt } from "./js/moments.js";
 
 const wanted = new URLSearchParams(location.search).get("shore");
@@ -585,6 +585,8 @@ function showWind(data) {
 
 let chosenDay = null, openEvent = null;
 const SCHEDULE_HELP = "Biggest swell at the buoy each day, and a bar for each groundswell. Choose a day or a bar to see more.";
+const weatherText = ({ clouds, celsius, rain }) => capital([clouds != null && skyName(clouds), celsius != null && temperatureText(celsius, 0), rain != null && rainText(rain)].filter(Boolean).join(", "));
+
 function showSchedule({ forecast, wind_forecast: wind, surf_heights: surf, tide }) {
   $("day").classList.toggle("loading", !forecast && data.pending.has("forecast"));
   if (!forecast) {
@@ -607,7 +609,7 @@ function showSchedule({ forecast, wind_forecast: wind, surf_heights: surf, tide 
     const [first, second] = hour.swells.filter(s => s.kind !== "chop"), period = surf && surfAt(surf, t), breeze = breezes.get(hour.time), level = tideAt(turns, t);
     const facts = [period && `Surf ${heightRange(period.low, period.high)}`, second && `Second swell ${describe(second)}${from(second)}`,
       `Wind ${breeze ? `${speedText(breeze.speed)}${breeze.direction == null ? "" : ` ${point(breeze.direction)}, ${shoreWind(breeze.direction, shore.beach.faces)}`}` : missing("wind_forecast").toLowerCase()}`,
-      level && `Tide ${tideText(level.height)}, ${level.rising ? "rising" : "falling"}`];
+      level && `Tide ${tideText(level.height)}, ${level.rising ? "rising" : "falling"}`, breeze && weatherText(breeze)];
     return el("div", { class: "part" }, el("div", {}, el("strong", {}, name), el("p", { class: "muted" }, local(t, { hour: "numeric" }))),
       el("div", {}, el("p", {}, first ? arrow(first.direction, first.kind) : "", el("strong", {}, first ? describe(first) : `Only chop, ${heightText(hour.height)}`), first ? from(first) : ""),
         ...facts.filter(Boolean).map(f => el("p", { class: "muted" }, f))));

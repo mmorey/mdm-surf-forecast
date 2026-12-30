@@ -15,6 +15,13 @@ export function surfAt({ issued, periods }, t) {
   }) ?? null;
 }
 
+// The most clouds, in percent, for each word. The first two match the National Weather Service's own hourly forecast, and the rest follow its scale.
+const SKIES = [[25, "Sunny"], [50, "Mostly sunny"], [69, "Partly sunny"], [87, "Mostly cloudy"], [100, "Cloudy"]];
+/** The daytime name for a sky with this share of clouds, in percent. */
+export const skyName = clouds => SKIES.find(([most]) => clouds <= most)[1];
+/** The chance to the nearest 5%, because the forecast is not more exact than that. */
+export const rainText = chance => `rain\u00a0${chance < 5 ? "under\u00a05" : Math.round(chance / 5) * 5}%`;
+
 /** Name, hour of the forecast it shows, and hour when it is over. */
 const PARTS = [["Morning", 7, 12], ["Afternoon", 13, 17], ["Evening", 17, 20]];
 const DAYS = 7;

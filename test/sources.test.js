@@ -116,11 +116,12 @@ test("wind forecast periods expand to hours", () => {
     updateTime: "2026-12-22T16:01:52+00:00",
     windSpeed: series(["2026-12-22T10:00:00+00:00/PT2H", 16.0934], ["2026-12-22T12:00:00+00:00/P1DT1H", 32.1869]),
     windGust: series(["2026-12-22T10:00:00+00:00/PT1H", 32.1869]),
-    windDirection: series(["2026-12-22T10:00:00+00:00/P2D", 70]) } });
+    windDirection: series(["2026-12-22T10:00:00+00:00/P2D", 70]), skyCover: series(["2026-12-22T10:00:00+00:00/PT6H", 40]), temperature: series(["2026-12-22T10:00:00+00:00/PT1H", 25]) } });
   assert.equal(hours.length, 27);
   assert.deepEqual(hours.slice(0, 3).map(h => Math.round(h.speed)), [10, 10, 20]);
   assert.equal(hours[1].gust, null);
-  assert.deepEqual(hours.at(-1), { time: "2026-12-23T12:00Z", speed: hours[2].speed, gust: null, direction: 70 });
+  assert.deepEqual(hours.at(-1), { time: "2026-12-23T12:00Z", speed: hours[2].speed, gust: null, direction: 70, clouds: null, celsius: null, rain: null });
+  assert.deepEqual([hours[0].clouds, hours[0].celsius, hours[0].rain], [40, 25, null]);
 });
 
 test("model swells that would cross the island are left out", () => {

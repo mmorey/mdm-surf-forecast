@@ -30,6 +30,7 @@ test("metric units are meters, kilometers and km/h", () => {
   assert.equal(plain(units.speedText(12.6)), "20 km/h");
   assert.equal(units.distanceText(8), "13 km");
   assert.equal(plain(units.temperatureText(24.45)), "24.4 °C");
+  assert.equal(plain(units.temperatureText(24.45, 0)), "24 °C");
   assert.equal(units.bandLabel(7, STEP), "4.2 m");
   assert.ok(Math.abs(units.chartHeight(units.bandFeet(STEP) * 7) - 4.2) < 1e-9);
 });

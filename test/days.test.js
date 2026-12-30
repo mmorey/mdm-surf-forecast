@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dayParts, midnight, surfAt } from "../js/days.js";
+import { dayParts, midnight, rainText, skyName, surfAt } from "../js/days.js";
 
 const at = text => Date.parse(`${text}:00-10:00`);
 const period = (day, half, low) => ({ day, half, low, high: low + 2 });
@@ -29,4 +29,9 @@ test("the schedule leaves out parts that are over and starts tomorrow in the eve
   assert.deepEqual(names(at("2026-12-25T12:00")), [["Afternoon", "Evening"], ["Morning", "Afternoon", "Evening"], ["Morning"]]);
   assert.deepEqual(names(at("2026-12-25T20:00")), [["Morning", "Afternoon", "Evening"], ["Morning"]]);
   assert.equal(dayParts(hours, at("2026-12-25T10:00"))[0].biggest, 17);
+});
+
+test("the sky and the chance of rain read as words", () => {
+  assert.deepEqual([0, 25, 26, 50, 69, 87, 100].map(skyName), ["Sunny", "Sunny", "Mostly sunny", "Mostly sunny", "Partly sunny", "Mostly cloudy", "Cloudy"]);
+  assert.deepEqual([3, 5, 18, 50].map(chance => rainText(chance).replaceAll("\u00a0", " ")), ["rain under 5%", "rain 5%", "rain 20%", "rain 50%"]);
 });

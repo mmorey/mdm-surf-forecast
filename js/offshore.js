@@ -46,6 +46,22 @@ export function swellsOnTheirWay(records, from, to) {
   return { time: newest, miles, swells: found.sort((a, b) => b.period - a.period) };
 }
 
+/** The part of a swell's height that reaches a shore. `share` is one number, or a list of [direction, part] in clockwise order. */
+export function shareFrom(share, direction) {
+  if (!Array.isArray(share)) return share;
+  const start = share[0][0], turn = d => (d - start + 540) % 360 - 180;
+  const points = share.map(([d, part]) => [(d - start + 360) % 360, part]), at = turn(direction), next = points.findIndex(([d]) => d >= at);
+  if (next < 0) return points.at(-1)[1];
+  if (next === 0) return points[0][1];
+  const [[d0, p0], [d1, p1]] = points.slice(next - 1, next + 1);
+  return p0 + (p1 - p0) * (at - d0) / (d1 - d0);
+}
+
+/** The swells as we expect them at a shore that they reach by bending around the island. `offshore` has the height and direction before that. */
+export const afterWrap = (found, share, { from }) => found
+  .map(s => ({ ...s, offshore: { height: s.height, direction: s.direction }, height: s.height * shareFrom(share, s.direction), direction: (from - s.direction + 360) % 360 < 180 ? from : s.direction }))
+  .filter(s => s.height >= MIN_EXPECTED_FT);
+
 /** Whether a swell offshore is not yet at the buoy near the shore. `share` is the part of the height that usually gets there. */
 export function isNew({ period, height }, spectrum, share) {
   if (period < NEW_FROM_S || height < NEW_FROM_FT) return false;

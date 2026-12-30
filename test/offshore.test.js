@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { AVERAGE_HOURS, MAX_MISS_DEG, MIN_OFFSHORE_FT, NEW_BELOW_SHARE, NEW_FROM_FT, NEW_FROM_S, OFFSHORE_BUOYS, MIN_EXPECTED_FT, SAMOA, SAMOA_DAYS_AHEAD, SAMOA_MAX_MISS_DEG, SAMOA_OLDEST_HOURS, SAMOA_PERIODS, expectedFromSamoa, groupFronts, isNew, shareOfWay, swellsOnTheirWay } from "../js/offshore.js";
+import { AVERAGE_HOURS, MAX_MISS_DEG, MIN_OFFSHORE_FT, NEW_BELOW_SHARE, NEW_FROM_FT, NEW_FROM_S, OFFSHORE_BUOYS, MIN_EXPECTED_FT, SAMOA, SAMOA_DAYS_AHEAD, SAMOA_MAX_MISS_DEG, SAMOA_OLDEST_HOURS, SAMOA_PERIODS, afterWrap, expectedFromSamoa, groupFronts, isNew, shareFrom, shareOfWay, swellsOnTheirWay } from "../js/offshore.js";
 import { parseSpectra } from "../js/parse.js";
 import { SHORES } from "../js/shores.js";
 import { loadOffshore, readSamoa, sourcesFor } from "../js/sources.js";
@@ -46,6 +46,17 @@ test("a swell is new until the buoy near the shore has half of its usual height"
   assert.equal(isNew(swell, near(0.6), 0.25), false);
   assert.equal(isNew({ ...swell, period: 12 }, near(0), 1), false);
   assert.equal(isNew({ ...swell, height: 1 }, near(0), 1), false);
+});
+
+test("the part of a swell that bends to the East Side depends on its direction", () => {
+  const { offshore_share: share, wrap } = SHORES.east, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  near(shareFrom(share, 280), 0.3);
+  near(shareFrom(share, 320), 0.4);
+  near(shareFrom(share, 0), 0.6);
+  near(shareFrom(share, 90), 0.7);
+  assert.equal(shareFrom(0.25, 320), 0.25);
+  const found = afterWrap([{ height: 5, period: 16, direction: 320 }, { height: 4, period: 14, direction: 10 }, { height: 2, period: 12, direction: 310 }], share, wrap);
+  assert.deepEqual(found.map(s => [Number(s.height.toFixed(2)), s.direction, s.offshore.direction]), [[2, 350, 320], [2.6, 10, 10]]);
 });
 
 const row = (minute, values) => `2026 12 27 22 ${minute} ${values.map((v, k) => `${v.toFixed(3)} (${FREQS[k].toFixed(3)})`).join(" ")}\n`;
@@ -104,4 +115,11 @@ test("a swell moves from the first buoy to the shore, and is gone when it arrive
 test("swells close together share a label", () => {
   const fronts = [{ period: 13, share: 0.5 }, { period: 20, share: 0.1 }, { period: 17, share: 0.15 }, { period: 15, share: null }];
   assert.deepEqual(groupFronts(fronts, 200).map(group => group.map(f => f.period)), [[20, 17], [13]]);
+});
+
+test("the method page has the part of a swell that bends to the East Side", () => {
+  const page = readFileSync(new URL("../method.html", import.meta.url), "utf8"), { offshore_share: share, wrap } = SHORES.east;
+  assert.ok(page.includes(share.map(([, part]) => `<td>${Math.round(part * 100)}%</td>`).join("")));
+  assert.ok(page.includes(share.map(([direction]) => `<th>${direction}°`).join("</th>")));
+  assert.ok(page.includes(`from about ${wrap.from}°`) && page.includes(`under ${MIN_EXPECTED_FT} ft there`));
 });

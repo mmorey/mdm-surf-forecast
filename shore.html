@@ -173,7 +173,7 @@ import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js
 import { daylight, sunDays } from "./js/sun.js";
 import { ISLAND_BLOCKS, dialText, drawDial, isAlong, letterAt, pointer } from "./js/dial.js";
 import { RIM, placeReadings, polar, reachOf } from "./js/readings.js";
-import { isNew, MIN_EXPECTED_FT, OFFSHORE_BUOYS, SAMOA, SAMOA_DAYS_AHEAD, shareOfWay } from "./js/offshore.js";
+import { afterWrap, isNew, MIN_EXPECTED_FT, OFFSHORE_BUOYS, SAMOA, SAMOA_DAYS_AHEAD, shareOfWay } from "./js/offshore.js";
 import { drawRoute } from "./js/route.js";
 import { milesBetween, travelMs } from "./js/travel.js";
 import { dayParts, rainText, skyName, surfAt } from "./js/days.js";
@@ -287,14 +287,16 @@ const dayPart = t => {
   return `${dateOf(t) === dateOf(Date.now()) ? "Today" : local(t, { weekday: "short" })} ${hour < 6 ? "before dawn" : hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}`.replaceAll(" ", "\u00a0");
 };
 
+const swellsFrom = offshore => !offshore ? [] : shore.wrap ? afterWrap(offshore.swells, shore.offshore_share, shore.wrap) : offshore.swells;
+
 /** The way from the indicator buoy to this shore, and about where each swell on the list is now. */
 function showRoute({ offshore, samoa }) {
   if (!shore.offshore_share && !shore.samoa_share) return;
   const now = Date.now(), to = shore.buoy.at, from = shore.samoa_share ? SAMOA.at : (OFFSHORE_BUOYS.find(b => b.id === offshore?.id) ?? OFFSHORE_BUOYS[0]).at, miles = milesBetween(from, to);
   const fronts = shore.samoa_share
     ? (samoa?.peaks ?? []).map(p => ({ period: p.period, direction: samoa.direction, share: shareOfWay(p.arrives - travelMs(miles, p.period), p.arrives, now) }))
-    : (offshore?.swells ?? []).map(s => ({ period: s.period, direction: s.direction, share: shareOfWay(offshore.time, s.arrives, now) }));
-  drawRoute($("route"), { from, to, fronts, far: Boolean(shore.samoa_share), fromName: shore.samoa_share ? "American Samoa" : `Buoy ${offshore?.id ?? OFFSHORE_BUOYS[0].id}`, toName: shore.name.split(",")[0], distance: offshoreMiles(miles) });
+    : swellsFrom(offshore).map(s => ({ period: s.period, direction: s.offshore?.direction ?? s.direction, share: shareOfWay(offshore.time, s.arrives, now) }));
+  drawRoute($("route"), { from, to, fronts, far: Boolean(shore.samoa_share), wrap: shore.wrap, fromName: shore.samoa_share ? "American Samoa" : `Buoy ${offshore?.id ?? OFFSHORE_BUOYS[0].id}`, toName: shore.name.split(",")[0], distance: offshoreMiles(miles) });
 }
 
 /** The south swells that passed the buoy in American Samoa, with the height that usually reaches this shore. */
@@ -315,14 +317,17 @@ function showSamoa({ samoa, buoy }) {
 function showOffshore({ offshore, buoy }) {
   if (!shore.offshore_share) return;
   if (!offshore) return $("offshore").replaceChildren(el("p", { class: "muted" }, missing("offshore")));
-  const { id, miles, time, swells } = offshore, fresh = buoy ? swells.filter(s => isNew(s, buoy.spectrum, shore.offshore_share)) : [];
+  const { id, miles, time } = offshore, share = shore.offshore_share, { wrap } = shore, swells = swellsFrom(offshore);
+  const fresh = buoy ? swells.filter(s => wrap ? isNew({ ...s, height: s.offshore.height }, buoy.spectrum, s.height / s.offshore.height) : isNew(s, buoy.spectrum, share)) : [];
   const rows = swells.map(s => el("div", { class: "row" }, arrow(s.direction, s.kind),
     ...[heightText(s.height), sec(s.period), compass(s.direction), arrivalText(s.arrives)].map(text => el("span", {}, text))));
   $("offshore").replaceChildren(
-    el("p", { class: "muted" }, `Groundswell at buoy ${id}, ${offshoreMiles(miles)} northwest, at ${clock(time)}. The times show about when each swell reaches the ${shore.buoy.name}.`),
-    el("div", { class: "rows-ahead" }, ...(rows.length ? rows : [el("p", {}, "No groundswell is on its way from the northwest.")])),
+    el("p", { class: "muted" }, wrap ? `Northwest swell bends around Oahu and loses height. These are the heights that we expect at the ${shore.buoy.name}, from the ${clock(time)} reading at buoy ${id}, ${offshoreMiles(miles)} northwest.`
+      : `Groundswell at buoy ${id}, ${offshoreMiles(miles)} northwest, at ${clock(time)}. The times show about when each swell reaches the ${shore.buoy.name}.`),
+    el("div", { class: "rows-ahead" }, ...(rows.length ? rows : [el("p", {}, wrap ? `No northwest or north swell of ${heightText(MIN_EXPECTED_FT)} or more is on its way.` : "No groundswell is on its way from the northwest.")])),
     ...newText(fresh),
-    ...(rows.length && shore.offshore_share < 1 ? [el("p", { class: "muted" }, `Oahu shelters this side, so only about ${shore.offshore_share === 0.5 ? "half" : "a quarter"} of these heights usually reaches the ${shore.buoy.name}.${shore.key === "east" ? ` Swell from the east does not pass buoy ${id}.` : ""}`)] : []));
+    ...(wrap ? [el("p", { class: "muted" }, "Swell from the east does not pass this buoy. Look for it in the next 7 days.")]
+      : rows.length && share < 1 ? [el("p", { class: "muted" }, `Oahu shelters this side, so only about a quarter of these heights usually reaches the ${shore.buoy.name}.`)] : []));
 }
 
 function niceStep(max) { return [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find(s => max / s <= 5) || 200; }

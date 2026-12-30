@@ -6,7 +6,8 @@
 // `photo` is the area of photos/<key>-land.webp, in the same order as `box`.
 // `coast` lists place names on the shore as patterns, without marks, to sort brown water advisories by shore. Kaena Point is on two shores, so it is left out.
 // The photos are transparent over the sea, so that the wave colors show.
-// `offshore_share` is the part of a northwest swell's height at the buoys northwest of Kauai that reaches this shore's buoy. Without it, the page has no "On its way".
+// `offshore_share` is the part of a northwest swell's height at the buoys northwest of Kauai that reaches this shore's buoy, or a list of [direction at those buoys, part], in clockwise order. Without it, the page has no "On its way".
+// `wrap` is for a shore that the swell reaches only by bending around the island: the direction that it then comes `from`, and the place `around` which the map draws the way.
 // `samoa_share` is the part of a south swell's height at the buoy in American Samoa that reaches this shore's buoy. A shore with it shows those swells in "On its way" instead.
 // `big_wave` sets which waves the page counts at the buoy: higher than `feet`, with a period of `from` seconds or longer. The surf of the east side is mostly wind swell, so it counts from 6 seconds.
 // `open_sea` is the arc of directions from the buoy, clockwise, that no part of Oahu blocks.
@@ -71,7 +72,8 @@ export const SHORES = {
     coast: ["laie", "malaekahana", "kokololio", "pounders", "hauula", "punaluu", "kahana", "kaaawa", "kualoa", "kaneohe", "oneawa", "castles", "kailua", "lanikai", "bellows", "sherwoods?", "waimanalo", "kaiona", "makapuu"],
     buoy: { ndbc: "51202", cdip: "098", name: "Mokapu Point buoy", at: [-157.681, 21.415], open_sea: [317, 164] },
     big_wave: { feet: 6, from: 6 },
-    offshore_share: 0.5,
+    offshore_share: [[290, 0.3], [310, 0.35], [330, 0.45], [350, 0.55], [10, 0.65], [20, 0.7]],
+    wrap: { from: 350, around: [-157.72, 21.95] },
     beach: { name: "Kailua", faces: 60, point: "21.397,-157.730", wind_grid: "HFO/160,149" },
     winds: [{ id: "BELH1", name: "Bellows", miles: 2, side: "southeast", rows: 100 }, { id: "065HE", name: "Makapuu", miles: 8, side: "southeast", rows: 24 }],
     tide: { id: "1612376", name: "Waimanalo", miles: 5 },

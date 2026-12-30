@@ -29,35 +29,49 @@ function playOrPause(host) {
 const watcher = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => { onScreen.set(target, isIntersecting); playOrPause(target); }));
 
 /** Faint lines that travel from the place of each swell now to the shore. A longer period travels faster, as in deep water. */
-function sendAhead(lines, fronts, at) {
+function sendAhead(lines, fronts, at, turned) {
   const trips = fronts.map(({ share, period }) => TRIP_MS * (1 - share) * 16 / period), all = Math.max(...trips) + PAUSE_MS;
   lines.forEach((line, n) => {
     const { share, direction } = fronts[n], end = trips[n] / all;
     const steps = Array.from({ length: TRIP_STEPS + 1 }, (_, i) => {
-      const done = i / TRIP_STEPS, [x, y] = at(share + (1 - share) * done);
-      return { offset: end * done, opacity: 0.6 * Math.min(1, done * 5, (1 - done) * 5), transform: `translate(${x}px, ${y}px) rotate(${(direction + 180) % 360}deg)` };
+      const done = i / TRIP_STEPS, now = share + (1 - share) * done, [x, y] = at(now);
+      return { offset: end * done, opacity: 0.6 * Math.min(1, done * 5, (1 - done) * 5), transform: `translate(${x}px, ${y}px) rotate(${turned(direction, now) + 180}deg)` };
     });
     line.animate([...steps, { ...steps.at(-1), offset: 1 }], { duration: all, iterations: Infinity });
   });
 }
 
-/** The way of a swell from a buoy far out to the shore. `from` and `to` are [longitude, latitude]. `far` takes in the South Pacific. */
-export function drawRoute(host, { from, to, fronts, far, fromName, toName, distance }) {
+const BEND_FROM = 0.7;
+/** Places along the way, with a curve around `around` at its end. */
+function wayAround(from, around, to) {
+  const start = placeAlong(from, around, BEND_FROM);
+  return share => {
+    if (share <= BEND_FROM) return placeAlong(from, around, share);
+    const t = (share - BEND_FROM) / (1 - BEND_FROM);
+    return [0, 1].map(k => { const [a, b, c] = [start, around, to].map(p => k ? p[1] : east(p[0])); return (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t ** 2 * c; });
+  };
+}
+
+/** The way of a swell from a buoy far out to the shore. `from` and `to` are [longitude, latitude]. `far` takes in the South Pacific.
+ * With `wrap`, the way ends in a curve around the island. */
+export function drawRoute(host, { from, to, fronts, far, wrap, fromName, toName, distance }) {
   const key = JSON.stringify([from, to, fronts.map(f => [f.period, f.direction, f.share?.toFixed(2)]), distance, still.matches]);
   if (drawn.get(host) === key) return;
   drawn.set(host, key);
+  const along = wrap ? wayAround(from, wrap.around, to) : share => placeAlong(from, to, share);
+  const turned = (direction, share) => wrap && share > BEND_FROM ? direction + Math.max(0, (wrap.from - direction + 540) % 360 - 180) * (share - BEND_FROM) / (1 - BEND_FROM) : direction;
   const place = projection(far ? FAR : NEAR), path = points => points.map(p => place(p).map(v => v.toFixed(1)).join(" ")).join("L");
   const [x1, y1] = place(from), [x2, y2] = place(to), length = Math.hypot(x2 - x1, y2 - y1);
   const text = (x, y, words, name = "", anchor = "start") => svg("text", { x: x.toFixed(1), y: y.toFixed(1), class: name, "text-anchor": anchor }, words);
   const outlines = (far ? [...HAWAII, ...SOUTH_PACIFIC] : HAWAII).map(line => `M${path(line.split(" ").map(p => p.split(",").map(Number)))}Z`).join("");
   const [, equator] = place([0, 0]);
-  const groups = groupFronts(fronts, length), beside = place(placeAlong(from, to, far ? 0.3 : 0.5));
+  const groups = groupFronts(fronts, length), beside = place(along(far ? 0.3 : 0.5));
   const marks = groups.flatMap(group => {
     const lines = group.map(({ share, direction }) => {
-      const [x, y] = place(placeAlong(from, to, share));
-      return svg("path", { class: "front", d: FRONT, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((direction + 180) % 360).toFixed()})` });
+      const [x, y] = place(along(share));
+      return svg("path", { class: "front", d: FRONT, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((turned(direction, share) + 180) % 360).toFixed()})` });
     });
-    const [x, y] = place(placeAlong(from, to, group.at(-1).share));
+    const [x, y] = place(along(group.at(-1).share));
     return [...lines, text(x + FRONT_HALF + 6, y + 4, [...new Set(group.map(f => sec(f.period)))].join(", "), "name")];
   });
   const moving = still.matches ? [] : groups.flat(), ahead = moving.map(() => svg("path", { class: "front", d: FRONT, opacity: 0 }));
@@ -65,13 +79,13 @@ export function drawRoute(host, { from, to, fronts, far, fromName, toName, dista
   host.replaceChildren(
     ...(far ? [svg("path", { class: "equator", d: `M0 ${equator}H${WIDTH}` }), text(8, equator - 5, "Equator")] : []),
     svg("path", { class: "land", d: outlines }),
-    svg("path", { class: "way", d: `M${path(Array.from({ length: 21 }, (_, i) => placeAlong(from, to, i / 20)))}` }),
+    svg("path", { class: "way", d: `M${path(Array.from({ length: 21 }, (_, i) => along(i / 20)))}` }),
     svg("circle", { class: "place", cx: x1, cy: y1, r: 4 }), svg("circle", { class: "place", cx: x2, cy: y2, r: 4 }),
     text(beside[0] - 20, beside[1] + 14, distance, "", "end"),
     text(x1, far ? y1 + 19 : y1 - 9, fromName, "name", "middle"),
     far ? text(x2, y2 - 9, toName, "name", "middle") : text(x2 + 8, y2 - 8, toName, "name"),
     ...ahead, ...marks);
-  sendAhead(ahead, moving, share => place(placeAlong(from, to, share)));
+  sendAhead(ahead, moving, share => place(along(share)), turned);
   watcher.observe(host);
   playOrPause(host);
 }

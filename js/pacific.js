@@ -30,7 +30,7 @@ const LINES_NOTE = "The curved lines move and bend the way the strongest waves t
 const VIEWS = {
   height: { label: "Height", title: "Waves across the Pacific", scale: OCEAN, note: () => LINES_NOTE },
   period: { label: "Period", title: "Waves across the Pacific", scale: PERIOD, note: () => `The colors show the period of the strongest waves. Long periods run ahead of a storm. ${LINES_NOTE}` },
-  storms: { label: "Wind", title: "Wind and pressure over the Pacific", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
+  storms: { label: "Wind & pressure", title: "Wind and pressure over the Pacific", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
 };
 
 let view = "height", storms = null, stormsFailed = false;

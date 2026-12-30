@@ -254,7 +254,7 @@ details .readings p { margin-top: 0; }
 .views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: 0 1 460px; }
 .views button { position: relative; height: 88px; padding: 0; border: 2px solid var(--grid); border-radius: 10px; overflow: hidden; background: var(--ocean); font: inherit; cursor: pointer; }
 .views .map { position: absolute; border-radius: 0; }
-.views b { position: absolute; inset: auto 0 0; background: #0b1a30e6; color: #fff; font-size: 13px; font-weight: 500; line-height: 24px; white-space: nowrap; }
+.views b { position: absolute; inset: auto 0 0; background: #0b1a30e6; color: #fff; font-size: min(13px, 3vw); font-weight: 500; line-height: 24px; white-space: nowrap; }
 .views [aria-pressed=true] { border-color: var(--main); }
 .views [aria-pressed=true] b { background: #fff; color: #0b1a30; font-weight: 700; }
 .views button:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }

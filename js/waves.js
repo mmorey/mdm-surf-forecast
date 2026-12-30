@@ -55,6 +55,17 @@ export function nearestValue({ lats, lons }, values, step, lon, lat) {
 /** The direction the strongest waves come from. */
 export const directionAt = (grid, step, lon, lat) => nearestValue(grid, grid.directions, step, lon, lat);
 
+/** The period of the strongest waves, at the nearest point that has one. A value between two swells would belong to neither. */
+export function periodAt({ lats, lons, periods }, step, lon, lat) {
+  const x = position(lons, lon), y = position(lats, lat), i = Math.min(Math.max(0, Math.floor(x)), lons.length - 2), j = Math.min(Math.max(0, Math.floor(y)), lats.length - 2);
+  let best = null, least = Infinity;
+  for (const [column, row] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) {
+    const value = periods[(step * lats.length + row) * lons.length + column], away = Math.hypot(column - x, row - y);
+    if (value > 0 && away < least) [best, least] = [value, away];
+  }
+  return best;
+}
+
 /** The highest waves inside `area`, which is west, south, east, north. */
 export function highestIn({ lats, lons, heights }, step, [west, south, east, north]) {
   let best = { feet: 0 };
@@ -75,12 +86,20 @@ export function peaksIn({ lats, lons, heights }, step, least, apart) {
   return places.filter((p, i) => !places.slice(0, i).some(q => Math.hypot(q.lon - p.lon, q.lat - p.lat) <= apart));
 }
 
-export function spotFeet({ lats, lons, heights }, step, lon, lat) {
-  const [near, far] = SPOT_RING_MILES, across = MILES_PER_DEGREE * Math.cos(lat * Math.PI / 180);
-  let total = 0, count = 0;
+function aroundSpot({ lats, lons }, values, step, lon, lat) {
+  const [near, far] = SPOT_RING_MILES, across = MILES_PER_DEGREE * Math.cos(lat * Math.PI / 180), found = [];
   lats.forEach((y, j) => lons.forEach((x, i) => {
-    const miles = Math.hypot((y - lat) * MILES_PER_DEGREE, (x - lon) * across), metres = heights[(step * lats.length + j) * lons.length + i];
-    if (miles >= near && miles <= far && metres >= 0) { total += metres; count++; }
+    const miles = Math.hypot((y - lat) * MILES_PER_DEGREE, (x - lon) * across), value = values[(step * lats.length + j) * lons.length + i];
+    if (miles >= near && miles <= far && value >= 0) found.push(value);
   }));
-  return count ? total / count * FEET : null;
+  return found;
+}
+export function spotFeet(grid, step, lon, lat) {
+  const metres = aroundSpot(grid, grid.heights, step, lon, lat);
+  return metres.length ? metres.reduce((total, m) => total + m, 0) / metres.length * FEET : null;
+}
+/** The middle one of the periods around the spot, because the average of two swells is the period of neither. */
+export function spotPeriod(grid, step, lon, lat) {
+  const periods = aroundSpot(grid, grid.periods, step, lon, lat).sort((a, b) => a - b);
+  return periods[Math.floor(periods.length / 2)] ?? null;
 }

@@ -5,7 +5,7 @@ import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacific
 import { shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";
-import { directionAt, heightAt, highestIn, insideModel, nearestValue, peaksIn, spotFeet, stepAt, windSpeedAt } from "../js/waves.js";
+import { directionAt, heightAt, highestIn, insideModel, nearestValue, peaksIn, periodAt, spotFeet, spotPeriod, stepAt, windSpeedAt } from "../js/waves.js";
 
 const SPECTRA = `Dataset {
     Int32 waveTime[waveTime = 3];
@@ -337,9 +337,9 @@ test("nearshore waves are read from the binary reply", async () => {
   let asked;
   const waves = await loadWaves([-158.35, 21.2, -157.61, 21.75], undefined, async url => {
     asked = url;
-    return toArrayBuffer(gridReply(["shgt", "pdir"], [START, START + 3 * HOUR], lats, lons, (name, t, y, x) => name === "pdir" ? 315 : x < 5 ? NaN : 1 + t));
+    return toArrayBuffer(gridReply(["shgt", "pdir", "pper"], [START, START + 3 * HOUR], lats, lons, (name, t, y, x) => name === "pdir" ? 315 : name === "pper" ? 14 : x < 5 ? NaN : 1 + t));
   }, START);
-  assert.match(asked, /\?shgt\[\(2026-12-22T00:00:00Z\):3:\(last\)\].*,pdir\[/);
+  assert.match(asked, /\?shgt\[\(2026-12-22T00:00:00Z\):3:\(last\)\].*,pdir\[.*,pper\[/);
   assert.deepEqual(waves.times, [START, START + 3 * HOUR]);
   assert.ok(Math.abs(heightAt(waves, 1, -158, 21.5).ft - 6.56) < 0.01);
   assert.equal(heightAt(waves, 0, -158.33, 21.5), null);
@@ -349,9 +349,24 @@ test("nearshore waves are read from the binary reply", async () => {
   assert.ok(heightAt(waves, 0, waves.lons.at(-1) - 1e-6, waves.lats.at(-1) - 1e-6));
 });
 
+test("a period is always that of one swell, not an average of two", () => {
+  const lats = Array.from({ length: 21 }, (_, i) => 21.4 + i * 0.01), lons = Array.from({ length: 21 }, (_, i) => -158.1 + i * 0.01);
+  const grid = { lats, lons, periods: lats.flatMap(() => lons.map((_, i) => i < 3 ? NaN : i < 12 ? 18 : 6)) };
+  assert.equal(periodAt(grid, 0, -157.986, 21.5), 18);
+  assert.equal(periodAt(grid, 0, -157.984, 21.5), 6);
+  assert.equal(periodAt(grid, 0, -158.078, 21.5), 18);
+  assert.equal(periodAt(grid, 0, -158.095, 21.5), null);
+  assert.equal(spotPeriod(grid, 0, -158, 21.5), 18);
+});
+
+test("a reply without the period sends the page to the source", async () => {
+  const reply = toArrayBuffer(gridReply(["shgt", "pdir"], [START], [21.2, 21.3], [202, 202.1], () => 1));
+  await assert.rejects(loadWaves([-158, 21.2, -157.9, 21.3], undefined, async () => reply, START), { status: 502 });
+});
+
 test("an old nearshore run is an error", async () => {
-  const reply = toArrayBuffer(gridReply(["shgt"], [START], [21.2, 21.3], [202, 202.1], () => 1));
-  await assert.rejects(loadWaves([-158, 21.2, -157.9, 21.3], ["shgt"], async () => reply, START + HOUR), /not run recently/);
+  const reply = toArrayBuffer(gridReply(["shgt", "pdir", "pper"], [START], [21.2, 21.3], [202, 202.1], () => 1));
+  await assert.rejects(loadWaves([-158, 21.2, -157.9, 21.3], undefined, async () => reply, START + HOUR), /not run recently/);
 });
 
 test("the Pacific keeps east longitudes and has a step at the current hour", async () => {

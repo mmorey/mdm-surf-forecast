@@ -2,7 +2,6 @@
 // `model` is the area of wave data to request, in degrees. West and south must be whole steps of 0.01 from -158.35 and 21.2, so that every page uses the same model points. PacIOOS covers -158.35 to -157.6 and 21.2 to 21.75.
 // `places` give each spot a name, a position, the side of its label, and that side on a phone. `morePlaces` show only on a wide screen.
 // `firstOnPhones` are the spots that get a label first on a phone, where not every label fits.
-// `preview` is the corner of the small map: the right one, unless `preview` is "left".
 // `photo` is the area of photos/<key>-land.webp, in the same order as `box`.
 // `coast` lists place names on the shore as patterns, without marks, to sort brown water advisories by shore. Kaena Point is on two shores, so it is left out.
 // The photos are transparent over the sea, so that the wave colors show.
@@ -86,7 +85,6 @@ export const SHORES = {
       places: [["Kahuku Point", -157.982, 21.711], ["Laie", -157.913, 21.648], ["Kahana Bay", -157.874, 21.557, "left", "right"], ["Mokapu Point", -157.722, 21.459, "left"], ["Kailua", -157.734, 21.398, "left"], ["Waimanalo", -157.700, 21.340, "left"], ["Makapuu", -157.656, 21.311, "left"]],
       morePlaces: [["Punaluu", -157.883, 21.579], ["Kaaawa", -157.847, 21.548], ["Kualoa", -157.836, 21.510], ["Lanikai", -157.716, 21.392]],
       firstOnPhones: ["Kahuku Point", "Kailua", "Makapuu"],
-      preview: "left",
     },
   },
 };

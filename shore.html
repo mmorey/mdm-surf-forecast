@@ -101,10 +101,10 @@
     </div>
     <div class="map-frame">
       <div class="map" id="map"></div>
-      <button type="button" id="preview"><span class="map" id="preview-map"></span><b id="preview-name"></b></button>
     </div>
     <div class="map-key">
       <div class="scale" id="scale" aria-hidden="true"></div>
+      <div class="views" id="views" role="group" aria-label="What the map shows"></div>
     </div>
     <p class="muted" id="map-note"></p>
     <div class="linked">
@@ -162,7 +162,7 @@ import "./js/settings.js";
 import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, offshoreMiles, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
 import { moveCrests } from "./js/crests.js";
-import { VIEWS, keepView, keptView, otherView } from "./js/views.js";
+import { keepView, keptView, spotText, viewBoxes, VIEWS } from "./js/views.js";
 import { forecastCheck, loadAll } from "./js/sources.js";
 import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
 import { energyKj, shareOf, totalEnergy, wavesPerHour } from "./js/swells.js";
@@ -784,7 +784,7 @@ function showMoment() {
   showDays(t0, t1, now);
 }
 
-/** One picture of the coast. The page has two: the map and the small preview of the other view. */
+/** One picture of the coast. The page has four: the map and a small one for each view. */
 function coastPicture(host, spoken) {
   const water = el("canvas", { "aria-hidden": "true" }), land = svg("svg", { "aria-hidden": "true" }), lines = el("canvas", { "aria-hidden": "true" });
   const layer = svg("svg", spoken ? { role: "img" } : { "aria-hidden": "true" }), photo = svg("image", { preserveAspectRatio: "none", href: `photos/${shore.key}-land.webp` });
@@ -795,7 +795,12 @@ function coastPicture(host, spoken) {
   const resize = (width, height) => { [w, h] = [width, height]; crests.resize(w, h); };
   return { host, water, land, layer, photo, crests, resize, painted: null };
 }
-const MAIN = coastPicture($("map"), true), PREVIEW = coastPicture($("preview-map"), false);
+const MAIN = coastPicture($("map"), true), SMALL = viewBoxes($("views"), VIEWS, map => coastPicture(map, false), picked => {
+  view = picked;
+  keepView(view);
+  showView();
+  if (data) showMoment();
+});
 let photoProblem = "";
 MAIN.photo.addEventListener("error", () => { photoProblem = "The coastline photo could not be loaded. "; showView(); });
 
@@ -810,27 +815,23 @@ function mapFrame() {
   const height = Math.round((north - south) / scale), at = (lon, lat) => [(lon * METRES_PER_DEGREE - west) / scale, depth(lat)];
   const toLonLat = (x, y) => [(west + x * scale) / METRES_PER_DEGREE, (2 * Math.atan(Math.exp((north - y * scale) / EARTH_RADIUS)) - Math.PI / 2) * 180 / Math.PI];
 
-  for (const { land, layer, photo } of [MAIN, PREVIEW]) {
+  for (const { land, layer, photo } of [MAIN, ...SMALL.boxes.map(box => box.picture)]) {
     for (const node of [land, layer]) node.setAttribute("viewBox", `0 0 ${width} ${height}`);
     for (const [k, v] of Object.entries({ x: (photoWest - west) / scale, y: (north - photoNorth) / scale, width: (photoEast - photoWest) / scale, height: (photoNorth - photoSouth) / scale })) photo.setAttribute(k, v);
   }
-  const small = { width: narrow ? 106 : 180, x: 8 }, gap = small.x;
-  small.height = Math.round(small.width * height / width);
-  small.y = height - gap - small.height;
-  if (COAST.preview !== "left") small.x = width - gap - small.width;
   $("map").style.height = `${height}px`;
-  $("preview").style.cssText = `left: ${small.x}px; top: ${small.y}px; width: ${small.width}px; height: ${small.height}px`;
-  mapped = { width, height, narrow, at, toLonLat, preview: small };
+  mapped = { width, height, narrow, at, toLonLat };
   MAIN.resize(width, height);
-  PREVIEW.resize(small.width, small.height);
+  const small = SMALL.fit(height / width);
+  for (const { picture } of SMALL.boxes) picture.resize(...small);
   return mapped;
 }
 
-function paintWater(picture, step, { width, height, toLonLat }) {
-  const key = [data.waves?.times[step], width, isMetric()].join();
+function paintWater(picture, view, step, { width, height, toLonLat }) {
+  const key = [data.waves?.times[step], width, isMetric(), view].join();
   if (key === picture.painted) return;
   picture.painted = key;
-  paintBands(picture.water, data.waves, step, width, height, toLonLat);
+  paintBands(picture.water, data.waves, step, width, height, toLonLat, VIEWS[view].scale);
 }
 
 const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -840,18 +841,18 @@ function drawPlaces(layer, { width, narrow, at }, taken, step) {
   const first = ([name]) => COAST.firstOnPhones.includes(name) ? 0 : 1, places = narrow ? COAST.places.toSorted((a, b) => first(a) - first(b)) : [...COAST.places, ...COAST.morePlaces], said = [];
   const spots = places.map(([name, lon, lat, wideSide = "right", phoneSide = wideSide]) => {
     const [x, y] = at(lon, lat);
-    return { name, x, y, side: narrow ? phoneSide : wideSide, feet: step == null ? null : spotFeet(data.waves, step, lon, lat), dot: { x: x - 4, y: y - 4, width: 8, height: 8 } };
+    return { name, x, y, side: narrow ? phoneSide : wideSide, found: step == null ? null : spotText(data.waves, step, lon, lat, narrow, view), dot: { x: x - 4, y: y - 4, width: 8, height: 8 } };
   });
-  for (const { name, x, y, side, feet, dot } of spots) {
+  for (const { name, x, y, side, found, dot } of spots) {
     for (const [dx, dy, anchor] of new Set([side, ...Object.keys(SIDES)].map(s => SIDES[s]))) {
       const text = svg("text", { x: x + dx, y: y + dy, "text-anchor": anchor }, narrow ? name.replace(/ (Bay|Beach)$/, "") : name);
-      if (feet != null) text.append(" ", svg("tspan", { class: "period" }, heightText(feet)));
+      if (found) text.append(" ", svg("tspan", { class: "period" }, found));
       layer.append(text);
       const box = text.getBBox();
       if (box.x < 3 || box.x + box.width > width - 3 || taken.some(t => overlap(t, box))) { text.remove(); continue; }
       layer.append(svg("circle", { cx: x, cy: y, r: 3, fill: "#fff" }));
       taken.push(box, dot);
-      if (feet != null) said.push(`${name} ${heightText(feet)}`);
+      if (found) said.push(`${name} ${found}`);
       break;
     }
   }
@@ -872,14 +873,14 @@ function drawBuoy(layer, { width, at }, taken) {
 
 function showMap(t) {
   const map = mapFrame(), step = data.waves ? stepAt(data.waves, t) : null;
-  for (const [picture, shown] of [[MAIN, view], [PREVIEW, otherView(view)]]) {
-    const colored = shown === "waves";
+  for (const [picture, shown] of [[MAIN, view], ...SMALL.boxes.map(box => [box.picture, box.view])]) {
+    const { colored } = VIEWS[shown];
     picture.water.style.visibility = colored ? "" : "hidden";
     picture.host.classList.toggle("lines", !colored);
     picture.crests.show(data.waves, colored ? null : step);
-    if (colored) paintWater(picture, step, map);
+    if (colored) paintWater(picture, shown, step, map);
   }
-  const { layer } = MAIN, taken = [map.preview];
+  const { layer } = MAIN, taken = [];
   layer.replaceChildren();
   const problem = step != null ? "" : data.waves ? "No wave model data for this time" : missing("waves");
   if (problem) {
@@ -887,9 +888,9 @@ function showMap(t) {
     layer.append(text);
     taken.push(text.getBBox());
   }
-  const heights = drawPlaces(layer, map, taken, step);
+  const spots = drawPlaces(layer, map, taken, step);
   drawBuoy(layer, map, taken);
-  layer.setAttribute("aria-label", `${VIEWS[view].name}, ${shore.name}. ${problem || `Wave height ${aboutAMile()} offshore: ${heights.join(", ")}`}.`);
+  layer.setAttribute("aria-label", `${VIEWS[view].name}, ${shore.name}. ${problem || `Waves ${aboutAMile()} offshore: ${spots.join(", ")}`}.`);
 }
 
 function showCompass(swells, strongest, breeze) {
@@ -911,10 +912,9 @@ function showCompass(swells, strongest, breeze) {
 }
 
 function showView() {
-  const other = VIEWS[otherView(view)].name;
-  $("preview-name").textContent = other;
-  $("preview").setAttribute("aria-label", `Show ${other.toLowerCase()}`);
-  $("map-note").textContent = `${photoProblem}${VIEWS[view].note} Each spot shows the height ${aboutAMile()} offshore, not the size of breaking waves. The model reaches about 6 days ahead.`;
+  showScale($("scale"), VIEWS[view].scale);
+  SMALL.mark(view);
+  $("map-note").textContent = `${photoProblem}${VIEWS[view].note} Each spot shows the waves ${aboutAMile()} offshore, not the size of breaking waves. The model reaches about 6 days ahead.`;
 }
 
 function lineKey({ color, dash }) {
@@ -987,23 +987,15 @@ document.title = `${shore.name} surf report`;
 if (!shore.offshore_share && !shore.samoa_share) $("on-its-way").remove();
 holdWarnings();
 placeTimeline();
-showScale();
 showView();
 for (const link of $("method").children) link.search = location.search;
 $("wind-note").textContent = `Measured at ${shore.winds[0].name}, then the forecast for ${shore.beach.name}`;
 $("tide-note").textContent = `Predicted height at ${shore.tide.name}.`;
 addEventListener("unitschange", () => {
-  showScale();
   showView();
   if (data) show(data);
 });
 $("time-slider").addEventListener("input", e => { picked = Number(e.target.value); showMoment(); });
-$("preview").addEventListener("click", () => {
-  view = otherView(view);
-  keepView(view);
-  showView();
-  if (data) showMoment();
-});
 $("time-now").addEventListener("click", () => { picked = null; showMoment(); $("time-slider").focus(); });
 $("all-readings").addEventListener("toggle", () => { if (data) showSpectrum(data); });
 let resizing;

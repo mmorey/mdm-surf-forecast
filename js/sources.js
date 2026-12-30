@@ -1,6 +1,6 @@
 import { DAYS_BEFORE } from "./check.js";
 import { expectedFromSamoa, OFFSHORE_BUOYS, OLDEST_HOURS, SAMOA, SAMOA_OLDEST_HOURS, swellsOnTheirWay } from "./offshore.js";
-import { buoyText, bulletinText, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, wavesUrl } from "./origins.js";
+import { buoyText, bulletinText, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl } from "./origins.js";
 import { parseBulletin, parseBuoy, parseGrids, parseHeights, parseSpectra, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import { cached, recall, recallEntry, remember } from "./store.js";
 import * as swells from "./swells.js";
@@ -47,15 +47,16 @@ const loadHeights = async ({ cdip }, hours) => parseHeights(await heightsText(cd
 export const loadForecast = async ({ ndbc }, read = fetchText, now = Date.now()) => parseBulletin(await bulletinText(ndbc, read, now));
 const loadForecastFast = ({ ndbc }) => helped(helperPath.forecast(ndbc), "text", parseBulletin, () => bulletinText(ndbc, fetchText, Date.now()));
 
-const WAVE_NAMES = ["shgt", "pdir"];
 /** `area` is west, south, east, north in degrees. */
 export const loadWaves = async (area, names = WAVE_NAMES, read = fetchBytes, now = Date.now()) => readWaves(parseGrids(await read(wavesUrl(area, names, now))), now);
 const loadWavesFast = area => helped(helperPath.waves(area), "arrayBuffer", bytes => readWaves(parseGrids(bytes)), () => fetchBytes(wavesUrl(area, WAVE_NAMES, Date.now())));
 
-export function readWaves({ shgt, pdir }, now = Date.now()) {
+export function readWaves({ shgt, pdir, pper }, now = Date.now()) {
+  // Our helper can still have a reply from before it asked for the period. The status sends the page to the source, without a rest for the helper.
+  if (!pper) throw Object.assign(new Error("the reply has no wave period"), { status: 502 });
   const times = shgt.time.map(t => t * 1000);
   if (times.at(-1) < now) throw new Error("the nearshore wave model has not run recently");
-  return { times, lats: shgt.latitude, lons: shgt.longitude.map(lon => lon - 360), heights: shgt.values, directions: pdir?.values };
+  return { times, lats: shgt.latitude, lons: shgt.longitude.map(lon => lon - 360), heights: shgt.values, directions: pdir.values, periods: pper.values };
 }
 
 // The model runs once a day and its server is small, so the pages share one reply and do not ask again for a while.
@@ -105,6 +106,8 @@ const alongside = (key, fields, read) => async waves => {
   return latest;
 };
 export const pacificDirections = alongside("pacific directions", "directions", readPacificDirections);
+/** The period of the strongest waves, at every point of the heights. */
+export const pacificPeriods = alongside("pacific periods", "periods", ({ Tper }) => ({ lats: Tper.latitude, lons: Tper.longitude, periods: Tper.values }));
 export const pacificStorms = alongside("pacific storms", "storms", readStorms);
 
 /** What the buoy measured in the last 5 days, and the forecasts from 1, 3 and 5 days ago. */

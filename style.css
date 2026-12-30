@@ -247,17 +247,20 @@ details .readings p { margin-top: 0; }
 .map text { fill: #fff; stroke: #0b1a30; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; font-size: 13px; }
 .map > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-frame { position: relative; margin-top: 10px; }
-:is(#preview, #ocean-preview) { position: absolute; padding: 0; border: 2px solid #fff; border-radius: 10px; overflow: hidden; background: var(--ocean); box-shadow: 0 2px 10px #0008; font: inherit; cursor: pointer; }
-/* The lines use the colors of the wave heights, and the darkest ones need a darker sea. */
+/* The lines use the same colors as the height view, and the darkest ones need a darker sea. */
 .map.lines { background: #07111f; }
-:is(#preview, #ocean-preview) .map { display: block; height: 100%; border-radius: 0; }
-:is(#preview, #ocean-preview) b { position: absolute; inset: auto 0 0; background: #0b1a30e6; color: #fff; font-size: 13px; line-height: 24px; white-space: nowrap; }
-:is(#preview, #ocean-preview):focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
-.map-key { display: grid; align-items: center; min-height: 40px; }
-.map-key [hidden] { display: none; }
-.map-key .scale { margin: 0; }
+.map-key { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 10px 0 8px; }
+.map-key .scale { flex: 1 1 300px; margin: 0; }
+.views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: 0 1 460px; }
+.views button { position: relative; height: 88px; padding: 0; border: 2px solid var(--grid); border-radius: 10px; overflow: hidden; background: var(--ocean); font: inherit; cursor: pointer; }
+.views .map { position: absolute; border-radius: 0; }
+.views b { position: absolute; inset: auto 0 0; background: #0b1a30e6; color: #fff; font-size: 13px; font-weight: 500; line-height: 24px; white-space: nowrap; }
+.views [aria-pressed=true] { border-color: var(--main); }
+.views [aria-pressed=true] b { background: #fff; color: #0b1a30; font-weight: 700; }
+.views button:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+@media (max-width: 600px) { .views { flex: 1 0 100%; } }
 .map .big { font-size: 17px; font-weight: 600; }
-.map + p { margin-top: 8px; }
+:is(.map, .map-key) + p { margin-top: 8px; }
 .map .period { font-weight: 600; font-size: 14px; }
 .time { margin: 12px 0 4px; }
 .ocean circle { fill: #fff; stroke: #0b1a30; stroke-width: 1.5px; }

@@ -1,7 +1,7 @@
 import { colorOf } from "./bands.js";
 import { directionAt, heightAt, insideModel } from "./waves.js";
 
-const AREA_PER_CREST = 900;
+const AREA_PER_CREST = 900, FEWEST = 45;
 const SPEED = 16;
 const FADE_SECONDS = 0.5;
 const MIN_SEA = 0.6;
@@ -57,7 +57,7 @@ export function moveCrests(canvas, toLonLat) {
       [width, height] = [w, h];
       [canvas.width, canvas.height] = [w * ratio, h * ratio];
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      crests = Array.from({ length: Math.round(w * h / AREA_PER_CREST) }, () => fresh(Math.random() * 2));
+      crests = Array.from({ length: Math.max(FEWEST, Math.round(w * h / AREA_PER_CREST)) }, () => fresh(Math.random() * 2));
       run();
     },
     show(newWaves, newStep) {

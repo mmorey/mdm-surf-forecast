@@ -1,5 +1,5 @@
 // A Cloudflare Worker that keeps the slow sources ready for the site, and passes on two buoys of NDBC, which does not allow browser requests.
-import { buoyText, bulletinText, FROM_SAMOA, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, oceanStart, oceanUrl, THINNED, wavesUrl } from "../js/origins.js";
+import { buoyText, bulletinText, FROM_SAMOA, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl } from "../js/origins.js";
 import { OFFSHORE_BUOYS, SAMOA } from "../js/offshore.js";
 import { SHORES } from "../js/shores.js";
 
@@ -36,11 +36,11 @@ const routes = new Map([
   [helperPath.buoy(SAMOA.cdip, FROM_SAMOA), { keep: 30 * MINUTE, load: () => buoyText(SAMOA.cdip, FROM_SAMOA, text) }],
 ]);
 const forecasts = new Map(buoys.map(({ ndbc }) => [helperPath.forecast(ndbc), { keep: 10 * MINUTE, store: 6 * HOUR, load: () => bulletinText(ndbc, text, Date.now()) }]));
-const maps = new Map(areas.map(area => [helperPath.waves(area), { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(wavesUrl(area, ["shgt", "pdir"], Date.now())) }]));
+const maps = new Map(areas.map(area => [helperPath.waves(area), { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(wavesUrl(area, WAVE_NAMES, Date.now())) }]));
 
 /** The Pacific paths hold a start time. Only the current one and its neighbors exist, so that nobody can ask for any other. */
 function oceanRoute(path) {
-  const [, fields, hours] = path.match(/^\/pacific\/(heights|directions|storms)\/(\d+)$/) ?? [];
+  const [, fields, hours] = path.match(/^\/pacific\/(heights|directions|periods|storms)\/(\d+)$/) ?? [];
   if (!fields || Math.abs(hours * HOUR_MS - oceanStart(Date.now())) > 6 * HOUR_MS || hours % 3) return;
   return { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(oceanUrl(fields, hours * HOUR_MS)) };
 }

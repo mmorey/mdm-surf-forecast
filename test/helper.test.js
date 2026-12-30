@@ -61,7 +61,7 @@ test("the timers store the maps and the forecasts, and a source that fails keeps
   assert.deepEqual([...kept.keys()], Object.values(SHORES).map(s => `/forecast/${s.buoy.ndbc}`));
   await worker.scheduled({ cron: mapsTimer }, env);
   const start = oceanStart(Date.now()) / HOUR;
-  for (const path of ["/waves/-158.35,21.2,-157.605,21.75", `/pacific/heights/${start}`, `/pacific/directions/${start}`, `/pacific/storms/${start}`]) assert.ok(kept.has(path), path);
+  for (const path of ["/waves/-158.35,21.2,-157.605,21.75", `/pacific/heights/${start}`, `/pacific/directions/${start}`, `/pacific/periods/${start}`, `/pacific/storms/${start}`]) assert.ok(kept.has(path), path);
   source.mock.mockImplementation(async () => new Response("", { status: 503 }));
   await worker.scheduled({ cron: forecastTimer }, env);
   const reply = await ask("/forecast/51201");

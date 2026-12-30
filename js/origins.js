@@ -61,6 +61,8 @@ export async function bulletinText(ndbc, read, now) {
 
 const toSecond = t => new Date(t).toISOString().slice(0, 19);
 
+/** Height, and the direction and period of the strongest waves. */
+export const WAVE_NAMES = ["shgt", "pdir", "pper"];
 /** The nearshore model has a point every 0.005 degrees, and we take every second one. */
 export function wavesUrl([west, south, east, north], names, now) {
   const from = toSecond(Math.floor(now / HOUR - HISTORY_HOURS) * HOUR);
@@ -73,9 +75,9 @@ const OCEAN_START_HOURS = 3;
 /** The first time on the Pacific map. The steps from here include a time at most 3 hours before `now`. */
 export const oceanStart = now => Math.floor(now / HOUR / OCEAN_START_HOURS) * OCEAN_START_HOURS * HOUR - HISTORY_HOURS * HOUR;
 
-/** The ocean model has a point every half degree and every hour. We take every second point for the heights, and one every 4 degrees for the arrows.
+/** The ocean model has a point every half degree and every hour. We take every second point for the heights, and one every 4 degrees for the directions. The detailed periods are only for the colors.
  * The server cannot thin out one field more than another in the same request. */
-export const OCEAN_FIELDS = { heights: { names: ["Thgt"], every: 2 }, directions: { names: ["Tdir", "Tper"], every: 8 }, storms: { names: ["ugrd10m", "vgrd10m", "prmslmsl"], every: 4 } };
+export const OCEAN_FIELDS = { heights: { names: ["Thgt"], every: 2 }, directions: { names: ["Tdir", "Tper"], every: 8 }, periods: { names: ["Tper"], every: 2 }, storms: { names: ["ugrd10m", "vgrd10m", "prmslmsl"], every: 4 } };
 const WEATHER_STEP_HOURS = 3;
 export function oceanUrl(fields, start) {
   const { names, every } = OCEAN_FIELDS[fields], [west, south, east, north] = PACIFIC;

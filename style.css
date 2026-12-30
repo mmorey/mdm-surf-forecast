@@ -140,7 +140,6 @@ a { color: inherit; }
 #now-tide { justify-self: end; }
 #compared { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 28px; margin: 12px 0; font-size: 15px; }
 #compared p { margin: 0; }
-#compared .muted { flex-basis: 100%; text-align: center; }
 .tide-curve { display: inline-block; width: 48px; height: 28px; margin-left: 6px; vertical-align: -2px; }
 .part .arrow { display: inline-block; width: 18px; height: 18px; margin-right: 4px; vertical-align: -4px; }
 .days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 12px 0 0; border-radius: 12px 12px 0 0; background: var(--page); }
@@ -282,10 +281,11 @@ details p { margin-top: 10px; font-size: 15px; }
   .now { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 16px; margin-top: 8px; }
   .now strong { font-size: 28px; }
   #now-dial { grid-area: 2 / 1 / auto / span 2; }
-  #now-compass { max-width: 340px; margin: 0 auto; }
-  #compared { display: grid; justify-content: start; }
+  /* What is left of the screen after everything else down to the end of the closed box, and 40px for the Home Screen bar, so that the whole box shows at once. */
+  #now-compass { max-width: clamp(260px, 100svh - 530px, 340px); margin: 0 auto; }
+  #compared { display: grid; justify-content: start; margin: 8px 0; }
   #compared p { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
-  #compared .muted { display: block; text-align: left; }
+  .wide-only { display: none; }
   .parts { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .part { display: grid; grid-template-columns: 94px minmax(0, 1fr); padding: 10px 0; border-top: 1px solid var(--grid); }
   .part > div:last-child { margin-top: 0; }

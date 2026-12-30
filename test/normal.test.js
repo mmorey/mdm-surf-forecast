@@ -18,11 +18,11 @@ test("every buoy has rising limits for every month", () => {
 });
 
 test("a reading is compared with the same month", () => {
-  const at = feet => describeNormal(higherThan("106", "height", DECEMBER, feet));
-  assert.equal(at(30), "Higher than 99%");
-  assert.equal(at(10.8), "Higher than about 90%");
-  assert.equal(at(6.8), "Close to normal");
-  assert.equal(at(1), "Lower than about 95%");
+  const at = feet => describeNormal(higherThan("106", "height", DECEMBER, feet), "December");
+  assert.equal(at(30), "Above 99% of December readings");
+  assert.equal(at(10.8), "Above 90% of December readings");
+  assert.equal(at(6.8), "Close to normal for December");
+  assert.equal(at(1), "Below 95% of December readings");
   assert.ok(higherThan("106", "energy", JULY, 800) > higherThan("106", "energy", DECEMBER, 800));
 });
 

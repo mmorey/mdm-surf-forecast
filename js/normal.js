@@ -8,12 +8,11 @@ export function higherThan(cdip, name, month, value) {
   return above < 0 ? 0 : SHARES[above];
 }
 
-/** The table has steps of 5%, so the text says "about". */
-export function describeNormal(share) {
-  if (share === 99) return "Higher than 99%";
-  if (share >= 60) return `Higher than about ${share}%`;
-  if (share >= 40) return "Close to normal";
-  return `Lower than about ${95 - share}%`;
+export function describeNormal(share, monthName) {
+  const readings = `${monthName} readings`;
+  if (share >= 60) return `Above ${share}% of ${readings}`;
+  if (share >= 40) return `Close to normal for ${monthName}`;
+  return `Below ${95 - share}% of ${readings}`;
 }
 
 /** The estimate comes from one half hour of waves, so it gets no more digits than it deserves. */

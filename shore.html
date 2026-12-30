@@ -56,7 +56,7 @@
       <div id="now-surf"></div>
       <div id="now-tide"></div>
       <div id="now-dial">
-        <p class="muted">Swell and wind</p>
+        <p class="muted wide-only">Swell and wind</p>
         <svg class="dial" id="now-compass" viewBox="-160 -162 320 324" role="img"></svg>
         <p class="muted" id="now-wind"></p>
       </div>
@@ -219,19 +219,18 @@ function showNow({ buoy, surf_heights: surf, tide }) {
   else fill("now-tide", "Tide", ["–"], missing("tide"));
   showNowCompass(buoy, windNow(data));
   showCompared(buoy);
-  $("right-now-note").textContent = `Surf is for all ${shore.facing.toLowerCase()}-facing shores, from trough to crest.${surf ? ` Issued ${dayAndTime(surf.issued)}.` : ""} Swell is in open water at the ${shore.buoy.name} (${shore.buoy.ndbc})${buoy ? `, ${clock(Date.parse(buoy.time))}` : ""}.`;
+  $("right-now-note").textContent = `Surf is for all ${shore.facing.toLowerCase()}-facing shores, from trough to crest.${surf ? ` Issued ${dayAndTime(surf.issued)}.` : ""} Swell is in open water at the ${shore.buoy.name} (${shore.buoy.ndbc})${buoy ? `, ${clock(Date.parse(buoy.time))}` : ""}. The comparison uses its readings since ${sinceYear(shore.buoy.cdip)}, and big waves are counted there too.`;
 }
 
 function showCompared(buoy) {
-  const { cdip } = shore.buoy, { feet, from } = shore.big_wave, t = buoy ? Date.parse(buoy.time) : Date.now(), month = Number(local(t, { month: "numeric" })) - 1;
-  const normal = (name, value) => describeNormal(higherThan(cdip, name, month, value));
+  const { cdip } = shore.buoy, { feet, from } = shore.big_wave, t = buoy ? Date.parse(buoy.time) : Date.now(), month = Number(local(t, { month: "numeric" })) - 1, monthName = local(t, { month: "long" });
+  const normal = (name, value) => describeNormal(higherThan(cdip, name, month, value), monthName);
   const facts = [
     ["Wave height", buoy && normal("height", buoy.height)],
     ["Energy", buoy && normal("energy", totalEnergy(buoy.spectrum))],
     ["Big waves", buoy && `${roughCount(wavesPerHour(buoy.spectrum, feet, from))} an hour over ${roughHeight(feet)}`],
   ];
-  $("compared").replaceChildren(el("p", { class: "muted" }, `Buoy compared with ${local(t, { month: "long" })} since ${sinceYear(cdip)}`),
-    ...facts.map(([label, value]) => el("p", {}, `${label} `, el("b", {}, value || missing("buoy")))));
+  $("compared").replaceChildren(...facts.map(([label, value]) => el("p", {}, `${label} `, el("b", {}, value || missing("buoy")))));
 }
 
 /** From the last high or low tide to the next one, with a dot for now. */

@@ -71,6 +71,7 @@ The site must work without the Worker, so a new source must allow requests from 
 
 - `js/swells.js` splits the buoy spectrum into swells with our own method. The forecast does not use the split, because NOAA's model already lists separate swells.
 - The settings at the top of `js/swells.js` were chosen by comparison with many buoy readings. The comments there give the results. Do not tune them by eye.
+- `js/normals.js` holds the past wave heights and energies of the four buoys by month. `node tools/normals.mjs` writes it from the CDIP archive, so do not edit it by hand. Run it again after a change to a buoy or to `totalEnergy`. `big_wave` in `js/shores.js` sets which waves the "Big waves" fact counts.
 - Swell kinds are `main` (groundswell, 10 s or longer), `wind` (wind swell, 6 to 10 s) and `chop` (under 6 s).
 - `js/outlook.js` finds swell events in the forecast, for the bars and sentences in "Next 7 days".
 

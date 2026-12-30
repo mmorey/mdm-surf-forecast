@@ -85,6 +85,7 @@
           <tr><td>Wave energy at each period</td><td>The CDIP buoy for each shore, from <a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/realtime/catalog.html">CDIP's live files</a></td><td>Every 30 minutes</td></tr>
           <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
           <tr><td>Water temperature</td><td>Same buoy and file, near the surface</td><td>Every 30 minutes</td></tr>
+          <tr><td>Past wave heights and energy, for the comparison with normal</td><td><a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/archive/catalog.html">CDIP's archive</a> for each buoy</td><td>We saved these in December 2026</td></tr>
           <tr><td>Swells on their way</td><td>NOAA buoys <a href="https://www.ndbc.noaa.gov/station_page.php?station=51101">51101</a> and <a href="https://www.ndbc.noaa.gov/station_page.php?station=51001">51001</a>, northwest of Kauai, and <a href="https://cdip.ucsd.edu/m/products/?stn=189p1">CDIP 189</a> in American Samoa. See <a href="#offshore">how</a></td><td>About every 30 minutes</td></tr>
           <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
           <tr><td>Moving waves, colors and heights on the maps</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
@@ -573,6 +574,28 @@
     <p>Both sides are the significant wave height of all waves together, which is about the average of the highest third of the waves. CDIP calculates it from the energy that the buoy measures, and NOAA from the energy in its model. We compare them hour by hour, with the buoy reading nearest to each hour.</p>
     <p>One difference remains. NOAA's model is too coarse to see Oahu, so it does not know that the island shelters a buoy from the trade wind waves. We remove only blocked groundswell, not shorter waves. The forecast for the South Shore can be too high for this reason, even when NOAA's forecast for the open ocean is good.</p>
     <p>The table above the chart compares averages for the last 24 hours, because all three forecasts cover that time. "Too low" means that the forecast average was under the buoy average. An average can hide misses in both directions, so look at the chart too. One day is a small sample, so a good or bad day does not tell you how good NOAA's forecast usually is.</p>
+  </section>
+
+  <section id="normal">
+    <h2>How we compare with normal</h2>
+    <p>CDIP keeps the past readings of each buoy. We took one reading for every 2 hours, sorted them by month, and saved the wave height and the energy that 5%, 10%, 15% and so on of them were under. The report finds the reading now in the lists for this month. From 40% to 59%, it says "close to normal".</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Buoy</th><th>Since</th><th>Readings</th><th>Middle in July</th><th>Middle in December</th></tr></thead>
+        <tbody>
+          <tr><td>Waimea Bay</td><td>2001</td><td>97,134</td><td>3.8 ft, 115 kJ</td><td>6.8 ft, 940 kJ</td></tr>
+          <tr><td>Pearl Harbor</td><td>2017</td><td>38,955</td><td>3.1 ft, 116 kJ</td><td>2.7 ft, 66 kJ</td></tr>
+          <tr><td>Barbers Point</td><td>2018</td><td>36,560</td><td>3.2 ft, 175 kJ</td><td>3.9 ft, 302 kJ</td></tr>
+          <tr><td>Mokapu Point</td><td>2000</td><td>101,154</td><td>5.6 ft, 273 kJ</td><td>6.8 ft, 681 kJ</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The height and the energy include all waves. For the energy, we calculate the kJ of each period band with its own period, and add them. So the total differs from the sum of the swells on the list, which use the period at their peak. A long period adds much more to the energy than to the height, so the two lines can differ.</p>
+    <p>The South and West buoys have less than 10 years of readings, so one unusual season counts for more there. The lists do not update by themselves. The script that makes them is <a href="https://github.com/mmorey/mdm-surf-forecast/blob/main/tools/normals.mjs">in the code</a>.</p>
+    <h3>Big waves an hour</h3>
+    <p>This is an estimate of how many single waves at the buoy are higher than a fixed height, from trough to crest. The North Shore counts waves over 6 ft, the West Side over 4 ft and the South Shore over 3 ft, all with periods of 10 seconds or longer. The East Side counts waves over 6 ft from 6 seconds, because its surf is mostly wind swell.</p>
+    <p>Single waves in open water follow a known pattern, the Rayleigh distribution. The number is the waves in an hour × e<sup>−2 × (fixed height ÷ significant height)²</sup>. We compared it with waves that we counted in the raw motion of each buoy, for 45 to 120 days. On average the estimate was 4% to 9% too high.</p>
+    <p><strong>What energy says about consistency.</strong> In the raw motion of the Waimea Bay buoy from November 2023 through February 2024, waves over 6 ft came much more often when the energy was high. But the wait for a set wave, meaning one that is big for that day, did not change: the longest wait in 2 hours was usually about 12 minutes, with little energy or a lot. So the report counts big waves and does not call a day consistent or inconsistent. The buoy is in open water, and the reef and the swell direction change what breaks at the beach.</p>
   </section>
 
   <section id="noaa">

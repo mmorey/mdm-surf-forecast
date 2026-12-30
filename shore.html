@@ -61,6 +61,7 @@
         <p class="muted" id="now-wind"></p>
       </div>
     </div>
+    <div id="compared"></div>
     <details id="all-readings">
       <summary>All readings and energy chart</summary>
       <div class="readings">
@@ -164,7 +165,8 @@ import { moveCrests } from "./js/crests.js";
 import { VIEWS, keepView, keptView, otherView } from "./js/views.js";
 import { forecastCheck, loadAll } from "./js/sources.js";
 import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
-import { shareOf } from "./js/swells.js";
+import { shareOf, totalEnergy, wavesPerHour } from "./js/swells.js";
+import { describeNormal, higherThan, roughCount, sinceYear } from "./js/normal.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { spotFeet, stepAt } from "./js/waves.js";
 import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
@@ -216,7 +218,20 @@ function showNow({ buoy, surf_heights: surf, tide }) {
   if (level) fill("now-tide", "Tide", [tideText(level.height), tideCurve(turns, now)], `${level.rising ? "High" : "Low"} ${tideText(level.next[0].height)} at ${clock(level.next[0].t)}`);
   else fill("now-tide", "Tide", ["–"], missing("tide"));
   showNowCompass(buoy, windNow(data));
+  showCompared(buoy);
   $("right-now-note").textContent = `Surf is for all ${shore.facing.toLowerCase()}-facing shores, from trough to crest.${surf ? ` Issued ${dayAndTime(surf.issued)}.` : ""} Swell is in open water at the ${shore.buoy.name} (${shore.buoy.ndbc})${buoy ? `, ${clock(Date.parse(buoy.time))}` : ""}.`;
+}
+
+function showCompared(buoy) {
+  const { cdip } = shore.buoy, { feet, from } = shore.big_wave, t = buoy ? Date.parse(buoy.time) : Date.now(), month = Number(local(t, { month: "numeric" })) - 1;
+  const normal = (name, value) => describeNormal(higherThan(cdip, name, month, value));
+  const facts = [
+    ["Wave height", buoy && normal("height", buoy.height)],
+    ["Energy", buoy && normal("energy", totalEnergy(buoy.spectrum))],
+    ["Big waves", buoy && `${roughCount(wavesPerHour(buoy.spectrum, feet, from))} an hour over ${roughHeight(feet)}`],
+  ];
+  $("compared").replaceChildren(el("p", { class: "muted" }, `Buoy compared with ${local(t, { month: "long" })} since ${sinceYear(cdip)}`),
+    ...facts.map(([label, value]) => el("p", {}, `${label} `, el("b", {}, value || missing("buoy")))));
 }
 
 /** From the last high or low tide to the next one, with a dot for now. */

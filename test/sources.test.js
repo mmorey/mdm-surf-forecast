@@ -4,6 +4,7 @@ import { ISLAND } from "../js/origins.js";
 import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadStorms, loadWaves, preloadShores, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { readHealthDepartment, readSafeToSwim, shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
+import { shareFrom } from "../js/offshore.js";
 import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";
 import { directionAt, heightAt, highestIn, insideModel, nearestValue, peaksIn, periodAt, spotFeet, spotPeriod, stepAt, windSpeedAt } from "../js/waves.js";
 
@@ -127,12 +128,20 @@ test("wind forecast periods expand to hours", () => {
 test("model swells that would cross the island are left out", () => {
   const swell = (metres, direction, period = 15) => ({ metres, period, direction });
   const hours = [{ time: "", metres: 5, swells: [swell(3, 190), swell(4, 320)] }];
-  const south = readForecast({ cycle: "", hours }, SHORES.south.buoy.open_sea).hours[0];
+  const south = readForecast({ cycle: "", hours }, SHORES.south.buoy).hours[0];
   assert.deepEqual([south.swells.map(s => s.direction), Math.round(south.height / 0.328084)], [[190], 30]);
-  const north = readForecast({ cycle: "", hours }, SHORES.north.buoy.open_sea).hours[0];
+  const north = readForecast({ cycle: "", hours }, SHORES.north.buoy).hours[0];
   assert.deepEqual(north.swells.map(s => s.direction), [320]);
-  const chop = readForecast({ cycle: "", hours: [{ time: "", metres: 1, swells: [swell(1, 320, 5)] }] }, SHORES.south.buoy.open_sea).hours[0];
+  const chop = readForecast({ cycle: "", hours: [{ time: "", metres: 1, swells: [swell(1, 320, 5)] }] }, SHORES.south.buoy).hours[0];
   assert.equal(chop.swells.length, 1);
+});
+
+test("trade wind swell is lower at the south shore, and south swell keeps its height", () => {
+  const hours = [{ time: "", metres: 2.5, swells: [{ metres: 2, period: 7, direction: 74 }, { metres: 1.5, period: 16, direction: 190 }] }];
+  const metres = shore => { const [hour] = readForecast({ cycle: "", hours }, SHORES[shore].buoy).hours; return [hour.height, ...hour.swells.map(s => s.height)].map(h => Math.round(h * 30.48) / 100); };
+  assert.deepEqual(metres("south"), [1.8, 1.5, 1]);
+  assert.deepEqual(metres("east"), [2.5, 1.5, 2]);
+  for (let direction = 100; direction <= 285; direction += 5) assert.equal(shareFrom(SHORES.south.buoy.lee_share, direction), 1);
 });
 
 test("reads high and low tides", () => {

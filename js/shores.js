@@ -10,6 +10,8 @@
 // `samoa_share` is the part of a south swell's height at the buoy in American Samoa that reaches this shore's buoy. A shore with it shows those swells in "On its way" instead.
 // `big_wave` sets which waves the page counts at the buoy: higher than `feet`, with a period of `from` seconds or longer. The surf of the east side is mostly wind swell, so it counts from 6 seconds.
 // `open_sea` is the arc of directions from the buoy, clockwise, that no part of Oahu blocks.
+// `lee_share` is the part of a forecast swell's height that reaches a buoy behind the island, as a list of [direction, part] in clockwise order. NOAA's model does not see Oahu, so it gives the full height of the trade wind swell.
+// Chosen on forecasts and readings from 9 May to 30 December 2026. It must stay 1 over the open sea, where the summer south swell comes from.
 export const SHORES = {
   north: {
     key: "north", name: "North Shore, Oahu", facing: "North", timezone: "Pacific/Honolulu",
@@ -32,7 +34,7 @@ export const SHORES = {
   south: {
     key: "south", name: "South Shore, Oahu", facing: "South", timezone: "Pacific/Honolulu",
     coast: ["ewa", "white plains", "sand island", "keehi", "kewalo", "ala moana", "magic island", "ala wai", "waikiki", "kahanamoku", "kuhio beach", "queens", "sans souci", "kaimana", "diamond head", "kahala", "waialae", "wailupe", "maunalua", "hawaii kai", "portlock", "hanauma", "sandys?", "makapuu"],
-    buoy: { ndbc: "51211", cdip: "233", name: "Pearl Harbor buoy", at: [-157.959, 21.297], open_sea: [98, 270] },
+    buoy: { ndbc: "51211", cdip: "233", name: "Pearl Harbor buoy", at: [-157.959, 21.297], open_sea: [98, 270], lee_share: [[285, 1], [305, 0.5], [75, 0.5], [100, 1]] },
     big_wave: { feet: 3, from: 10 },
     samoa_share: 0.5,
     beach: { name: "Waikiki", faces: 210, point: "21.279,-157.832", wind_grid: "HFO/155,143" },

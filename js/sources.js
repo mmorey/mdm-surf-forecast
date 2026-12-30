@@ -1,5 +1,5 @@
 import { DAYS_BEFORE } from "./check.js";
-import { expectedFromSamoa, OFFSHORE_BUOYS, OLDEST_HOURS, SAMOA, SAMOA_OLDEST_HOURS, swellsOnTheirWay } from "./offshore.js";
+import { expectedFromSamoa, OFFSHORE_BUOYS, OLDEST_HOURS, SAMOA, SAMOA_OLDEST_HOURS, shareFrom, swellsOnTheirWay } from "./offshore.js";
 import { buoyText, bulletinText, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl } from "./origins.js";
 import { parseBulletin, parseBuoy, parseGrids, parseHeights, parseSpectra, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import { cached, recall, recallEntry, remember } from "./store.js";
@@ -114,7 +114,7 @@ export const pacificStorms = alongside("pacific storms", "storms", readStorms);
 export const forecastCheck = buoy => keep(`check ${buoy.cdip}`, async () => {
   const now = Date.now(), days = DAYS_BEFORE.at(-1);
   const [measured, ...runs] = await Promise.all([loadHeights(buoy, days * 24 + 1), ...DAYS_BEFORE.map(async before =>
-    ({ days: before, ...readForecast(await loadForecast(buoy, fetchText, now - before * 24 * HOUR), buoy.open_sea) }))]);
+    ({ days: before, ...readForecast(await loadForecast(buoy, fetchText, now - before * 24 * HOUR), buoy) }))]);
   return { measured, runs };
 });
 
@@ -137,12 +137,13 @@ const BEND_DEG = 30;
 const crossesLand = (direction, [from, to]) => (direction - from + BEND_DEG + 720) % 360 > (to - from + 360) % 360 + 2 * BEND_DEG;
 
 /** The global wave model is too coarse to see Oahu, so it lists groundswell that the island blocks. Leave that out.
- * Shorter waves form in local wind on every side, and dropping them makes the total height jump. */
-export function readForecast({ cycle, hours }, open_sea = [0, 359]) {
+ * Shorter waves form in local wind on every side, so they stay, lowered by `lee_share` at a shore that has it. */
+export function readForecast({ cycle, hours }, { open_sea = [0, 359], lee_share = 1 } = {}) {
   return { cycle, hours: hours.map(hour => {
     const blocked = hour.swells.filter(s => swells.kind(s.period) === "main" && crossesLand(s.direction, open_sea));
-    const metres = Math.sqrt(Math.max(0, hour.metres ** 2 - blocked.reduce((total, s) => total + s.metres ** 2, 0)));
-    const found = hour.swells.filter(s => !blocked.includes(s)).map(({ metres, period, direction }) => {
+    const arriving = hour.swells.map(s => ({ ...s, metres: blocked.includes(s) ? 0 : s.metres * shareFrom(lee_share, s.direction) }));
+    const metres = Math.sqrt(Math.max(0, hour.metres ** 2 - hour.swells.reduce((total, s, i) => total + s.metres ** 2 - arriving[i].metres ** 2, 0)));
+    const found = arriving.filter(s => s.metres > 0).map(({ metres, period, direction }) => {
       const height = metres * swells.FEET;
       return { height, period, energy: swells.energyKj(height, period), direction, kind: swells.kind(period) };
     });
@@ -227,7 +228,7 @@ const loadWind = async ({ id, rows }) => readObservations(await fetchJson(`https
 
 export const sourcesFor = ({ buoy, beach, winds, tide, facing, map, offshore_share, samoa_share }) => ({
   buoy: async () => readBuoy(await loadBuoyFast(buoy, HISTORY)),
-  forecast: async () => readForecast(await loadForecastFast(buoy), buoy.open_sea),
+  forecast: async () => readForecast(await loadForecastFast(buoy), buoy),
   wind: () => loadWind(winds[0]),
   second_wind: () => loadWind(winds[1]),
   wind_forecast: async () => readWindForecast(await fetchJson(`https://api.weather.gov/gridpoints/${beach.wind_grid}`)),
@@ -265,7 +266,7 @@ export function timeSources(shores) {
   const each = (name, load) => forEach(shores, name, load);
   return Object.fromEntries([
     ...each("buoy", async ({ buoy }) => readBuoy(await loadBuoyFast(buoy, THINNED))),
-    ...each("forecast", async ({ buoy }) => readForecast(await loadForecastFast(buoy), buoy.open_sea)),
+    ...each("forecast", async ({ buoy }) => readForecast(await loadForecastFast(buoy), buoy)),
     ...each("wind", ({ winds: [station] }) => loadWind(station)),
     ...each("wind_forecast", async ({ beach }) => readWindForecast(await fetchJson(`https://api.weather.gov/gridpoints/${beach.wind_grid}`))),
   ]);

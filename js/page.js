@@ -163,7 +163,7 @@ export function keepFresh(load) {
     const { reached } = await load();
     keepCopy();
     // Without an answer, the time of the last check that had one stays.
-    if (reached || !answered) $("checked").textContent = !reached ? "Not connected" : `Last checked ${local(Date.now(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
+    if (reached || !answered) $("checked").textContent = !reached ? "Not connected" : `Last checked ${local(Date.now(), { weekday: "short" })} ${local(Date.now(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`;
     answered ||= reached;
   }
   refresh();

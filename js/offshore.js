@@ -58,8 +58,8 @@ export function shareFrom(share, direction) {
 }
 
 /** The swells as we expect them at a shore that they reach by bending around the island. `offshore` has the height and direction before that. */
-export const afterWrap = (found, share, { from }) => found
-  .map(s => ({ ...s, offshore: { height: s.height, direction: s.direction }, height: s.height * shareFrom(share, s.direction), direction: (from - s.direction + 360) % 360 < 180 ? from : s.direction }))
+export const afterWrap = (found, share, { from, turn }) => found
+  .map(s => ({ ...s, offshore: { height: s.height, direction: s.direction }, height: s.height * shareFrom(share, s.direction), direction: (turn * (from - s.direction) + 360) % 360 < 180 ? from : s.direction }))
   .filter(s => s.height >= MIN_EXPECTED_FT);
 
 /** Whether a swell offshore is not yet at the buoy near the shore. `share` is the part of the height that usually gets there. */

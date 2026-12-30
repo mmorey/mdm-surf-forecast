@@ -59,7 +59,7 @@ export function drawRoute(host, { from, to, fronts, far, wrap, fromName, toName,
   if (drawn.get(host) === key) return;
   drawn.set(host, key);
   const along = wrap ? wayAround(from, wrap.around, to) : share => placeAlong(from, to, share);
-  const turned = (direction, share) => wrap && share > BEND_FROM ? direction + Math.max(0, (wrap.from - direction + 540) % 360 - 180) * (share - BEND_FROM) / (1 - BEND_FROM) : direction;
+  const turned = (direction, share) => wrap && share > BEND_FROM ? direction + wrap.turn * Math.max(0, (wrap.turn * (wrap.from - direction) + 540) % 360 - 180) * (share - BEND_FROM) / (1 - BEND_FROM) : direction;
   const place = projection(far ? FAR : NEAR), path = points => points.map(p => place(p).map(v => v.toFixed(1)).join(" ")).join("L");
   const [x1, y1] = place(from), [x2, y2] = place(to), length = Math.hypot(x2 - x1, y2 - y1);
   const text = (x, y, words, name = "", anchor = "start") => svg("text", { x: x.toFixed(1), y: y.toFixed(1), class: name, "text-anchor": anchor }, words);

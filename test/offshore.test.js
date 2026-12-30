@@ -59,6 +59,12 @@ test("the part of a swell that bends to the East Side depends on its direction",
   assert.deepEqual(found.map(s => [Number(s.height.toFixed(2)), s.direction, s.offshore.direction]), [[2, 350, 320], [2.6, 10, 10]]);
 });
 
+test("the West Side gets less of a swell from the north, and it turns the other way", () => {
+  const { offshore_share: share, wrap } = SHORES.west;
+  const found = afterWrap([{ height: 4, period: 16, direction: 290 }, { height: 4, period: 14, direction: 330 }, { height: 5, period: 12, direction: 10 }, { height: 3, period: 12, direction: 10 }], share, wrap);
+  assert.deepEqual(found.map(s => [Number(s.height.toFixed(2)), s.direction, s.offshore.direction]), [[2, 290, 290], [1.8, 300, 330], [1.5, 300, 10]]);
+});
+
 const row = (minute, values) => `2026 12 27 22 ${minute} ${values.map((v, k) => `${v.toFixed(3)} (${FREQS[k].toFixed(3)})`).join(" ")}\n`;
 const reply = { density: row(20, record(0, [LONG]).density).replace("22 20", "22 20 0.125"), directions: row(20, record(0, [LONG]).directions) };
 
@@ -117,8 +123,8 @@ test("swells close together share a label", () => {
   assert.deepEqual(groupFronts(fronts, 200).map(group => group.map(f => f.period)), [[20, 17], [13]]);
 });
 
-test("the method page has the part of a swell that bends to the East Side", () => {
-  const page = readFileSync(new URL("../method.html", import.meta.url), "utf8"), { offshore_share: share, wrap } = SHORES.east;
+for (const [name, id] of [["east", "wrap"], ["west", "wrap-west"]]) test(`the method page has the part of a swell that bends to the ${name} side`, () => {
+  const page = readFileSync(new URL("../method.html", import.meta.url), "utf8").split(`<h3 id="${id}">`)[1].split("<h3")[0], { offshore_share: share, wrap } = SHORES[name];
   assert.ok(page.includes(share.map(([, part]) => `<td>${Math.round(part * 100)}%</td>`).join("")));
   assert.ok(page.includes(share.map(([direction]) => `<th>${direction}°`).join("</th>")));
   assert.ok(page.includes(`from about ${wrap.from}°`) && page.includes(`under ${MIN_EXPECTED_FT} ft there`));

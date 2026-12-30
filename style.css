@@ -197,7 +197,8 @@ details .readings p { margin-top: 0; }
 #offshore { display: grid; align-content: start; gap: 8px; min-height: 108px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .ahead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 12px 24px; align-items: start; margin-top: 8px; }
 .ahead > #offshore { order: -1; }
-#route { display: block; width: 100%; aspect-ratio: 360 / 200; border-radius: 8px; background: var(--sea); }
+#route { display: block; width: 100%; max-width: 560px; aspect-ratio: 360 / 200; border-radius: 8px; background: var(--sea); }
+@media (max-width: 960px) { .ahead { grid-template-columns: minmax(0, 1fr); } .ahead > #offshore { order: 0; } }
 #route .land { fill: color-mix(in srgb, var(--land), var(--ink) 18%); stroke: var(--axis); stroke-width: 0.5px; }
 #route .way { fill: none; stroke: var(--ink-2); stroke-width: 1.5px; stroke-dasharray: 3 4; }
 #route .equator { stroke: var(--axis); }
@@ -205,11 +206,13 @@ details .readings p { margin-top: 0; }
 #route .front { fill: none; stroke: var(--main); stroke-width: 3px; stroke-linecap: round; }
 #route text { fill: var(--ink-2); font-size: 13px; stroke: var(--sea); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
 #route .name { fill: var(--ink); font-weight: 600; }
-.rows-ahead { max-width: 420px; }
-.rows-ahead .row { grid-template-columns: 18px 56px 40px 88px minmax(0, 1fr); min-height: 28px; }
-@media (max-width: 760px) { .rows-ahead .row { grid-template-columns: 18px 51px 34px 84px minmax(0, 1fr); gap: 7px; } }
+.rows-ahead { display: grid; grid-template-columns: repeat(5, auto) minmax(0, 1fr); column-gap: 14px; }
+.rows-ahead > * { grid-column: 1 / -1; }
+.rows-ahead .row { grid-template-columns: subgrid; column-gap: inherit; min-height: 28px; }
+.rows-ahead .row > :not(:last-child) { white-space: nowrap; }
+@media (max-width: 560px) { .rows-ahead { column-gap: 7px; font-size: 14px; } }
 .rows-ahead .arrow { width: 18px; height: 18px; }
-.rows-ahead .row > :nth-child(4):last-child { grid-column: 4 / -1; }
+.rows-ahead .row > :nth-child(5):last-child { grid-column: 5 / -1; }
 .rows-ahead .row > :last-child { font-weight: 600; }
 #swells .readout { min-height: 0; margin-top: 4px; font-size: 14px; }
 #swells b { color: var(--ink); font-weight: 600; }
@@ -349,8 +352,6 @@ details p { margin-top: 10px; font-size: 15px; }
   .overview footer { padding: 0 12px; }
   .overview footer .muted, .overview footer p { font-size: 12px; }
   .coast .arrow { width: 18px; height: 18px; }
-  .ahead { grid-template-columns: minmax(0, 1fr); }
-  .ahead > #offshore { order: 0; }
 }
 /* An installed iPhone app reaches the edge of the screen, where a swipe up goes to the Home Screen. */
 @media (max-width: 560px) and (display-mode: standalone) {
@@ -358,4 +359,4 @@ details p { margin-top: 10px; font-size: 15px; }
     .stick, .stick.bar { bottom: 28px; }
   }
 }
-@media (max-width: 359px) { h1 { font-size: 21px; } .now { grid-template-columns: auto minmax(0, 1fr); } .now strong { font-size: 21px; } .tide-curve { width: 36px; height: 21px; } #swells .row, .rows .row, .rows-ahead .row { grid-template-columns: 18px 52px 34px 76px minmax(0, 1fr); gap: 4px; } .rows-ahead .row { font-size: 15px; } .coast .swell .muted { white-space: normal; } }
+@media (max-width: 359px) { h1 { font-size: 21px; } .now { grid-template-columns: auto minmax(0, 1fr); } .now strong { font-size: 21px; } .tide-curve { width: 36px; height: 21px; } #swells .row, .rows .row { grid-template-columns: 18px 52px 34px 76px minmax(0, 1fr); gap: 4px; } .rows-ahead { column-gap: 5px; font-size: 13px; } .rows-ahead .arrow { display: none; } .coast .swell .muted { white-space: normal; } }

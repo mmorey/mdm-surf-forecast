@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { oceanStart } from "../js/origins.js";
+import { ISLAND, oceanStart, wavesUrl } from "../js/origins.js";
 import { SHORES } from "../js/shores.js";
 import { overviewSources, sourcesFor, timeSources } from "../js/sources.js";
 import worker from "../worker/helper.js";
@@ -70,4 +70,10 @@ test("the timers store the maps and the forecasts, and a source that fails keeps
   const water = await (await ask("/brown-water")).json();
   assert.deepEqual(water.list, []);
   assert.ok(Date.now() - water.at < HOUR);
+});
+
+test("the wave maps have the same hours at any time of download", () => {
+  const start = hour => wavesUrl(ISLAND, ["shgt"], Date.parse(`2026-12-30T${hour}:10:00Z`)).match(/\[\((.*?)Z\)/)[1];
+  assert.deepEqual(["21", "22", "23"].map(start), Array(3).fill("2026-12-28T21:00:00"));
+  assert.equal(start("18"), "2026-12-28T18:00:00");
 });

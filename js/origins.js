@@ -65,17 +65,18 @@ const toSecond = t => new Date(t).toISOString().slice(0, 19);
 
 /** Height, and the direction and period of the strongest waves. */
 export const WAVE_NAMES = ["shgt", "pdir", "pper"];
+const STEP_HOURS = 3;
+// Every area must have the same steps at any time of download, or two maps show different hours for the same moment.
+const stepsFrom = now => Math.floor(now / HOUR / STEP_HOURS) * STEP_HOURS * HOUR - HISTORY_HOURS * HOUR;
 /** The nearshore model has a point every 0.005 degrees, and we take every second one. */
 export function wavesUrl([west, south, east, north], names, now) {
-  const from = toSecond(Math.floor(now / HOUR - HISTORY_HOURS) * HOUR);
-  const rows = `[(${from}Z):3:(last)][(0.0)][(${south}):2:(${north})][(${360 + west}):2:(${360 + east})]`;
+  const from = toSecond(stepsFrom(now));
+  const rows = `[(${from}Z):${STEP_HOURS}:(last)][(0.0)][(${south}):2:(${north})][(${360 + west}):2:(${360 + east})]`;
   return `${NEARSHORE_MODEL}?${names.map(name => name + rows)}`;
 }
 
-// Readers in the same 3 hours ask for the same times, so one kept reply serves them all.
-const OCEAN_START_HOURS = 3;
-/** The first time on the Pacific map. The steps from here include a time at most 3 hours before `now`. */
-export const oceanStart = now => Math.floor(now / HOUR / OCEAN_START_HOURS) * OCEAN_START_HOURS * HOUR - HISTORY_HOURS * HOUR;
+/** The first time on the Pacific map. Readers in the same 3 hours ask for the same times, so one kept reply serves them all. The steps from here include a time at most 3 hours before `now`. */
+export const oceanStart = stepsFrom;
 
 /** The ocean model has a point every half degree and every hour. We take every second point for the heights, and one every 4 degrees for the directions. The detailed periods are only for the colors.
  * The server cannot thin out one field more than another in the same request. */

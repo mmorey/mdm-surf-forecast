@@ -114,7 +114,7 @@ import { surfAt } from "./js/days.js";
 import { moments, windAt } from "./js/moments.js";
 
 const SHORE_LIST = Object.values(SHORES);
-// On a wide map, Sandy Beach takes the place of Makapuu, because there is no room for both.
+// On a medium or wide map, Sandy Beach takes the place of Makapuu, because there is no room for both.
 const SPOTS = [
   { name: "Sunset Beach", at: [-158.041, 21.679], shore: "north", phoneSide: "left" },
   { name: "Haleiwa", at: [-158.105, 21.595], shore: "north" },
@@ -125,7 +125,7 @@ const SPOTS = [
   { name: "Kailua", at: [-157.734, 21.398], shore: "east", side: "left" },
   { name: "Makapuu", at: [-157.656, 21.311], shore: "east", side: "left", smallOnly: true },
 ];
-// These show only when the map is wide enough. The positions of the first ones come from the shore pages.
+// These show only when the map is wide enough, and a medium map shows only those in MEDIUM_SPOTS. The positions of the first ones come from the shore pages.
 const MORE_SPOTS = Object.entries({
   north: { Mokuleia: "above", Chuns: "left", "Waimea Bay": "left", Pipeline: "left", "Turtle Bay": "left" },
   west: { "Yokohama Bay": "right", Makua: "right", Waianae: "right", "Ko Olina": "right" },
@@ -139,7 +139,13 @@ const MORE_SPOTS = Object.entries({
   { name: "Hauula", at: [-157.909, 21.610], shore: "east" },
   { name: "Bellows", at: [-157.709, 21.362], shore: "east" },
 ]);
-const ROOM_FOR_MORE = 900;
+const MEDIUM_SPOTS = { Mokuleia: "left", "Waimea Bay": "left", "Turtle Bay": "left", "Yokohama Bay": "right", "Diamond Head": "left", "Sandy Beach": "above", Laie: "right", "Kahana Bay": "right", Waimanalo: "left" };
+const ROOM_FOR_SOME = 700, ROOM_FOR_MORE = 900;
+function spotsFor(width) {
+  if (width < ROOM_FOR_SOME) return SPOTS;
+  const more = width < ROOM_FOR_MORE ? MORE_SPOTS.filter(({ name }) => MEDIUM_SPOTS[name]).map(spot => ({ ...spot, side: MEDIUM_SPOTS[spot.name] })) : MORE_SPOTS;
+  return [...SPOTS.filter(spot => !spot.smallOnly), ...more];
+}
 const LABEL_AT = { left: [-9, 5, "end"], right: [9, 5, "start"], above: [0, -10, "middle"], below: [0, 21, "middle"] };
 const mercator = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
 const latitude = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
@@ -212,12 +218,12 @@ function showMap() {
   for (const box of SMALL.boxes) box.picture.show(box.view, layerAt(box.view, data, t));
   // Drawing the links again would take the focus from the one a keyboard is on.
   const focused = [...labels.children].indexOf(document.activeElement);
-  const roomy = width >= ROOM_FOR_MORE, narrow = width < 600;
-  labels.replaceChildren(...(roomy ? [...SPOTS.filter(spot => !spot.smallOnly), ...MORE_SPOTS] : SPOTS).map(({ name, at: [lon, lat], shore, side = "right", phoneSide = side, drop = 0 }) => {
+  const close = width >= ROOM_FOR_SOME, narrow = width < 600;
+  labels.replaceChildren(...spotsFor(width).map(({ name, at: [lon, lat], shore, side = "right", phoneSide = side, drop = 0 }) => {
     const [x, y] = toMap(lon, lat), found = spotText(view, layer, lon, lat);
     const text = spotLabel(narrow ? name.replace(/ Beach$/, "") : name, found, x, y + (narrow ? drop : 0), LABEL_AT[narrow ? phoneSide : side], narrow);
     const link = svg("a", { href: `shore.html?shore=${shore}` });
-    link.append(svg("circle", { cx: x, cy: y, r: roomy ? 10 : 22, fill: "transparent" }), svg("circle", { cx: x, cy: y, r: 4, fill: "#fff" }), text);
+    link.append(svg("circle", { cx: x, cy: y, r: close ? 10 : 22, fill: "transparent" }), svg("circle", { cx: x, cy: y, r: 4, fill: "#fff" }), text);
     return link;
   }));
   for (const text of labels.querySelectorAll("text")) {

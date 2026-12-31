@@ -622,7 +622,7 @@ function showSchedule({ forecast, wind_forecast: wind, surf_heights: surf, tide 
     return button;
   }));
   showEvents(swellEvents(forecast.hours, now), days, day, now);
-  const describe = s => `${heightText(s.height)} at ${sec(s.period)}`, from = s => s.direction == null ? "" : ` ${point(s.direction)}`;
+  const describe = s => `${heightText(s.height)} at ${sec(s.period)}`, from = s => s.direction == null ? "" : ` from\u00a0${point(s.direction)}`;
   const parts = day.parts.map(({ name, t, hour }) => {
     const [first, second] = hour.swells.filter(s => s.kind !== "chop"), period = surf && surfAt(surf, t), breeze = breezes.get(hour.time), level = tideAt(turns, t);
     const facts = [period && `Surf ${heightRange(period.low, period.high)}`, second && `Second swell ${describe(second)}${from(second)}`,
@@ -644,7 +644,7 @@ function showEvents(events, days, chosen, now) {
   host.replaceChildren(el("i", { class: "chosen", style: `left:${percent(chosen.date)}%;width:${100 / days.length}%` }));
   for (const event of shown) {
     const { peak, height, direction, period, curve } = event, from = percent(curve[0].t), to = percent(curve.at(-1).t);
-    const name = el("span", { class: "event-name" }, arrow(direction, "main"), el("strong", {}, `${roughHeight(height)} at ${sec(period)}`), ` ${point(direction)}`);
+    const name = el("span", { class: "event-name" }, arrow(direction, "main"), el("strong", {}, `${roughHeight(height)} at ${sec(period)}`), ` from\u00a0${point(direction)}`);
     const shades = curve.filter(h => h.t >= start && h.t <= end).map(h => `color-mix(in srgb, var(--main) ${Math.round(100 * Math.min(1, Math.max(0.08, (h.height / height) ** 2)))}%, transparent) ${((percent(h.t) - from) / (to - from) * 100).toFixed(1)}%`);
     const bar = el("span", { class: "event-bar", style: `margin-left:${from}%;width:${to - from}%;background:linear-gradient(90deg, ${shades.join(", ")})` });
     const more = el("p", { class: "muted" }, describeEvent(event, now, zone)), key = `${direction >= 90 && direction < 270} ${peak}`;

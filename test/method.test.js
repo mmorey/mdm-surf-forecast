@@ -3,8 +3,14 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { SAMOA_DAYS_AHEAD, shareFrom } from "../js/offshore.js";
 import { SHORES } from "../js/shores.js";
+import { FEET } from "../js/swells.js";
 import { swellMph } from "../js/travel.js";
+import { powerText } from "../js/units.js";
 import { ENERGY_PERIOD_SHARE, ENERGY_TO_AVERAGE, powerKw } from "../js/waves.js";
+
+globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
+globalThis.location ??= { pathname: "/", search: "" };
+const { COAST_POWER, colorOf } = await import("../js/bands.js");
 
 test("the contents of the method page list every section in order", () => {
   const page = readFileSync(new URL("../method.html", import.meta.url), "utf8");
@@ -31,4 +37,15 @@ test("the method page gives the corrections and limits of every shore", () => {
   assert.ok(page.includes(`${swellMph(1).toFixed(2)} mph × period`) && page.includes(`in the next ${SAMOA_DAYS_AHEAD} days`));
   assert.ok(page.includes(`× ${ENERGY_PERIOD_SHARE} × period at the peak`) && page.includes(`${powerKw(1, 1).toFixed(2)} × height² × period`) && page.includes(`2 m at 15 seconds carries ${powerKw(2, 15).toFixed(1)} kW/m`));
   assert.ok(page.includes(`× ${ENERGY_TO_AVERAGE} × average period`) && page.includes(`${powerKw(1, 1, ENERGY_TO_AVERAGE).toFixed(2)} × height² × average period`) && page.includes(`average period of 10 seconds carry ${powerKw(2, 10, ENERGY_TO_AVERAGE).toFixed(1)} kW/m`));
+});
+
+test("the table of wave power matches the code and the colors of the maps", () => {
+  const page = readFileSync(new URL("../method.html", import.meta.url), "utf8"), table = page.match(/<table class="powers">[^]*?<\/table>/)[0];
+  const periods = [...table.matchAll(/<th>(\d+) s<\/th>/g)].map(m => Number(m[1])), rows = [...table.matchAll(/<th>(\d+) ft<\/th>(.*?)<\/tr>/g)];
+  assert.ok(periods.length === 6 && rows.length === 7);
+  for (const [, feet, cells] of rows) for (const [i, [, color, shown]] of [...cells.matchAll(/background:(#\w+);color:#\w+">([\d,]+)</g)].entries()) {
+    const kw = powerKw(feet / FEET, periods[i]);
+    assert.equal(`${shown}\u00a0kW/m`, powerText(kw));
+    assert.equal(color, colorOf(Math.log2(kw), COAST_POWER), `${feet} ft at ${periods[i]} s`);
+  }
 });

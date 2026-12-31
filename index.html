@@ -109,7 +109,7 @@ import { ISLAND } from "./js/origins.js";
 import { joinWarnings, loadAll, overviewSources, preloadShores, timeSources } from "./js/sources.js";
 import { heightRange, heightText, isMetric, speedText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
-import { keepView, keptView, layerAt, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
+import { keepView, keptView, layerAt, moreOn, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
 import { surfAt } from "./js/days.js";
 import { moments, windAt } from "./js/moments.js";
 
@@ -196,7 +196,7 @@ function showView() {
   showScale($("scale"), scale);
   SMALL.mark(view);
   labels.setAttribute("aria-label", `${name} around the island, with the ${model === "wind" ? "wind" : "waves"} at each spot`);
-  $("map-note").textContent = `${note()} Select a spot to open its shore.`;
+  $("map-note").replaceChildren(`${note()} Select a spot to open its shore.`, ...moreOn(view));
 }
 
 let data, picked = null;

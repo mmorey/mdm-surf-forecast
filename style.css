@@ -127,6 +127,8 @@ nav.contents { padding: 20px 20px 12px; margin-bottom: 16px; border-radius: 12px
   nav.contents a:is([aria-current], :hover) { color: var(--ink); }
   #contents-button { display: none; }
 }
+.powers td { text-align: center; padding: 8px 4px; border: 2px solid var(--surface); border-radius: 6px; }
+.powers th:not(:first-child) { text-align: center; padding-right: 0; }
 .tight .total td { font-weight: 600; }
 .tight { margin-top: 12px; }
 .tight td { padding-block: 4px; }

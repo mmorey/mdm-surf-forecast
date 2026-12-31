@@ -5,7 +5,7 @@ import { pacificDirections, pacificPeriods, pacificPower, pacificStorms, pacific
 import { centersIn, isobars } from "./storms.js";
 import { bearing, bestAimed, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
 import { distanceText, isMetric, powerText, roughHeight, speedText } from "./units.js";
-import { placeBox, viewBoxes } from "./views.js";
+import { moreOn, placeBox, viewBoxes } from "./views.js";
 import { directionAt, heightAt, highestIn, nearestValue, peaksIn, periodAt, powerAt, windSpeedAt } from "./waves.js";
 
 const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
@@ -235,7 +235,7 @@ function drawStorms(step, t) {
 function showOceanView() {
   const { title, scale, note } = VIEWS[view];
   $("ocean-title").textContent = title;
-  $("ocean-note").textContent = note();
+  $("ocean-note").replaceChildren(note(), ...moreOn(view));
   SMALL.mark(view);
   showScale($("ocean-scale"), scale);
 }

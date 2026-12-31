@@ -44,6 +44,7 @@
       <li><a href="#forecast">How the forecast differs</a></li>
       <li><a href="#shores">What we correct for each shore</a></li>
       <li><a href="#maps">Waves and wind on the maps</a></li>
+      <li><a href="#power">What wave power means</a></li>
       <li><a href="#offshore">Swells on their way</a></li>
       <li><a href="#outlook">How we find the swells in the next 7 days</a></li>
       <li><a href="#check">How we check the forecast</a></li>
@@ -477,7 +478,7 @@
     <p>NOAA's wave model splits its own forecast into swells, so our method is not used there. <a href="#noaa">How NOAA splits swells</a> compares the two methods. We convert the heights to feet and turn the directions around, because the model lists where waves are going and buoys list where they come from.</p>
     <p>The model is also too coarse to see Oahu, so we correct its swells for each shore. <a href="#shores">The next section</a> gives every correction.</p>
     <p>In the chart, the buoy's groundswell line counts all energy at 10 seconds or longer. The forecast line adds up the model's swells of 10 seconds or longer. The two lines may not meet exactly where the forecast starts.</p>
-    <p>Each wave map has several views, and a small map below it for each view. The Oahu map and the shore maps show the height, the period or the power of the waves, or the wind. The Pacific map shows the height, the period, the power, or the wind and pressure. The report remembers the view you used last, for the Oahu map and the shore maps together.</p>
+    <p>Each wave map has several views, and a small map below it for each view. The Oahu map and the shore maps show the height, the period or the power of the waves, or the wind. The Pacific map shows the height, the period, the power, or the wind and pressure. The report remembers the view you used last, for the Oahu map and the shore maps together. <a href="#power">What wave power means</a> explains the power.</p>
     <p>Each shore page also has two swell compasses, for the swells at the buoy. One is in "Right now", and one follows the slider. Oahu is in the middle, and north is up. Lines roll in from where each swell comes from, and a colored mark on the rim shows its direction in degrees. A longer row with thicker lines is a swell with more energy, and wider gaps are a longer period. The length grows with the square root of the energy, so that a weak swell still shows. The purple arrow points the way the wind blows. The movement only shows the direction: it is much faster than the real swells.</p>
     <p>The compass in "Right now" also shows the height and period of each swell, where there is room. Its longest row is always the strongest swell at that time, so do not compare its size between days or shores.</p>
     <p>The lines go to the middle of the island on every shore page, because the compass shows directions and not places. The text below the compass in "Right now" says if the wind is offshore or onshore at the beach in the table.</p>
@@ -556,14 +557,8 @@
     <p><strong>The wind view</strong> uses two wind forecasts that the University of Hawaii makes with the Weather Research and Forecasting model (WRF), and that PacIOOS publishes. The one for Oahu has a point about every mile, and we use every second point. It ends after 2 to 4 days. After that, the map uses the one for all the main Hawaiian islands, which has a point about every 4 miles, so the wind near the mountains is less exact. It ends after about 6 days. For each time we use the forecast with the nearest step, and the one for Oahu when both are equally near. The steps are 3 hours apart. The wind is for 33 feet (10 meters) above the ground.</p>
     <p>The colors of the wind are 5 mph steps, or 10 km/h with metric units. The arrows move the way the wind blows, and faster where it is stronger. The text at each spot shows the wind speed and where the wind comes from. This is a forecast, also at "Now", and we do not correct it. A gust, or the wind at a station, can be very different. The wind in "Right now", in the charts and on the compass comes from the stations and the National Weather Service, so it can differ from this map.</p>
     <p><strong>Tap a map</strong> to see the values at that place. A box shows the height, period and power of the waves, where they come from, the wind speed, and where the wind comes from. It follows the time slider. These are the values of the models at that place itself. The numbers next to a spot are the average of the points farther out, so a tap close to the beach can give another number. On land, the box shows only the wind. On the Pacific map, the box also shows the pressure, and the wind and pressure can be from a time up to a few hours from the waves.</p>
-    <p id="oahu-power"><strong>Power on the maps of Oahu</strong> is the energy that the waves carry past each metre of their crest every second, in kilowatts (kW/m). The nearshore model does not give it, so the report calculates it from the height and the average period of all waves together. That average counts many short waves, so it is shorter than the average period of the energy. We multiply it by 1.2. The first color is under 2 kW/m, and each color is twice the one before, up to about 130 kW/m or more. The colors on the Pacific map are the same, but there they start at 10 kW/m and end at 640. The number at each spot is the average of the model points 0.7 to 1.4 miles from it. For the average period, we use a point about every 1.4 miles, because it changes little from place to place.</p>
-    <p>We chose the 1.2 on readings from July 2026, and checked it on October and December: 1,334 readings from 20 days in July, 9 in October and 20 in December. We left out the other days in October, because the model had almost no waves on some of them. We had no West Side readings for July and October. On the North, West and East Sides, the power was typically 0.9 times the power at the buoy, and in 80% of the readings between 0.7 and 1.3 times. At most it was 3.6 times. On the South Shore it was typically only 0.6 times: 0.7 in July, 0.95 in October and 0.4 in December. So it is closer in summer, when the South Shore gets most of its swell, but it still reads low. Almost all of this error comes from the height, which counts twice in the power: a height that is 20% too low gives a power that is 36% too low. The formula is for deep water, so do not trust the colors close to the beach.</p>
-    <p>The maps of Oahu do not show energy in kilojoules. The period counts twice there, so one period for several swells goes much more wrong. In 2 days of readings from December 2026, the result was typically 1.2 to 1.8 times the energy at the buoys, and at times more than 4 times. For the energy, use the swell lists on the shore pages.</p>
     <p><strong>The Pacific map</strong> uses WaveWatch III, an open source wave model that NOAA develops. A team at the University of Hawaii runs it for the whole world once a day, and PacIOOS publishes the result. The model takes the winds from NOAA's weather model, the Global Forecast System (GFS). From those winds, it calculates how waves grow, travel and fade across the ocean. NOAA's own wave forecast, which we use for the 7-day forecast at the buoys, also uses WaveWatch III and GFS winds. But it is a separate run, so the two can differ a little.</p>
     <p>The PacIOOS run has a point every half degree, about 35 miles, and we use every second point and a step every 12 hours. The colors are 5 ft steps, or 1.5 m with metric units. They show the height of all waves together, not the swell that will reach Hawaii. When you choose the period, the colors are the same as on the maps of Oahu. The height view and the period view both show the height and the period at the two highest places, and the power view shows their power. The curved lines show the way the strongest waves at that point travel. They glide that way and bend toward it. All of them glide at the same speed, which is not the speed of the waves. Each area of high waves, 15 ft or more, gets a line close to its highest point, where there is room. Where two swells cross, the weaker one has no line. Arrows on the Pacific map always show wind. Small islands and the coastlines are approximate. The land outline is from <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
-    <p id="power"><strong>Power on the Pacific map</strong> is also in kW/m. It is not the same as the energy in the swell lists, which is the energy in one whole wave, in kilojoules. When the period doubles, one wave holds 4 times the energy, but the waves arrive half as often. So the power only doubles.</p>
-    <p>The model lists the swell and the waves from the local wind separately, each with its height and the period at its peak. The report calculates the power of each and adds the two. The average period of the energy is shorter than the period at the peak, so we count 0.9 of it, a usual value for ocean waves. The formula is for deep water, so do not trust the colors close to a coast. This view has a point every 2 degrees, about 140 miles, and each color is twice the one before. The peak of a small storm can fall between these points, so its power can look much weaker than it is. When you tap the map, the box shows the power too.</p>
-    <p>We compared the power with 514 readings from 20 days in December 2026, at five buoys around Hawaii, one in the Gulf of Alaska and one west of California. The result was typically 1.1 times the power at the buoy, and in 80% of the readings between 0.7 and 1.6 times. At most it was 3.1 times. With one period for all waves together, it was typically 1.4 times. We did not check the South Pacific or the summer.</p>
     <p><strong>Wind and pressure over the Pacific</strong> show the storms that make the swell. The wind is 33 feet above the sea, and the pressure is at sea level. Both come from NOAA's GFS weather model, which also drives the wave model on the same map. The two can come from different runs of GFS, so a storm and its waves may not match exactly. The report uses a point every 2 degrees, about 140 miles, and a step every 12 hours. The colors are 10 mph steps, or 15 km/h with metric units. The lines join places with the same pressure, 4 millibars apart, or 8 on a phone. Where the lines are close together, the wind is strong. The arrows glide the way the wind blows, and faster in stronger wind. They stand still when your device asks for less motion.</p>
     <p>For the North Pacific and for the South Pacific, the report marks up to three lows below 1,000 millibars and the strongest high above 1,020, where there is room. The highest and lowest values fall between our points, so the real center of a storm can be deeper and windier than the map shows. A small storm, such as a hurricane, can look much weaker than it is. Do not use this map for safety.</p>
     <p><strong>When a swell could reach Oahu.</strong> Choose a place on the Pacific map, and the report draws the shortest way to Oahu. In deep water, a group of swell waves travels at 1.75 mph for each second of its period. A 15 second swell travels at 26 mph. From a storm 2,800 miles away, it needs 4.4 days. The report uses the period that the model gives for the storm waves that aim best at Oahu. A storm makes a mix of periods, and the longer ones arrive earlier. The time starts at the moment that the slider shows when you choose the place. A real storm moves and sends waves for days, so use the time as a guide.</p>
@@ -583,6 +578,100 @@
     </div>
     <p>The page for all of Oahu shows the swell with the most energy at each buoy, the surf height for the present half of the day and the wind at the first station for each shore.</p>
     <p class="muted">Data provided by PacIOOS (<a href="https://www.pacioos.org">www.pacioos.org</a>), which is a part of the U.S. Integrated Ocean Observing System (IOOS®), funded in part by NOAA Awards #NA21NOS0120091 and #NA26NOSX012C0015.</p>
+  </section>
+
+  <section id="power">
+    <h2>What wave power means</h2>
+    <p>Power joins the height and the period of the waves in one number. It is the energy that the waves carry past each metre of their crest every second, in kilowatts per metre (kW/m). A height alone does not show that a 6 ft swell at 16 seconds brings much more to the beach than a 6 ft swell at 8 seconds. The power does.</p>
+    <svg class="diagram" viewBox="0 0 360 224" role="img" aria-label="Two swells of 6 ft. At 8 seconds, one wave is 330 ft long and holds 420 kilojoules, and 7.5 waves arrive each minute, which is 12 kilowatts per metre. At 16 seconds, one wave is 1,310 ft long and holds 1,680 kilojoules, and 3.75 waves arrive each minute, which is 24 kilowatts per metre.">
+      <text x="10" y="16" class="ink" font-weight="600">6 ft at 8 seconds: 12 kW/m</text>
+      <path d="M10 50Q20 28 30 50Q40 72 50 50Q60 28 70 50Q80 72 90 50Q100 28 110 50Q120 72 130 50Q140 28 150 50Q160 72 170 50Q180 28 190 50Q200 72 210 50Q220 28 230 50Q240 72 250 50Q260 28 270 50Q280 72 290 50Q300 28 310 50Q320 72 330 50V76H10Z" fill="var(--main)" fill-opacity="0.12"/>
+      <path d="M10 50Q20 28 30 50Q40 72 50 50Q60 28 70 50Q80 72 90 50Q100 28 110 50Q120 72 130 50Q140 28 150 50Q160 72 170 50Q180 28 190 50Q200 72 210 50Q220 28 230 50Q240 72 250 50Q260 28 270 50Q280 72 290 50Q300 28 310 50Q320 72 330 50" fill="none" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M20 35v-6M60 35v-6M20 32H60" fill="none" stroke="var(--ink)"/>
+      <text x="66" y="35">330 ft from top to top</text>
+      <text x="10" y="94">One wave: 420 kJ. Arriving: 7.5 a minute.</text>
+      <text x="10" y="132" class="ink" font-weight="600">6 ft at 16 seconds: 24 kW/m</text>
+      <path d="M10 166Q50 144 90 166Q130 188 170 166Q210 144 250 166Q290 188 330 166V192H10Z" fill="var(--main)" fill-opacity="0.12"/>
+      <path d="M10 166Q50 144 90 166Q130 188 170 166Q210 144 250 166Q290 188 330 166" fill="none" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M50 151v-6M210 151v-6M50 148H210" fill="none" stroke="var(--ink)"/>
+      <text x="216" y="151">1,310 ft</text>
+      <text x="10" y="210">One wave: 1,680 kJ. Arriving: 3.75 a minute.</text>
+    </svg>
+    <p>One wave of the longer swell holds 4 times the energy, but the waves arrive half as often. So the power doubles. In short:</p>
+    <ul>
+      <li>Twice the period gives twice the power.</li>
+      <li>Twice the height gives four times the power.</li>
+    </ul>
+    <p><strong>Power is not the energy in the swell lists.</strong> The lists show the energy in one whole wave, in kilojoules (kJ). There, the period counts twice.</p>
+    <h3>Power of one swell</h3>
+    <p>This table gives the power in kW/m for some heights in open water and periods. The colors are those of the maps of Oahu.</p>
+    <div class="scroll">
+      <table class="powers">
+        <thead><tr><th>Swell</th><th>8 s</th><th>10 s</th><th>12 s</th><th>14 s</th><th>16 s</th><th>18 s</th></tr></thead>
+        <tbody>
+          <tr><th>2 ft</th><td style="background:#2b1420;color:#fff">1</td><td style="background:#2b1420;color:#fff">2</td><td style="background:#2b1420;color:#fff">2</td><td style="background:#4d1a33;color:#fff">2</td><td style="background:#4d1a33;color:#fff">3</td><td style="background:#4d1a33;color:#fff">3</td></tr>
+          <tr><th>4 ft</th><td style="background:#7a2140;color:#fff">5</td><td style="background:#7a2140;color:#fff">7</td><td style="background:#7a2140;color:#fff">8</td><td style="background:#a93242;color:#fff">9</td><td style="background:#a93242;color:#fff">11</td><td style="background:#a93242;color:#fff">12</td></tr>
+          <tr><th>6 ft</th><td style="background:#a93242;color:#fff">12</td><td style="background:#a93242;color:#fff">15</td><td style="background:#d2523a;color:#fff">18</td><td style="background:#d2523a;color:#fff">21</td><td style="background:#d2523a;color:#fff">24</td><td style="background:#d2523a;color:#fff">27</td></tr>
+          <tr><th>8 ft</th><td style="background:#d2523a;color:#fff">21</td><td style="background:#d2523a;color:#fff">26</td><td style="background:#d2523a;color:#fff">32</td><td style="background:#ec8136;color:#0b1a30">37</td><td style="background:#ec8136;color:#0b1a30">42</td><td style="background:#ec8136;color:#0b1a30">47</td></tr>
+          <tr><th>10 ft</th><td style="background:#ec8136;color:#0b1a30">33</td><td style="background:#ec8136;color:#0b1a30">41</td><td style="background:#ec8136;color:#0b1a30">49</td><td style="background:#ec8136;color:#0b1a30">57</td><td style="background:#f8b84a;color:#0b1a30">66</td><td style="background:#f8b84a;color:#0b1a30">74</td></tr>
+          <tr><th>15 ft</th><td style="background:#f8b84a;color:#0b1a30">74</td><td style="background:#f8b84a;color:#0b1a30">92</td><td style="background:#f8b84a;color:#0b1a30">110</td><td style="background:#fdeea0;color:#0b1a30">130</td><td style="background:#fdeea0;color:#0b1a30">150</td><td style="background:#fdeea0;color:#0b1a30">170</td></tr>
+          <tr><th>20 ft</th><td style="background:#fdeea0;color:#0b1a30">130</td><td style="background:#fdeea0;color:#0b1a30">160</td><td style="background:#fdeea0;color:#0b1a30">200</td><td style="background:#fdeea0;color:#0b1a30">230</td><td style="background:#fdeea0;color:#0b1a30">260</td><td style="background:#fdeea0;color:#0b1a30">300</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>What is a lot of power?</h3>
+    <p>This depends on the shore and the season. The dot is the typical power at the buoy of each shore in 2026, and in 80% of the readings it was inside the bar. Each color on the scale is twice the one before. Summer is June to August, and winter is November and December. At the West Side buoy, we had readings only from December 11.</p>
+    <svg class="diagram" viewBox="0 0 360 228" role="img" aria-label="Usual power at the buoys in kilowatts per metre. North, summer: typically 5, usually 2 to 9. North, winter: typically 28, usually 12 to 81. West, December: typically 9, usually 3 to 22. East, summer: typically 12, usually 5 to 22. East, winter: typically 27, usually 16 to 46. South, summer: typically 4, usually 2 to 7. South, winter: typically 3, usually 1 to 5.">
+      <text x="120" y="10">Power at the buoy, kW/m</text>
+      <line x1="148.8" x2="148.8" y1="20" y2="200" stroke="var(--grid)"/>
+      <line x1="206.2" x2="206.2" y1="20" y2="200" stroke="var(--grid)"/>
+      <line x1="263.8" x2="263.8" y1="20" y2="200" stroke="var(--grid)"/>
+      <line x1="321.2" x2="321.2" y1="20" y2="200" stroke="var(--grid)"/>
+      <text x="0" y="38" class="ink">North, summer</text>
+      <line x1="156.3" x2="212.0" y1="34" y2="34" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="185.9" cy="34" r="5" fill="var(--ink)"/>
+      <text x="0" y="58" class="ink">North, winter</text>
+      <line x1="222.7" x2="302.3" y1="54" y2="54" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="258.2" cy="54" r="5" fill="var(--ink)"/>
+      <text x="0" y="86" class="ink">West, December</text>
+      <line x1="162.7" x2="248.4" y1="82" y2="82" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="212.0" cy="82" r="5" fill="var(--ink)"/>
+      <text x="0" y="114" class="ink">East, summer</text>
+      <line x1="187.6" x2="248.0" y1="110" y2="110" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="222.0" cy="110" r="5" fill="var(--ink)"/>
+      <text x="0" y="134" class="ink">East, winter</text>
+      <line x1="236.3" x2="278.7" y1="130" y2="130" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="256.5" cy="130" r="5" fill="var(--ink)"/>
+      <text x="0" y="162" class="ink">South, summer</text>
+      <line x1="150.8" x2="200.7" y1="158" y2="158" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="173.1" cy="158" r="5" fill="var(--ink)"/>
+      <text x="0" y="182" class="ink">South, winter</text>
+      <line x1="134.0" x2="183.3" y1="178" y2="178" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="161.2" cy="178" r="5" fill="var(--ink)"/>
+      <rect x="120.0" y="200" width="28.75" height="8" fill="#2b1420"/>
+      <rect x="148.8" y="200" width="28.75" height="8" fill="#4d1a33"/>
+      <rect x="177.5" y="200" width="28.75" height="8" fill="#7a2140"/>
+      <rect x="206.2" y="200" width="28.75" height="8" fill="#a93242"/>
+      <rect x="235.0" y="200" width="28.75" height="8" fill="#d2523a"/>
+      <rect x="263.8" y="200" width="28.75" height="8" fill="#ec8136"/>
+      <rect x="292.5" y="200" width="28.75" height="8" fill="#f8b84a"/>
+      <rect x="321.2" y="200" width="28.75" height="8" fill="#fdeea0"/>
+      <text x="148.8" y="222" text-anchor="middle">2</text>
+      <text x="206.2" y="222" text-anchor="middle">8</text>
+      <text x="263.8" y="222" text-anchor="middle">32</text>
+      <text x="321.2" y="222" text-anchor="middle">128</text>
+    </svg>
+    <p>On the North Shore, the typical power was 5 kW/m in summer and 28 in winter. On the South Shore it was 4 and 3. So 10 kW/m is a small winter day on the North Shore, and a lot on the South Shore. This is only one year, and we calculated it from the swells in the readings.</p>
+    <h3>What it says about the surf</h3>
+    <p>For waves that break on a straight, even beach, a common formula (Komar and Gaughan, 1972) uses the same mix: height² × period. In that formula, twice the power makes the breaking waves about 1.3 times as high, not twice as high. The real surf also depends on the reef, the direction of the swell and the wind. So use the power to compare days and places, and the surf height from the National Weather Service for the size of the waves.</p>
+    <h3>Power on the maps of Oahu</h3>
+    <p>The nearshore model does not give the power, so the report calculates it from the height and the average period of all waves together. That average counts many short waves, so it is shorter than the average period of the energy. We multiply it by 1.2. The first color is under 2 kW/m, and each color is twice the one before, up to about 130 kW/m or more. The colors on the Pacific map are the same, but there they start at 10 kW/m and end at 640. The number at each spot is the average of the model points 0.7 to 1.4 miles from it. For the average period, we use a point about every 1.4 miles, because it changes little from place to place.</p>
+    <p>We chose the 1.2 on readings from July 2026, and checked it on October and December: 1,334 readings from 20 days in July, 9 in October and 20 in December. We left out the other days in October, because the model had almost no waves on some of them. We had no West Side readings for July and October. On the North, West and East Sides, the power was typically 0.9 times the power at the buoy, and in 80% of the readings between 0.7 and 1.3 times. At most it was 3.6 times. On the South Shore it was typically only 0.6 times: 0.7 in July, 0.95 in October and 0.4 in December. So it is closer in summer, when the South Shore gets most of its swell, but it still reads low. Almost all of this error comes from the height, which counts twice in the power: a height that is 20% too low gives a power that is 36% too low. The formula is for deep water, so do not trust the colors close to the beach.</p>
+    <p>The maps of Oahu do not show energy in kilojoules. The period counts twice there, so one period for several swells goes much more wrong. In 2 days of readings from December 2026, the result was typically 1.2 to 1.8 times the energy at the buoys, and at times more than 4 times. For the energy, use the swell lists on the shore pages.</p>
+    <h3>Power on the Pacific map</h3>
+    <p>The model lists the swell and the waves from the local wind separately, each with its height and the period at its peak. The report calculates the power of each and adds the two. The average period of the energy is shorter than the period at the peak, so we count 0.9 of it, a usual value for ocean waves. The formula is for deep water, so do not trust the colors close to a coast. This view has a point every 2 degrees, about 140 miles, and each color is twice the one before. The peak of a small storm can fall between these points, so its power can look much weaker than it is. When you tap the map, the box shows the power too.</p>
+    <p>We compared the power with 514 readings from 20 days in December 2026, at five buoys around Hawaii, one in the Gulf of Alaska and one west of California. The result was typically 1.1 times the power at the buoy, and in 80% of the readings between 0.7 and 1.6 times. At most it was 3.1 times. With one period for all waves together, it was typically 1.4 times. We did not check the South Pacific or the summer.</p>
+    <p>The two formulas, each with an example, are in <a href="#formulas">The formulas in one place</a>.</p>
   </section>
 
   <section id="offshore">
@@ -939,7 +1028,7 @@
       <li><strong>Land in the way</strong> on the Pacific map: we check the shortest way every 0.5°, except the 4° at each end. Two checks in a row on land mean that land is in the way.</li>
     </ul>
     <h3>Maps</h3>
-    <p>See <a href="#maps">Waves and wind on the maps</a>.</p>
+    <p>See <a href="#maps">Waves and wind on the maps</a> and <a href="#power">What wave power means</a>.</p>
     <ul>
       <li><strong>Power on the Pacific map</strong> = water density × gravity² × height² × 0.9 × period at the peak ÷ 64π, for the swell and for the wind waves, added together. In kilowatts per metre, that is 0.44 × height² × period, with the height in metres. A swell of 2 m at 15 seconds carries 26.5 kW/m.</li>
       <li><strong>Power on the maps of Oahu</strong> = water density × gravity² × height² × 1.2 × average period ÷ 64π. In kilowatts per metre, that is 0.59 × height² × average period. Waves of 2 m with an average period of 10 seconds carry 23.5 kW/m.</li>

@@ -163,7 +163,7 @@ import "./js/settings.js";
 import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, offshoreMiles, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
 import { moveMarks } from "./js/crests.js";
-import { keepView, keptView, layerAt, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
+import { keepView, keptView, layerAt, moreOn, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
 import { forecastCheck, loadAll } from "./js/sources.js";
 import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
 import { energyKj, shareOf, totalEnergy, wavesPerHour } from "./js/swells.js";
@@ -914,7 +914,7 @@ function showCompass(swells, strongest, breeze) {
 function showView() {
   showScale($("scale"), VIEWS[view].scale);
   SMALL.mark(view);
-  $("map-note").textContent = `${photoProblem}${VIEWS[view].note()} The model reaches about 6 days ahead.`;
+  $("map-note").replaceChildren(`${photoProblem}${VIEWS[view].note()} The model reaches about 6 days ahead.`, ...moreOn(view));
 }
 
 function lineKey({ color, dash }) {

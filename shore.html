@@ -162,7 +162,7 @@ import "./js/settings.js";
 import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, offshoreMiles, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
 import { moveCrests } from "./js/crests.js";
-import { keepView, keptView, spotText, viewBoxes, VIEWS } from "./js/views.js";
+import { keepView, keptView, spotLabel, spotText, viewBoxes, VIEWS } from "./js/views.js";
 import { forecastCheck, loadAll } from "./js/sources.js";
 import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
 import { energyKj, shareOf, totalEnergy, wavesPerHour } from "./js/swells.js";
@@ -835,21 +835,24 @@ function paintWater(picture, view, step, { width, height, toLonLat }) {
 }
 
 const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-const SIDES = { left: [-8, 4, "end"], right: [8, 4, "start"], below: [0, 18, "middle"] };
+const SIDES = { left: [-8, 4, "end"], right: [8, 4, "start"], below: [0, 18, "middle"], above: [0, -10, "middle"], aboveLeft: [6, -10, "end"], aboveRight: [-6, -10, "start"], belowLeft: [6, 18, "end"], belowRight: [-6, 18, "start"] };
+const dotBox = (x, y, r) => ({ x: x - r, y: y - r, width: 2 * r, height: 2 * r });
 /** Name the spots, each on the first side where its label is clear of `taken`. Labels that do not fit are left out. */
 function drawPlaces(layer, { width, narrow, at }, taken, step) {
   const first = ([name]) => COAST.firstOnPhones.includes(name) ? 0 : 1, places = narrow ? COAST.places.toSorted((a, b) => first(a) - first(b)) : [...COAST.places, ...COAST.morePlaces], said = [];
   const spots = places.map(([name, lon, lat, wideSide = "right", phoneSide = wideSide]) => {
     const [x, y] = at(lon, lat);
-    return { name, x, y, side: narrow ? phoneSide : wideSide, found: step == null ? null : spotText(data.waves, step, lon, lat, narrow, view), dot: { x: x - 4, y: y - 4, width: 8, height: 8 } };
+    return { name, x, y, side: narrow ? phoneSide : wideSide, found: step == null ? null : spotText(data.waves, step, lon, lat), dot: dotBox(x, y, 4) };
   });
+  const sides = side => [...new Set([side, ...Object.keys(SIDES)])].map(s => SIDES[s]);
   for (const { name, x, y, side, found, dot } of spots) {
-    for (const [dx, dy, anchor] of new Set([side, ...Object.keys(SIDES)].map(s => SIDES[s]))) {
-      const text = svg("text", { x: x + dx, y: y + dy, "text-anchor": anchor }, narrow ? name.replace(/ (Bay|Beach)$/, "") : name);
-      if (found) text.append(" ", svg("tspan", { class: "period" }, found));
+    // When no other place is free, a label may cover the buoy, and after that the dot of a later spot.
+    const dots = spots.map(s => s.dot).filter(d => d !== dot), buoy = dotBox(...at(...shore.buoy.at), 7);
+    for (const [place, clear] of [[...dots, buoy], dots, []].flatMap(clear => sides(side).map(place => [place, clear]))) {
+      const text = spotLabel(narrow ? name.replace(/ (Bay|Beach)$/, "") : name, found, x, y, place, narrow);
       layer.append(text);
       const box = text.getBBox();
-      if (box.x < 3 || box.x + box.width > width - 3 || taken.some(t => overlap(t, box))) { text.remove(); continue; }
+      if (box.x < 3 || box.x + box.width > width - 3 || [...taken, ...clear].some(t => overlap(t, box))) { text.remove(); continue; }
       layer.append(svg("circle", { cx: x, cy: y, r: 3, fill: "#fff" }));
       taken.push(box, dot);
       if (found) said.push(`${name} ${found}`);
@@ -862,7 +865,8 @@ function drawPlaces(layer, { width, narrow, at }, taken, step) {
 /** A dot without a label would only confuse, so the buoy shows when its label fits. */
 function drawBuoy(layer, { width, at }, taken) {
   const [x, y] = at(...shore.buoy.at);
-  for (const [dx, dy, anchor] of [...Object.values(SIDES), [0, -11, "middle"]]) {
+  if (taken.some(t => overlap(t, dotBox(x, y, 5)))) return;
+  for (const [dx, dy, anchor] of Object.values(SIDES)) {
     const text = svg("text", { x: x + dx * 1.25, y: y + dy, "text-anchor": anchor }, "Buoy");
     layer.append(text);
     const box = text.getBBox();

@@ -218,7 +218,7 @@ function showOceanView() {
   showScale($("ocean-scale"), scale);
 }
 
-const peakText = ({ lon, lat, feet }, step) => view === "period" && periods ? `${roughHeight(feet)} ${sec(periodAt(periods, step, lon, lat))}` : roughHeight(feet);
+const peakText = ({ lon, lat, feet }, step) => periods ? `${roughHeight(feet)} ${sec(periodAt(periods, step, lon, lat))}` : roughHeight(feet);
 
 function draw() {
   width = Math.max(host.clientWidth, 280);

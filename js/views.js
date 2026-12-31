@@ -1,5 +1,5 @@
 import { COAST, PERIOD } from "./bands.js";
-import { el, sec } from "./page.js";
+import { el, sec, svg } from "./page.js";
 import { heightText } from "./units.js";
 import { spotFeet, spotPeriod } from "./waves.js";
 
@@ -20,12 +20,19 @@ export function keptView() {
 }
 export function keepView(view) { try { localStorage.setItem(VIEW_KEY, view); } catch {} }
 
-/** The waves at a spot. A phone has room for one number, so only the period view shows the period there. */
-export function spotText(waves, step, lon, lat, narrow, view) {
+/** The waves at a spot, the same in every view. */
+export function spotText(waves, step, lon, lat) {
   const feet = spotFeet(waves, step, lon, lat), period = spotPeriod(waves, step, lon, lat);
-  if (feet == null || period == null) return null;
-  if (narrow) return view === "period" ? sec(period) : heightText(feet);
-  return `${heightText(feet)} ${sec(period)}`;
+  return feet == null || period == null ? null : `${heightText(feet)} ${sec(period)}`;
+}
+
+const LINE = 15;
+/** The name of a spot and its waves, `found`, beside the point x, y. A phone has no room for one long line, so there the waves go below the name. */
+export function spotLabel(name, found, x, y, [dx, dy, anchor], stacked) {
+  const lines = stacked && found, up = !lines ? 0 : dx ? LINE / 2 : dy < 0 ? LINE : 0;
+  const text = svg("text", { x: x + dx, y: y + dy - up, "text-anchor": anchor }, name);
+  if (found) text.append(...lines ? [] : [" "], svg("tspan", { class: "period", ...lines ? { x: x + dx, dy: LINE } : {} }, found));
+  return text;
 }
 
 /** One small map for each view, below the main map. `draw` makes the picture in a small map, and `pick` hears the reader's choice. */

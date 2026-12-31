@@ -108,7 +108,7 @@ import { ISLAND } from "./js/origins.js";
 import { joinWarnings, loadAll, overviewSources, preloadShores, timeSources } from "./js/sources.js";
 import { aboutAMile, heightRange, heightText, isMetric, speedText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
-import { keepView, keptView, spotText, viewBoxes, VIEWS } from "./js/views.js";
+import { keepView, keptView, spotLabel, spotText, viewBoxes, VIEWS } from "./js/views.js";
 import { surfAt } from "./js/days.js";
 import { moments, windAt } from "./js/moments.js";
 import { stepAt } from "./js/waves.js";
@@ -116,13 +116,13 @@ import { stepAt } from "./js/waves.js";
 const SHORE_LIST = Object.values(SHORES);
 const SPOTS = [
   { name: "Sunset Beach", at: [-158.041, 21.679], shore: "north", phoneSide: "left" },
-  { name: "Haleiwa", at: [-158.105, 21.595], shore: "north", phoneSide: "below" },
+  { name: "Haleiwa", at: [-158.105, 21.595], shore: "north" },
   { name: "Makaha", at: [-158.222, 21.477], shore: "west" },
   { name: "Tracks", at: [-158.132, 21.360], shore: "west", side: "left" },
-  { name: "White Plains", at: [-158.046, 21.303], shore: "south", side: "left", wideSide: "below", wideDrop: 14 },
-  { name: "Ala Moana", at: [-157.848, 21.286], shore: "south", side: "left", drop: 13 },
+  { name: "White Plains", at: [-158.046, 21.303], shore: "south", side: "left", drop: 10, wideSide: "below", wideDrop: 14 },
+  { name: "Ala Moana", at: [-157.848, 21.286], shore: "south", side: "left", phoneSide: "below" },
   { name: "Kailua", at: [-157.734, 21.398], shore: "east", side: "left" },
-  { name: "Makapuu", at: [-157.656, 21.311], shore: "east", side: "left", drop: -6 },
+  { name: "Makapuu", at: [-157.656, 21.311], shore: "east", side: "left" },
 ];
 // These show only when the map is wide enough. Their positions come from the shore pages.
 const MORE_SPOTS = Object.entries({
@@ -211,10 +211,9 @@ function showMap() {
   const focused = [...labels.children].indexOf(document.activeElement);
   const roomy = width >= ROOM_FOR_MORE, narrow = width < 600;
   labels.replaceChildren(...(roomy ? [...SPOTS, ...MORE_SPOTS] : SPOTS).map(({ name, at: [lon, lat], shore, side = "right", wideSide = side, phoneSide = side, drop = 0, wideDrop = 0 }) => {
-    const [x, y] = toMap(lon, lat), [dx, dy, anchor] = LABEL_AT[roomy ? wideSide : narrow ? phoneSide : side];
-    const text = svg("text", { x: x + dx, y: y + dy + (narrow ? drop : roomy ? wideDrop : 0), "text-anchor": anchor }, narrow ? name.replace(/ Beach$/, "") : name);
-    const link = svg("a", { href: `shore.html?shore=${shore}` }), found = step == null ? null : spotText(waves, step, lon, lat, narrow, view);
-    if (found) text.append(" ", svg("tspan", { class: "period" }, found));
+    const [x, y] = toMap(lon, lat), found = step == null ? null : spotText(waves, step, lon, lat);
+    const text = spotLabel(narrow ? name.replace(/ Beach$/, "") : name, found, x, y + (narrow ? drop : roomy ? wideDrop : 0), LABEL_AT[roomy ? wideSide : narrow ? phoneSide : side], narrow);
+    const link = svg("a", { href: `shore.html?shore=${shore}` });
     link.append(svg("circle", { cx: x, cy: y, r: roomy ? 10 : 22, fill: "transparent" }), svg("circle", { cx: x, cy: y, r: 4, fill: "#fff" }), text);
     return link;
   }));

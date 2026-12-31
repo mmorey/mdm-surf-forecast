@@ -37,7 +37,7 @@ const HELP = {
     text: view === "wind"
       ? ["The wind and the pressure show the storms that make the swell. Both come from NOAA's weather model.",
         "The same color is a larger number here than on the Oahu map, so look at the scale below each map."]
-      : ["A wave model for the whole ocean shows the storms that can send swell to Oahu. The University of Hawaii runs it once a day, and this map has a step every 12 hours.",
+      : ["A wave model for the whole ocean shows the storms that can send swell to Oahu. The University of Hawaii runs it once a day, and this map has a step every 3 hours.",
         "The colors show all waves at that place, not the swell that will reach Oahu.",
         ...(view === "period" ? [] : ["The same color is a larger number here than on the Oahu map, so look at the scale below each map."])],
     link: [...more("pacific"), ...(view === "power" ? moreOn(view) : [])],

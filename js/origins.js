@@ -28,6 +28,8 @@ export const ISLAND = [-158.35, 21.2, -157.605, 21.75];
 /** The Pacific in degrees east: west, south, east, north. */
 export const PACIFIC = [120, -58, 290, 60];
 const OCEAN_STEP_HOURS = 12;
+/** Every 3 hours of the Pacific would be 8 MB. So a request takes every fourth step, and the next three starts have the steps between. */
+export const OCEAN_SETS = OCEAN_STEP_HOURS / 3;
 
 const lastRows = (contents, time, back, every = 1) => {
   const count = Number(contents.match(new RegExp(`${time}\\[${time} = (\\d+)\\]`))?.[1]);
@@ -87,8 +89,8 @@ export function windUrl(model, now) {
   return `https://pae-paha.pacioos.hawaii.edu/erddap/griddap/${id}.dods?${["Uwind", "Vwind"].map(name => name + rows)}`;
 }
 
-/** The first time on the Pacific map. Readers in the same 3 hours ask for the same times, so one kept reply serves them all. The steps from here include a time at most 3 hours before `now`. */
-export const oceanStart = stepsFrom;
+/** The first time on the Pacific map. Readers in the same 3 hours ask for the same times, so one kept reply serves them all. The steps from here include the one nearest to `now`, which the map of Oahu shows too. */
+export const oceanStart = now => stepsFrom(now + STEP_HOURS / 2 * HOUR);
 
 /** The ocean model has a point every half degree and every hour. We take every second point for the heights, and one every 4 degrees for the directions. The detailed periods are only for the colors. The power needs the height and period of the swell and of the wind waves, so it has fewer points.
  * The server cannot thin out one field more than another in the same request. */

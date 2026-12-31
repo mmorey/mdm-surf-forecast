@@ -1,5 +1,5 @@
 // Raise this when the shape of any stored data changes, so that a new version of the site does not read data from an old one.
-const VERSION = 5;
+const VERSION = 6;
 const NAME = "oahu-swell", TABLE = "replies";
 // A browser can leave a storage request without an answer. The page must not wait for it.
 const PATIENCE_MS = 1000;

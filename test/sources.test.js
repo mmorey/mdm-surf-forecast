@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ISLAND } from "../js/origins.js";
-import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWavePower, loadWaves, preloadShores, readBuoy, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWavePower, loadWaves, pacificWaves, preloadShores, readBuoy, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { readHealthDepartment, readSafeToSwim, shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { shareFrom } from "../js/offshore.js";
@@ -454,6 +454,20 @@ test("the Pacific directions start at the same time as the heights", async () =>
   assert.equal(directionAt(directions, 1, 182, 2), 301);
   assert.equal(directionAt(directions, 1, 178, 2), null);
   assert.equal(directionAt(directions, 2, 182, 2), null);
+});
+
+test("the steps between on the Pacific load once for each start time and model run", async t => {
+  const from = Date.parse("2026-12-31T03:00:00Z"), day = 24 * HOUR, asked = [];
+  t.mock.method(Date, "now", () => from + 2 * day);
+  t.mock.method(globalThis, "fetch", async url => {
+    asked.push(new URL(url).pathname);
+    return new Response(toArrayBuffer(gridReply(["Thgt"], [from, from + 7 * day], [0, 1], [179, 180], () => 1)));
+  });
+  const first = await pacificWaves({ from, ends: from + 7 * day });
+  assert.equal(first.times[0], from);
+  assert.equal(await pacificWaves({ from, ends: from + 7 * day + 9 * HOUR }), first);
+  await pacificWaves({ from, ends: from + 8 * day });
+  assert.deepEqual(asked, Array(2).fill(`/pacific/heights/${from / HOUR}`));
 });
 
 test("the Pacific power adds the swell and the wind waves, and works with only one of them", async () => {

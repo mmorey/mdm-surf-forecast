@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ISLAND, oceanStart, wavesUrl } from "../js/origins.js";
+import { ISLAND, OCEAN_SETS, oceanStart, wavesUrl } from "../js/origins.js";
 import { SHORES } from "../js/shores.js";
 import { overviewSources, sourcesFor, timeSources } from "../js/sources.js";
 import worker from "../worker/helper.js";
@@ -24,7 +24,7 @@ test("the helper passes on whole rows of the offshore buoys, and only to this si
 test("the helper has no other paths", async t => {
   t.mock.method(globalThis, "fetch", async () => assert.fail("asked a source"));
   const start = oceanStart(Date.now()) / HOUR;
-  for (const path of ["/", "/51201", "/buoy/999/48/1", "/buoy/106/9999/1", "/forecast/51000", "/waves/0,0,1,1", `/pacific/heights/${start + 1}`, `/pacific/heights/${start - 99}`, `/pacific/other/${start}`])
+  for (const path of ["/", "/51201", "/buoy/999/48/1", "/buoy/106/9999/1", "/forecast/51000", "/waves/0,0,1,1", `/pacific/heights/${start + 1}`, `/pacific/heights/${start - 99}`, `/pacific/heights/${start + 15}`, `/pacific/other/${start}`])
     assert.equal((await ask(path)).status, 404, path);
 });
 
@@ -62,6 +62,7 @@ test("the timers store the maps and the forecasts, and a source that fails keeps
   await worker.scheduled({ cron: mapsTimer }, env);
   const start = oceanStart(Date.now()) / HOUR;
   for (const path of ["/waves/-158.35,21.2,-157.605,21.75", "/average-period/-158.35,21.2,-157.605,21.75", "/wind/oahu", "/wind/hawaii", `/pacific/heights/${start}`, `/pacific/directions/${start}`, `/pacific/periods/${start}`, `/pacific/power/${start}`, `/pacific/storms/${start}`]) assert.ok(kept.has(path), path);
+  for (let set = 0; set < OCEAN_SETS; set++) assert.ok(kept.has(`/pacific/heights/${start + 3 * set}`), `set ${set}`);
   source.mock.mockImplementation(async () => new Response("", { status: 503 }));
   await worker.scheduled({ cron: forecastTimer }, env);
   const reply = await ask("/forecast/51201");
@@ -70,6 +71,11 @@ test("the timers store the maps and the forecasts, and a source that fails keeps
   const water = await (await ask("/brown-water")).json();
   assert.deepEqual(water.list, []);
   assert.ok(Date.now() - water.at < HOUR);
+});
+
+test("the Pacific starts 48 hours before the step nearest to now, as on the maps of Oahu", () => {
+  const start = time => new Date(oceanStart(Date.parse(`2026-12-30T${time}:00Z`))).toISOString().slice(0, 13);
+  assert.deepEqual(["19:29", "19:31", "21:00", "22:29", "22:31"].map(start), ["2026-12-28T18", "2026-12-28T21", "2026-12-28T21", "2026-12-28T21", "2026-12-29T00"]);
 });
 
 test("the wave maps have the same hours at any time of download", () => {

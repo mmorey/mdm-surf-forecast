@@ -135,15 +135,18 @@ const oceanFast = (fields, start, read) => helped(helperPath.ocean(fields, start
 
 const keep = (key, load) => cached(key, WAVES_KEEP_MS, () => withRetries(load, RETRY_WAITS));
 const orSaved = (load, key) => load().catch(async error => await recall(key, SAVED_MS) ?? Promise.reject(error));
-export const pacificWaves = () => orSaved(() => keep("pacific", () => oceanFast("heights", oceanStart(Date.now()), grids => readPacific(grids))), "pacific");
-/** Directions and storms belong to one set of heights, so each is kept under one key and used only for the same start time. */
-const alongside = (key, fields, read) => async waves => {
-  const kept = await recall(key, SAVED_MS), from = waves.times[0];
-  if (kept?.from === from) return kept;
-  const latest = { from, ...await withRetries(() => oceanFast(fields, from, read), RETRY_WAITS) };
-  remember(key, latest);
-  return latest;
-};
+/** A layer of the Pacific at the steps from `from`. `ends` is the last step of the waves. A new model run ends a day later, and then the kept layer is too old. */
+async function oceanLayer(name, fields, read, { from, ends }) {
+  const step = 12 * HOUR, key = `${name} ${from % step / HOUR}`, kept = await recall(key, SAVED_MS);
+  if (kept?.from === from && Math.abs(kept.ends - ends) < step) return kept;
+  const latest = await withRetries(() => oceanFast(fields, from, read), RETRY_WAITS), value = { ...latest, from, ends };
+  remember(key, value);
+  return value;
+}
+/** The heights at the steps around now, or at the steps from `other.from` in the same model run. */
+export const pacificWaves = other => other ? oceanLayer("pacific heights", "heights", grids => readPacific(grids), other)
+  : orSaved(() => keep("pacific", () => oceanFast("heights", oceanStart(Date.now()), grids => readPacific(grids))), "pacific");
+const alongside = (name, fields, read) => ({ times }) => oceanLayer(name, fields, read, { from: times[0], ends: times.at(-1) });
 export const pacificDirections = alongside("pacific directions", "directions", readPacificDirections);
 /** The period of the strongest waves, at every point of the heights. */
 export const pacificPeriods = alongside("pacific periods", "periods", ({ Tper }) => ({ lats: Tper.latitude, lons: Tper.longitude, periods: Tper.values }));

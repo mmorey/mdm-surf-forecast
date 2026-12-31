@@ -20,12 +20,15 @@ const MAIN_SWELL = { feet: 15, apart: 8 };
 const PEAK_REACH = 14, PEAK_SHARE = 0.4;
 // Waves that miss Oahu by more degrees than this get no arrival time.
 const WIDEST_GAP = 60;
+// The small maps, and the large one while it is off the screen, wait until the slider rests. All of them at each step would make it slow.
+const REST_MS = 120;
+let smallMaps = null, hiddenMap = null;
 const SNAP_PX = 24, NEAREST_MILES = 200;
 // On a narrower map the ocean names would take the place of the marks on the way to Oahu.
 const NAMES_FROM_PX = 560;
 // Millibars between two pressure lines. Closer lines would fill a small map.
 const linesEvery = () => width < NAMES_FROM_PX ? 8 : 4, SMALL_LINES_EVERY = 16;
-const STORMS_WITHIN = 3 * 36e5;
+const STEP_MS = 3 * 36e5, SET_STEP_MS = 4 * STEP_MS, STORMS_WITHIN = STEP_MS;
 const LINES_NOTE = "The curved lines move and bend the way the strongest waves travel. The white dots mark the highest waves.";
 const VIEWS = {
   height: { label: "Height", title: "Waves across the Pacific", scale: OCEAN, note: () => LINES_NOTE },
@@ -34,14 +37,13 @@ const VIEWS = {
   wind: { label: "Wind & pressure", title: "Wind and pressure over the Pacific", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
 };
 
-let view = keptView(), storms = null, power = null;
-let waves = null, directions = null, periods = null, failed = false, picked = null, shown = null, width = 0, height = 0;
-const LAYERS = {
-  wind: async () => { storms ??= await pacificStorms(waves); },
-  period: async () => { periods ??= await pacificPeriods(waves); },
-  power: async () => { power ??= await pacificPower(waves); },
-};
-const layersFailed = new Set();
+let view = keptView(), failed = false, picked = null, shown = null, width = 0, height = 0;
+const LOADERS = { directions: pacificDirections, storms: pacificStorms, periods: pacificPeriods, power: pacificPower };
+const LAYER_OF = { height: "waves", period: "periods", power: "power", wind: "storms" };
+/** The map has 3-hour steps, in four sets of 12-hour steps. The first set has the step nearest to now and loads with the page. The others load when the slider needs them. */
+let sets = [], base = null, wantsAll = false;
+// The set on the map, and its layers.
+let current = null, waves = null, directions = null, periods = null, power = null, storms = null;
 // The place that the reader chose, and the time when its waves leave.
 let track = null, highest = [];
 const host = $("ocean"), labels = svg("svg", { role: "img" });
@@ -58,15 +60,15 @@ function oceanPicture(host) {
   let painted = null;
   return {
     show(shownView, t, w, h, every) {
-      const colored = { height: waves, period: periods, power, wind: storms }[shownView], step = shownView === "wind" ? stormStep(t) : colored && waves.times.indexOf(t);
-      const key = [shownView, t, waves.times[0], step, w, isMetric()].join();
+      const set = setWith(shownView, t), colored = set?.[LAYER_OF[shownView]], step = !set ? null : shownView === "wind" ? stormStep(t, colored) : set.waves.times.indexOf(closest(set, t));
+      const key = [shownView, base.waves.times[0], base.waves.times.at(-1), set?.start, step, w, isMetric()].join();
       if (key === painted) return;
       painted = key;
       paintBands(colors, colored, step, w, h, (x, y) => toLonLat(x, y, w, h), VIEWS[shownView].scale);
       lines.setAttribute("viewBox", `0 0 ${w} ${h}`);
       const dot = (lon, lat) => toMap(lon, lat, w, h).map(v => v.toFixed(1)).join(" ");
       lines.replaceChildren(...shownView === "wind" && step != null
-        ? [svg("path", { class: "isobars", d: isobars(storms, step, every).map(([a, b, c, d]) => `M${dot(a, b)}L${dot(c, d)}`).join("") })] : []);
+        ? [svg("path", { class: "isobars", d: isobars(colored, step, every).map(([a, b, c, d]) => `M${dot(a, b)}L${dot(c, d)}`).join("") })] : []);
     },
   };
 }
@@ -79,7 +81,21 @@ const tapped = placeBox(host, (lon, lat) => toMap(lon, lat), (lon, lat) => {
   if (air != null) rows.push(["Wind", speedText(windSpeedAt(storms, air, lon, lat))], ["Wind from", compass(directionAt(storms, air, lon, lat))], ["Pressure", `${Math.round(nearestValue(storms, storms.pressures, air, lon, lat))} mb`]);
   return rows;
 });
-const moments = () => waves.times.map(t => ({ t }));
+const closest = ({ waves }, t) => nearest(waves.times.map(t => ({ t })), t).t;
+const nearestSet = (some, t) => some.reduce((best, set) => !best || Math.abs(closest(set, t) - t) < Math.abs(closest(best, t) - t) ? set : best, null);
+/** The set with the layer of a view at `t`, or at the nearest time that is loaded. */
+const setWith = (view, t) => nearestSet(sets.filter(set => set[LAYER_OF[view]]), t);
+/** The step that the reader asks for. */
+const wantedTime = () => Math.max(base.waves.times[0], Math.round((picked ?? Date.now()) / STEP_MS) * STEP_MS);
+const neededLayers = set => set === base || wantsAll ? Object.keys(LOADERS) : ["directions", "periods", ...LOADERS[LAYER_OF[view]] ? [LAYER_OF[view]] : []];
+const isReady = set => set.waves && set.directions && set.periods && set[LAYER_OF[view]];
+
+/** Put the ready set nearest to the wanted time on the map, or the first one while nothing is ready. */
+function chooseSet(t) {
+  current = nearestSet(sets.filter(isReady), t) ?? base;
+  ({ waves, directions, periods, power, storms } = current);
+  return closest(current, t);
+}
 
 function label(lon, lat, text, kind) {
   const [x, trueY] = toMap(lon, lat), y = Math.min(Math.max(trueY, EDGE_ROOM), height - EDGE_ROOM), left = x > width * 0.85;
@@ -102,8 +118,8 @@ const place = ({ lon, lat }) => `${Math.abs(Math.round(lat))}° ${lat < 0 ? "S" 
 
 const arrival = t => `${local(t, { weekday: "short" })} ${local(t, { day: "numeric" })}, ${local(t, { hour: "numeric" })}`;
 
-const blocked = () => crossesLand(waves, [track.lon, track.lat], OAHU);
-const bestSwell = () => directions && bestAimed(waves, directions, waves.times.indexOf(track.leave), [track.lon, track.lat], OAHU);
+const blocked = () => crossesLand(track.set.waves, [track.lon, track.lat], OAHU);
+const bestSwell = () => track.set.directions && bestAimed(track.set.waves, track.set.directions, track.set.waves.times.indexOf(track.leave), [track.lon, track.lat], OAHU);
 
 /** The swell from the chosen place, or null when its waves do not travel toward Oahu. */
 function swellToOahu() {
@@ -141,7 +157,7 @@ function showTrack() {
 function startTrack(lon, lat) {
   const miles = milesBetween([lon, lat], OAHU);
   if (miles < NEAREST_MILES) return;
-  track = { lon, lat, miles, leave: nearest(moments(), picked ?? Date.now()).t };
+  track = { lon, lat, miles, leave: shown, set: current };
   draw();
 }
 
@@ -153,6 +169,9 @@ function pickPlace(event) {
   if (!overSea({ lon, lat })) return;
   tapped.open(lon, lat);
   startTrack(lon, lat);
+  // The box shows the values of every view.
+  wantsAll = true;
+  loadMissing();
 }
 
 /** For each main swell, the direction point nearest its peak where a mark is clear of the dots and labels. */
@@ -198,20 +217,20 @@ function marks(grid, step) {
 }
 
 /** The step of the wind and pressure at `t`, or null when they are not loaded or do not reach it. */
-function stormStep(t) {
-  if (!storms) return null;
-  const { t: found } = nearest(storms.times.map(t => ({ t })), t);
-  return Math.abs(found - t) <= STORMS_WITHIN ? storms.times.indexOf(found) : null;
+function stormStep(t, layer = storms) {
+  if (!layer) return null;
+  const { t: found } = nearest(layer.times.map(t => ({ t })), t);
+  return Math.abs(found - t) <= STORMS_WITHIN ? layer.times.indexOf(found) : null;
 }
 
 function stormProblem(step) {
-  if (!storms) return layersFailed.has("wind") ? "The wind and pressure could not be loaded." : "Loading…";
+  if (!storms) return current.failed.has("storms") ? "The wind and pressure could not be loaded." : "Loading…";
   return step == null ? "The wind and pressure forecast does not reach this time." : "";
 }
 
 function waveProblem() {
   if (view === "period" ? periods : view !== "power" || power) return "";
-  return layersFailed.has(view) ? `The wave ${view} could not be loaded.` : "Loading…";
+  return current.failed.has(LAYER_OF[view]) ? `The wave ${view} could not be loaded.` : "Loading…";
 }
 
 const overSea = ({ lon, lat }) => heightAt(waves, 0, lon, lat)?.sea >= 0.5;
@@ -259,26 +278,26 @@ function drawMap() {
   host.style.height = `${height}px`;
   labels.setAttribute("viewBox", `0 0 ${width} ${height}`);
   const small = SMALL.fit(HEIGHT_SHARE);
-  $("ocean-track").hidden = !waves;
+  $("ocean-track").hidden = !base;
   const named = width < NAMES_FROM_PX ? [] : OCEANS;
   const nameOf = ({ name, at }) => { const [x, y] = toMap(...at); return svg("text", { x, y, "text-anchor": "middle" }, name); };
-  if (!waves) {
+  if (!base) {
     $("ocean-status").textContent = failed ? "The Pacific waves could not be loaded." : "Loading…";
     labels.setAttribute("aria-label", "Map of the Pacific Ocean");
     return labels.replaceChildren(...named.map(nameOf), ...label(...OAHU, "Oahu", "home"));
   }
-  const { t } = nearest(moments(), picked ?? Date.now()), step = waves.times.indexOf(t);
-  const air = stormStep(t);
+  const wanted = wantedTime(), t = chooseSet(wanted), step = waves.times.indexOf(t), air = stormStep(t);
   $("ocean-status").textContent = view === "wind" ? stormProblem(air) : waveProblem();
   MAIN.show(view, t, width, height, linesEvery());
-  for (const box of SMALL.boxes) box.picture.show(box.view, t, ...small, SMALL_LINES_EVERY);
+  clearTimeout(smallMaps);
+  smallMaps = setTimeout(() => { for (const box of SMALL.boxes) box.picture.show(box.view, t, ...small, SMALL_LINES_EVERY); }, REST_MS);
   highest = OCEANS.map(({ name, area }) => ({ name, ...highestIn(waves, step, area) })).filter(p => p.feet);
   const covered = ({ at }) => highest.some(p => {
     const [x, y] = toMap(...at), [px, py] = toMap(p.lon, p.lat);
     return Math.abs(px - x) < 100 && Math.abs(py - y) < 18;
   });
   shown = t;
-  $("ocean-label").textContent = `Shows ${dayAndTime(t)}. This map has 12-hour steps.`;
+  $("ocean-label").textContent = `Shows ${dayAndTime(t)}.${t !== wanted && loading ? ` Loading ${dayAndTime(wanted)}…` : ""}`;
   showTrack();
   if (view === "wind") return drawStorms(air, t);
   labels.replaceChildren(...(track ? trackLine(t) : []), ...named.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, peakText(p, step), "peak")), ...label(...OAHU, "Oahu", "home"));
@@ -286,28 +305,73 @@ function drawMap() {
   labels.setAttribute("aria-label", `${{ height: "Wave heights", period: "Wave periods", power: "Wave power" }[view]} across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${peakText(p, step)}`).join(". ")}.`);
 }
 
-export const pacificTimes = () => waves?.times ?? null;
+export function pacificTimes() {
+  if (!base) return null;
+  const { times } = base.waves;
+  return Array.from({ length: (times.at(-1) - times[0]) / STEP_MS + 1 }, (_, i) => times[0] + i * STEP_MS);
+}
+
+function onScreen() {
+  const { top, bottom } = host.getBoundingClientRect();
+  return bottom > 0 && top < innerHeight;
+}
 
 /** Show the step nearest to `t`, or to the current time when `t` is null. */
 export function showPacificAt(t) {
   picked = t;
-  if (waves && nearest(moments(), t ?? Date.now()).t !== shown) draw();
+  if (!base) return;
+  clearTimeout(hiddenMap);
+  const update = () => {
+    if (wantedTime() !== shown) draw();
+    loadMissing();
+  };
+  if (onScreen()) update();
+  else hiddenMap = setTimeout(update, REST_MS);
 }
 
-async function loadLayer(name) {
-  if (!waves) return;
-  try {
-    await LAYERS[name]();
-    layersFailed.delete(name);
-  } catch (error) {
-    console.warn(name, error);
-    layersFailed.add(name);
+/** The next set or layer to load, the one that the reader waits for first. */
+function nextToLoad() {
+  const first = base.waves.times[0], start = first + (wantedTime() - first) % SET_STEP_MS, wanted = sets.find(set => set.start === start);
+  if (!wanted) {
+    const set = { start, waves: null, failed: new Set() };
+    sets.push(set);
+    return { set, name: "waves", load: () => pacificWaves({ from: start, ends: base.waves.times.at(-1) }) };
   }
+  for (const set of new Set([wanted, base])) {
+    const missing = set.waves ? neededLayers(set).filter(name => !set[name] && !set.failed.has(name)) : [];
+    const name = ["directions", LAYER_OF[view]].find(name => missing.includes(name)) ?? missing[0];
+    if (name) return { set, name, load: () => LOADERS[name](set.waves) };
+  }
+  return null;
+}
+
+/** One request at a time, because the PacIOOS server is small. */
+async function loadMissing() {
+  if (!base || loading) return;
+  loading = true;
+  for (let next = nextToLoad(); next; next = nextToLoad()) {
+    const { set, name, load } = next;
+    draw();
+    try {
+      set[name] = await load();
+    } catch (error) {
+      console.warn("pacific", name, error);
+      set.failed.add(name);
+    }
+  }
+  loading = false;
+  draw();
+}
+
+/** Try again what did not load. */
+function forgetFailures() {
+  sets = sets.filter(set => set.waves);
+  for (const set of sets) set.failed.clear();
 }
 
 function showOcean(picked) {
   view = picked;
-  layersFailed.clear();
+  if (!loading) forgetFailures();
   showOceanView();
   draw();
   refreshPacific();
@@ -331,27 +395,21 @@ export async function refreshPacific() {
   loading = true;
   try {
     const latest = await pacificWaves();
-    if (latest !== waves) directions = null;
-    if (storms && storms.from !== latest.times[0]) storms = null;
-    if (periods && periods.from !== latest.times[0]) periods = null;
-    if (power && power.from !== latest.times[0]) power = null;
-    waves = latest;
-    if (track && !waves.times.includes(track.leave)) track = null;
+    if (latest !== base?.waves) {
+      base = { start: latest.times[0], waves: latest, failed: new Set() };
+      sets = [base];
+      if (track && !track.set.directions) track = null;
+    }
     failed = false;
-    draw();
-    directions = await pacificDirections(waves);
   } catch (error) {
     console.warn("pacific", error);
-    failed = !waves;
-  }
-  draw();
-  loaded();
-  for (const name of Object.keys(LAYERS).sort((a, b) => (b === view) - (a === view))) {
-    await loadLayer(name);
-    draw();
+    failed = !base;
   }
   loading = false;
+  forgetFailures();
   draw();
+  loaded();
+  await loadMissing();
 }
 
 /** `ready` settles when the page has its own maps, so that the small PacIOOS server gets one request at a time. `onLoad` runs after each load. */

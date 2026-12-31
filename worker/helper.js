@@ -1,5 +1,5 @@
 // A Cloudflare Worker that keeps the slow sources ready for the site, and passes on two buoys of NDBC and the brown water advisories of the Department of Health, which do not allow browser requests.
-import { averagePeriodUrl, buoyText, bulletinText, FROM_SAMOA, HEALTH_DEPARTMENT, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl, WIND_MODELS, windUrl } from "../js/origins.js";
+import { averagePeriodUrl, buoyText, bulletinText, FROM_SAMOA, HEALTH_DEPARTMENT, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, OCEAN_SETS, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl, WIND_MODELS, windUrl } from "../js/origins.js";
 import { OFFSHORE_BUOYS, SAMOA } from "../js/offshore.js";
 import { SHORES } from "../js/shores.js";
 import { readHealthDepartment } from "../js/water.js";
@@ -45,17 +45,18 @@ const maps = new Map([...areas.map(area => [helperPath.waves(area), mapOf(now =>
   ...areas.map(area => [helperPath.averagePeriod(area), mapOf(now => averagePeriodUrl(area, now))]),
   ...Object.keys(WIND_MODELS).map(model => [helperPath.wind(model), mapOf(now => windUrl(model, now))])]);
 
-/** The Pacific paths hold a start time. Only the current one and its neighbors exist, so that nobody can ask for any other. */
+/** The Pacific paths hold a start time. Only the current one, its neighbors and the sets of steps that belong to them exist, so that nobody can ask for any other. */
 function oceanRoute(path) {
   const [, fields, hours] = path.match(/^\/pacific\/(heights|directions|periods|power|storms)\/(\d+)$/) ?? [];
-  if (!fields || Math.abs(hours * HOUR_MS - oceanStart(Date.now())) > 6 * HOUR_MS || hours % 3) return;
+  const away = hours - oceanStart(Date.now()) / HOUR_MS;
+  if (!fields || away < -6 || away > 3 * OCEAN_SETS || hours % 3) return;
   return { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(oceanUrl(fields, hours * HOUR_MS)) };
 }
 const routeOf = path => routes.get(path) ?? forecasts.get(path) ?? advisories.get(path) ?? maps.get(path) ?? oceanRoute(path);
 
-/** The next Pacific start time is ready before the first reader asks for it. */
+/** The next Pacific start time is ready before the first reader asks for it, and so are the sets of steps between. */
 const mapPaths = now => {
-  const starts = new Set([oceanStart(now), oceanStart(now + MAPS_TIMER_MS)]);
+  const starts = new Set([now, now + MAPS_TIMER_MS].flatMap(t => Array.from({ length: OCEAN_SETS }, (_, i) => oceanStart(t) + 3 * i * HOUR_MS)));
   return [...maps.keys(), ...[...starts].flatMap(start => Object.keys(OCEAN_FIELDS).map(fields => helperPath.ocean(fields, start)))];
 };
 

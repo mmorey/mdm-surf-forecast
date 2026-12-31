@@ -32,6 +32,14 @@ test("a new swell with a longer period is an event, even while the last one stil
   assert.equal(found[1].period, 19);
 });
 
+test("a peak in an hour without a swell takes the nearest one", () => {
+  const hours = hoursOf([...ramp(2, 8, 24), 8, 8, 8, ...ramp(8, 2, 24)]);
+  hours[25].swells = [];
+  const [event] = outlook.swellEvents(hours.map((h, i) => i === 24 || i === 26 ? { ...h, swells: h.swells.map(s => ({ ...s, height: 14 })) } : h), NOW);
+  assert.equal(event.peak, NOW + 25 * HOUR);
+  assert.equal(event.period, 14);
+});
+
 test("small wobbles do not make events", () => {
   assert.equal(eventsOf([...ramp(2, 8, 24), ...ramp(8, 7.4, 6), ...ramp(7.4, 8.4, 6), ...ramp(8.4, 3, 24)]).length, 1);
 });

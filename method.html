@@ -45,7 +45,7 @@
       <li><a href="#shores">What we correct for each shore</a></li>
       <li><a href="#maps">Waves and wind on the maps</a></li>
       <li><a href="#offshore">Swells on their way</a></li>
-      <li><a href="#outlook">How we write the outlook</a></li>
+      <li><a href="#outlook">How we find the swells in the next 7 days</a></li>
       <li><a href="#check">How we check the forecast</a></li>
       <li><a href="#normal">How we compare with normal</a></li>
       <li><a href="#noaa">How NOAA splits swells</a></li>
@@ -629,14 +629,14 @@
   </section>
 
   <section id="outlook">
-    <h2>How we write the outlook</h2>
-    <p>The outlook shows each groundswell event in the 7-day forecast as a bar under the days. A bar ends where the swell stops fading and the next swell takes over. The dot marks the peak. The more solid the color, the closer the swell is to its peak height. Choose a bar to read when the swell builds, peaks and drops.</p>
-    <p>The height on a bar can differ from the number on its day. The bar adds up all groundswell from one side of the island at its peak, and the peak can come at night. The day number is the biggest single swell at 7 AM, 1 PM or 5 PM.</p>
+    <h2>How we find the swells in the next 7 days</h2>
+    <p>"Next 7 days" on each shore page shows each groundswell in the forecast as a bar under the days. This is separate from "Human forecaster's outlook", which is text from the National Weather Service. A bar ends where the swell stops fading and the next swell takes over. The dot marks the peak. The more solid the color, the closer the swell is to its peak height. The period and the direction above a bar are those of the strongest swell at the peak. When that hour has no swell, they come from the nearest hour that has one.</p>
+    <p>The height on a bar can differ from the number on its day. The bar adds up all groundswell from one side of the island at its peak, and the peak can come at night. The day number is the biggest single swell at 7 AM, 1 PM or 5 PM, and it can be wind swell. When there is only chop at those times, it says "Chop".</p>
     <ol>
       <li>Add up the forecast groundswell for each hour. We do this once for swell from the north half of the compass and once for the south half, because they come from different storms.</li>
       <li>Work out a strength for each hour: the height times the period of each swell, added up in the same way as heights. A new swell has a longer period than the one before it. So the strength rises when it arrives, even when the total height hardly changes because the last swell is still fading.</li>
       <li>Smooth the heights and the strengths over 7 hours, so one odd hour does not count.</li>
-      <li>Find each event. The strength must rise and then fall by at least 25%, and by at least 6, which is the strength of 0.5 ft at 12 seconds. Smaller wobbles are part of the same event. The peak is the greatest height within 12 hours of the greatest strength.</li>
+      <li>Find each event. Between two events, the strength must fall and then rise again by at least 25%, and by at least 6, which is the strength of 0.5 ft at 12 seconds. Smaller wobbles are part of the same event. A swell that already fades now, that still builds when the forecast ends, or that hardly changes also gets a bar. The peak is the greatest height within 12 hours of the greatest strength.</li>
       <li>Leave out peaks that are not at least 1 ft.</li>
     </ol>
     <svg class="diagram" viewBox="0 0 360 178" role="img" aria-label="Example of two swell events. The strength builds, peaks, drops, then builds to a second peak. A small wobble does not count.">
@@ -653,9 +653,28 @@
       <text x="216" y="158" text-anchor="middle" class="ink">Drops, then builds</text>
       <text x="350" y="158" text-anchor="end" class="ink">Drops</text>
     </svg>
+    <p>Choose a bar to read when the swell builds, peaks and drops:</p>
+    <ul>
+      <li><strong>At its peak now</strong> means that the peak is less than 3 hours away. <strong>Building now</strong> means that the swell already builds, or will start within 3 hours.</li>
+      <li><strong>Drops to</strong> gives the height where the swell stops fading. <strong>Drops slightly</strong> means that this height, rounded, is the same as at the peak.</li>
+      <li><strong>Fades</strong> means that it drops below 1 ft.</li>
+      <li><strong>Still building when the forecast ends</strong> means that the real peak can be later and higher.</li>
+    </ul>
     <p>We chose the 25% on 80 forecasts for the four shores from December 18 to 27, 2026. In them, 66 new swells of 16 seconds or longer arrived, and this rule gave 64 of them their own bar. Our earlier rule looked only at the height. It found 61, and made more bars.</p>
-    <p>We compared 9 days of forecasts from December 2026 with the North, East and West buoys. Up to 2 days ahead, the typical peak time was 1 to 4 hours off. At 4 to 7 days ahead it was 9 to 13 hours off, and most peaks were missed by more than a day or not forecast at all. So the outlook gives a part of the day only for the next 2 days, and after that it says "around" a day.</p>
-    <p>Heights are less certain. In the same test, North Shore peaks were about 2.5 ft higher at the buoy than in forecasts up to 4 days ahead.</p>
+    <p><strong>How good are the peaks?</strong> We took one forecast a day from May 1 to December 30, 2026, and found the peaks in the forecasts and in the buoy readings with this same rule. The buoys had 142 peaks of 2 ft or more: 74 on the East Side, 40 on the North Shore, 23 on the South Shore and 5 on the West Side, where we had readings only from December 11.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Days ahead</th><th>Buoy peaks with a forecast peak within a day</th><th>By chance alone</th><th>Typical time error of those</th></tr></thead>
+        <tbody>
+          <tr><td>0 to 2</td><td>72%</td><td>44%</td><td>6 hours</td></tr>
+          <tr><td>2 to 5</td><td>63%</td><td>37%</td><td>6 hours</td></tr>
+          <tr><td>5 to 7</td><td>70%</td><td>50%</td><td>6 hours</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>"By chance alone" compares the buoy with forecasts from other weeks. It is high because peaks often come every few days. One in five of the forecast peaks in the table was more than about 12 hours off. The forecasts missed 3 to 4 in 10 of the peaks. Up to 2 days ahead, they missed fewer of the larger ones: about 1 in 6 of those of 4 ft or more. The other way around, about 9 in 10 forecast peaks came within a day on the East Side, 8 or 9 in 10 on the North Shore, and only about half to two thirds on the South Shore.</p>
+    <p>To be careful, the text gives a part of the day only for the next 2 days, and after that it says "around" a day. The time errors did not grow much over the week, but a peak can still be missed or half a day off at any time.</p>
+    <p><strong>Heights are less certain.</strong> The buoy peaks were typically 0.9 ft higher than the forecast on the North Shore, and about 1.5 ft higher on the West Side, from 5 peaks. On the South Shore and the East Side there was no steady difference, but 1 in 5 peaks was more than about 1 to 2 ft off. An earlier version of this page gave other numbers, from a test of only 9 days.</p>
   </section>
 
   <section id="check">
@@ -900,12 +919,12 @@
       <li><strong>Big waves in an hour</strong> = waves in an hour × e<sup>−2 × (fixed height)² ÷ (sum of band height²)</sup>. From 10 waves up, we round to the nearest 5.</li>
     </ul>
     <h3>Forecast</h3>
-    <p>See <a href="#shores">What we correct for each shore</a> and <a href="#outlook">How we write the outlook</a>.</p>
+    <p>See <a href="#shores">What we correct for each shore</a> and <a href="#outlook">How we find the swells in the next 7 days</a>.</p>
     <ul>
       <li><strong>Direction</strong> = the direction in NOAA's file + 180°.</li>
       <li><strong>Corrected height</strong> = height × the part for its direction. Between two directions in a table, the part changes in a straight line.</li>
       <li><strong>Corrected total</strong> = √(old total² − the sum of (old height² − new height²)).</li>
-      <li><strong>Strength for the outlook</strong> = √(sum of (height × period)²).</li>
+      <li><strong>Strength for the swells in the next 7 days</strong> = √(sum of (height × period)²).</li>
       <li><strong>Miss in the forecast check</strong> = average forecast height − average buoy height, over the hours of the last 24 that all of them have.</li>
     </ul>
     <h3>Travel time</h3>

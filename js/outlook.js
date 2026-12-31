@@ -39,6 +39,11 @@ const smooth = values => values.map((_, i) => {
   return near.reduce((a, b) => a + b, 0) / near.length;
 });
 
+/** The strongest swell at hour `i`. A swell can drop out of the forecast for a few hours, and the smoothed peak can fall there, so then it is the one in the nearest hour. */
+function strongestNear(found, i) {
+  for (let away = 0; away <= SMOOTH_HOURS; away++) for (const k of [i - away, i + away]) if (found[k]?.length) return rank(found[k])[0];
+}
+
 /** Peaks of groundswell from `from` on, in time order: when each builds, peaks and drops, and its height in each hour between. */
 export function swellEvents(hours, from) {
   const rows = hours.map(h => ({ ...h, t: Date.parse(h.time) })).filter(h => h.t >= from - HOUR);
@@ -55,7 +60,7 @@ export function swellEvents(hours, from) {
       let i = strongest;
       for (let k = Math.max(before ?? 0, strongest - PEAK_HOURS); k <= Math.min(next ?? rows.length - 1, strongest + PEAK_HOURS); k++) if (values[k] > values[i]) i = k;
       if (values[i] < EVENT_MIN_HEIGHT_FT) return [];
-      const { period, direction } = rank(found[i])[0];
+      const { period, direction } = strongestNear(found, i);
       // The first and last events also cover the hours outside the turning points, where the height changes little.
       const from = n > 1 ? before : 0, to = n < turns.length - 2 ? next : rows.length - 1;
       return [{ peak: rows[i].t, height: values[i], period, direction,
@@ -67,7 +72,7 @@ export function swellEvents(hours, from) {
   }).sort((a, b) => a.peak - b.peak);
 }
 
-// Forecasts miss a peak by a few hours up to 2 days ahead, and by about half a day after that.
+// A choice to be careful. In forecasts from May to December 2026, the typical error of a peak was about 6 hours at any range, but fewer peaks came true after 2 days.
 export const EXACT_DAYS = 2;
 const NOW_HOURS = 3;
 

@@ -106,6 +106,7 @@
       <div class="scale" id="scale" aria-hidden="true"></div>
       <div class="views" id="views" role="group" aria-label="What the map shows"></div>
     </div>
+    <p class="muted">Tap the map to see the values at that place.</p>
     <p class="muted" id="map-note"></p>
     <div class="linked">
       <h3>Swell compass</h3>
@@ -161,14 +162,13 @@ import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, half
 import "./js/settings.js";
 import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, offshoreMiles, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
-import { moveCrests } from "./js/crests.js";
-import { keepView, keptView, spotLabel, spotText, viewBoxes, VIEWS } from "./js/views.js";
+import { moveMarks } from "./js/crests.js";
+import { keepView, keptView, layerAt, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
 import { forecastCheck, loadAll } from "./js/sources.js";
 import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
 import { energyKj, shareOf, totalEnergy, wavesPerHour } from "./js/swells.js";
 import { describeNormal, higherThan, roughCount, sinceYear } from "./js/normal.js";
 import { paintBands, showScale } from "./js/bands.js";
-import { spotFeet, stepAt } from "./js/waves.js";
 import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
 import { daylight, sunDays } from "./js/sun.js";
 import { ISLAND_BLOCKS, dialText, drawDial, isAlong, letterAt, pointer } from "./js/dial.js";
@@ -784,18 +784,15 @@ function showMoment() {
   showDays(t0, t1, now);
 }
 
-/** One picture of the coast. The page has four: the map and a small one for each view. */
-function coastPicture(host, spoken) {
+/** One picture of the coast. The page has four: the map and a small one for each view. Only the map has labels and room for moving marks. */
+function coastPicture(host, main = false) {
   const water = el("canvas", { "aria-hidden": "true" }), land = svg("svg", { "aria-hidden": "true" }), lines = el("canvas", { "aria-hidden": "true" });
-  const layer = svg("svg", spoken ? { role: "img" } : { "aria-hidden": "true" }), photo = svg("image", { preserveAspectRatio: "none", href: `photos/${shore.key}-land.webp` });
+  const layer = svg("svg", { role: "img" }), photo = svg("image", { preserveAspectRatio: "none", href: `photos/${shore.key}-land.webp` });
   land.append(photo);
-  host.append(water, land, lines, layer);
-  let w = 0, h = 0;
-  const crests = moveCrests(lines, (x, y) => mapped.toLonLat(x * mapped.width / w, y * mapped.height / h));
-  const resize = (width, height) => { [w, h] = [width, height]; crests.resize(w, h); };
-  return { host, water, land, layer, photo, crests, resize, painted: null };
+  host.append(water, land, ...main ? [lines, layer] : []);
+  return { water, land, layer, photo, marks: main && moveMarks(lines, (x, y) => mapped.toLonLat(x, y)), painted: [] };
 }
-const MAIN = coastPicture($("map"), true), SMALL = viewBoxes($("views"), VIEWS, map => coastPicture(map, false), picked => {
+const MAIN = coastPicture($("map"), true), SMALL = viewBoxes($("views"), VIEWS, map => coastPicture(map), picked => {
   view = picked;
   keepView(view);
   showView();
@@ -821,28 +818,27 @@ function mapFrame() {
   }
   $("map").style.height = `${height}px`;
   mapped = { width, height, narrow, at, toLonLat };
-  MAIN.resize(width, height);
-  const small = SMALL.fit(height / width);
-  for (const { picture } of SMALL.boxes) picture.resize(...small);
+  MAIN.marks.resize(width, height);
+  SMALL.fit(height / width);
   return mapped;
 }
 
-function paintWater(picture, view, step, { width, height, toLonLat }) {
-  const key = [data.waves?.times[step], width, isMetric(), view].join();
-  if (key === picture.painted) return;
+function paintWater(picture, shown, { grid, step }, { width, height, toLonLat }) {
+  const key = [shown, grid, step, width, isMetric()];
+  if (key.every((part, i) => part === picture.painted[i])) return;
   picture.painted = key;
-  paintBands(picture.water, data.waves, step, width, height, toLonLat, VIEWS[view].scale);
+  paintBands(picture.water, grid, step, width, height, toLonLat, VIEWS[shown].scale);
 }
 
 const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 const SIDES = { left: [-8, 4, "end"], right: [8, 4, "start"], below: [0, 18, "middle"], above: [0, -10, "middle"], aboveLeft: [6, -10, "end"], aboveRight: [-6, -10, "start"], belowLeft: [6, 18, "end"], belowRight: [-6, 18, "start"] };
 const dotBox = (x, y, r) => ({ x: x - r, y: y - r, width: 2 * r, height: 2 * r });
 /** Name the spots, each on the first side where its label is clear of `taken`. Labels that do not fit are left out. */
-function drawPlaces(layer, { width, narrow, at }, taken, step) {
+function drawPlaces(layer, { width, height, narrow, at }, taken, values) {
   const first = ([name]) => COAST.firstOnPhones.includes(name) ? 0 : 1, places = narrow ? COAST.places.toSorted((a, b) => first(a) - first(b)) : [...COAST.places, ...COAST.morePlaces], said = [];
   const spots = places.map(([name, lon, lat, wideSide = "right", phoneSide = wideSide]) => {
     const [x, y] = at(lon, lat);
-    return { name, x, y, side: narrow ? phoneSide : wideSide, found: step == null ? null : spotText(data.waves, step, lon, lat), dot: dotBox(x, y, 4) };
+    return { name, x, y, side: narrow ? phoneSide : wideSide, found: spotText(view, values, lon, lat), dot: dotBox(x, y, 4) };
   });
   const sides = side => [...new Set([side, ...Object.keys(SIDES)])].map(s => SIDES[s]);
   for (const { name, x, y, side, found, dot } of spots) {
@@ -852,7 +848,7 @@ function drawPlaces(layer, { width, narrow, at }, taken, step) {
       const text = spotLabel(narrow ? name.replace(/ (Bay|Beach)$/, "") : name, found, x, y, place, narrow);
       layer.append(text);
       const box = text.getBBox();
-      if (box.x < 3 || box.x + box.width > width - 3 || [...taken, ...clear].some(t => overlap(t, box))) { text.remove(); continue; }
+      if (box.x < 3 || box.x + box.width > width - 3 || box.y < 0 || box.y + box.height > height || [...taken, ...clear].some(t => overlap(t, box))) { text.remove(); continue; }
       layer.append(svg("circle", { cx: x, cy: y, r: 3, fill: "#fff" }));
       taken.push(box, dot);
       if (found) said.push(`${name} ${found}`);
@@ -875,26 +871,26 @@ function drawBuoy(layer, { width, at }, taken) {
   }
 }
 
+let mapTime = null;
+const tapped = tapPlaces($("map"), (...place) => mapped.at(...place), (x, y) => mapped.toLonLat(x, y), (...place) => valuesAt(data, mapTime, ...place));
 function showMap(t) {
-  const map = mapFrame(), step = data.waves ? stepAt(data.waves, t) : null;
-  for (const [picture, shown] of [[MAIN, view], ...SMALL.boxes.map(box => [box.picture, box.view])]) {
-    const { colored } = VIEWS[shown];
-    picture.water.style.visibility = colored ? "" : "hidden";
-    picture.host.classList.toggle("lines", !colored);
-    picture.crests.show(data.waves, colored ? null : step);
-    if (colored) paintWater(picture, shown, step, map);
-  }
+  mapTime = t;
+  const map = mapFrame(), found = layerAt(view, data, t), { source, model, name } = VIEWS[view];
+  paintWater(MAIN, view, found, map);
+  for (const box of SMALL.boxes) paintWater(box.picture, box.view, layerAt(box.view, data, t), map);
   const { layer } = MAIN, taken = [];
   layer.replaceChildren();
-  const problem = step != null ? "" : data.waves ? "No wave model data for this time" : missing("waves");
+  const problem = found.step != null ? "" : data[source] ? `No ${model} model data for this time` : missing(source);
   if (problem) {
     const text = svg("text", { x: map.width / 2, y: 28, "text-anchor": "middle", class: "period" }, problem);
     layer.append(text);
     taken.push(text.getBBox());
   }
-  const spots = drawPlaces(layer, map, taken, step);
+  const spots = drawPlaces(layer, map, taken, found);
   drawBuoy(layer, map, taken);
-  layer.setAttribute("aria-label", `${VIEWS[view].name}, ${shore.name}. ${problem || `Waves ${aboutAMile()} offshore: ${spots.join(", ")}`}.`);
+  MAIN.marks.show(data.waves, model === "wind" ? found.grid : null, found.step, [...layer.querySelectorAll("text")].map(text => text.getBBox()));
+  layer.setAttribute("aria-label", `${name}, ${shore.name}. ${problem || `${model === "wind" ? "Wind" : `Waves ${aboutAMile()} offshore`}: ${spots.join(", ")}`}.`);
+  tapped.show();
 }
 
 function showCompass(swells, strongest, breeze) {
@@ -918,7 +914,7 @@ function showCompass(swells, strongest, breeze) {
 function showView() {
   showScale($("scale"), VIEWS[view].scale);
   SMALL.mark(view);
-  $("map-note").textContent = `${photoProblem}${VIEWS[view].note} Each spot shows the waves ${aboutAMile()} offshore, not the size of breaking waves. The model reaches about 6 days ahead.`;
+  $("map-note").textContent = `${photoProblem}${VIEWS[view].note()} The model reaches about 6 days ahead.`;
 }
 
 function lineKey({ color, dash }) {
@@ -1003,7 +999,7 @@ $("time-slider").addEventListener("input", e => { picked = Number(e.target.value
 $("time-now").addEventListener("click", () => { picked = null; showMoment(); $("time-slider").focus(); });
 $("all-readings").addEventListener("toggle", () => { if (data) showSpectrum(data); });
 let resizing;
-addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { drawCharts(); if (data) showSchedule(data); }, 100); });
+addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { drawCharts(); if (data) { showSchedule(data); showRoute(data); } }, 100); });
 let ready;
 keepFresh(() => {
   const loaded = loadAll(shore, data, show, { page: shore.key });

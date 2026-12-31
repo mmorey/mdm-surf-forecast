@@ -4,9 +4,9 @@ import { PACIFIC } from "./origins.js";
 import { pacificDirections, pacificPeriods, pacificStorms, pacificWaves } from "./sources.js";
 import { centersIn, isobars } from "./storms.js";
 import { bearing, bestAimed, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
-import { distanceText, isMetric, roughHeight } from "./units.js";
-import { viewBoxes } from "./views.js";
-import { directionAt, heightAt, highestIn, peaksIn, periodAt, windSpeedAt } from "./waves.js";
+import { distanceText, isMetric, roughHeight, speedText } from "./units.js";
+import { placeBox, viewBoxes } from "./views.js";
+import { directionAt, heightAt, highestIn, nearestValue, peaksIn, periodAt, windSpeedAt } from "./waves.js";
 
 const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
 // West, south, east, north. The areas leave out the Atlantic, the Arctic and the seas behind Asia.
@@ -63,6 +63,13 @@ function oceanPicture(host) {
     },
   };
 }
+const tapped = placeBox(host, (lon, lat) => toMap(lon, lat), (lon, lat) => {
+  const step = waves.times.indexOf(shown), air = stormStep(shown), rows = [["Height", roughHeight(heightAt(waves, step, lon, lat).ft)]];
+  if (periods) rows.push(["Period", sec(periodAt(periods, step, lon, lat))]);
+  if (directions) rows.push(["Waves from", compass(directionAt(directions, step, lon, lat))]);
+  if (air != null) rows.push(["Wind", speedText(windSpeedAt(storms, air, lon, lat))], ["Wind from", compass(directionAt(storms, air, lon, lat))], ["Pressure", `${Math.round(nearestValue(storms, storms.pressures, air, lon, lat))} mb`]);
+  return rows;
+});
 const moments = () => waves.times.map(t => ({ t }));
 
 function label(lon, lat, text, kind) {
@@ -133,9 +140,10 @@ function pickPlace(event) {
   if (!waves) return;
   const box = host.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
   const peak = view !== "storms" && highest.find(p => { const [px, py] = toMap(p.lon, p.lat); return Math.hypot(px - x, py - y) < SNAP_PX; });
-  if (peak) return startTrack(peak.lon, peak.lat);
-  const [lon, lat] = toLonLat(x, y);
-  if (overSea({ lon, lat })) startTrack(lon, lat);
+  const [lon, lat] = peak ? [peak.lon, peak.lat] : toLonLat(x, y);
+  if (!overSea({ lon, lat })) return;
+  tapped.open(lon, lat);
+  startTrack(lon, lat);
 }
 
 /** For each main swell, the direction point nearest its peak where a mark is clear of the dots and labels. */
@@ -221,6 +229,11 @@ function showOceanView() {
 const peakText = ({ lon, lat, feet }, step) => periods ? `${roughHeight(feet)} ${sec(periodAt(periods, step, lon, lat))}` : roughHeight(feet);
 
 function draw() {
+  drawMap();
+  if (waves) tapped.show();
+}
+
+function drawMap() {
   width = Math.max(host.clientWidth, 280);
   height = Math.round(width * HEIGHT_SHARE);
   host.style.height = `${height}px`;

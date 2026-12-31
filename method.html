@@ -43,7 +43,7 @@
       <li><a href="#example">A worked example</a></li>
       <li><a href="#forecast">How the forecast differs</a></li>
       <li><a href="#shores">What we correct for each shore</a></li>
-      <li><a href="#maps">Waves on the maps</a></li>
+      <li><a href="#maps">Waves and wind on the maps</a></li>
       <li><a href="#offshore">Swells on their way</a></li>
       <li><a href="#outlook">How we write the outlook</a></li>
       <li><a href="#check">How we check the forecast</a></li>
@@ -103,7 +103,7 @@
       <rect x="308" y="82" width="51" height="50" rx="8" fill="none" stroke="var(--ink-2)"/>
       <text x="333.5" y="111" text-anchor="middle" class="ink" font-weight="600">Report</text>
     </svg>
-    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps supplies the readings of the buoys near Oahu and in American Samoa. NOAA supplies the forecast, wind and tide, and the readings of two buoys northwest of Kauai. The Pacific Islands Ocean Observing System (PacIOOS) at the University of Hawaii supplies the waves on the maps, and USGS supplies the coastline photos. The Hawaii Department of Health posts the brown water advisories.</p>
+    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps supplies the readings of the buoys near Oahu and in American Samoa. NOAA supplies the forecast, wind and tide, and the readings of two buoys northwest of Kauai. The Pacific Islands Ocean Observing System (PacIOOS) at the University of Hawaii supplies the waves and the wind on the maps, and USGS supplies the coastline photos. The Hawaii Department of Health posts the brown water advisories.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>What</th><th>Source</th><th>Updates</th></tr></thead>
@@ -115,6 +115,7 @@
           <tr><td>Swells on their way</td><td>NOAA buoys <a href="https://www.ndbc.noaa.gov/station_page.php?station=51101">51101</a> and <a href="https://www.ndbc.noaa.gov/station_page.php?station=51001">51001</a>, northwest of Kauai, and <a href="https://cdip.ucsd.edu/m/products/?stn=189p1">CDIP 189</a> in American Samoa. See <a href="#offshore">how</a></td><td>About every 30 minutes</td></tr>
           <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
           <tr><td>Moving waves, colors and heights on the maps</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
+          <tr><td>Wind on the maps of Oahu</td><td>WRF wind forecasts of the University of Hawaii, through PacIOOS: <a href="https://www.pacioos.hawaii.edu/weather/model-wind-oahu/">Oahu</a>, then <a href="https://www.pacioos.hawaii.edu/weather/model-wind-hawaii/">Hawaii</a></td><td>Once a day</td></tr>
           <tr><td>Wave heights on the Pacific map</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-global/">PacIOOS global wave model</a> (WaveWatch III)</td><td>Once a day, at about 1:30 PM</td></tr>
           <tr><td>Wind and pressure on the Pacific map</td><td>NOAA's weather model, the Global Forecast System (GFS), through <a href="https://pae-paha.pacioos.hawaii.edu/erddap/info/ncep_global/index.html">PacIOOS</a></td><td>Several times a day</td></tr>
           <tr><td>Wind now</td><td>Two weather stations on land for each shore, from the National Weather Service</td><td>Every 6 minutes to every hour</td></tr>
@@ -476,7 +477,7 @@
     <p>NOAA's wave model splits its own forecast into swells, so our method is not used there. <a href="#noaa">How NOAA splits swells</a> compares the two methods. We convert the heights to feet and turn the directions around, because the model lists where waves are going and buoys list where they come from.</p>
     <p>The model is also too coarse to see Oahu, so we correct its swells for each shore. <a href="#shores">The next section</a> gives every correction.</p>
     <p>In the chart, the buoy's groundswell line counts all energy at 10 seconds or longer. The forecast line adds up the model's swells of 10 seconds or longer. The two lines may not meet exactly where the forecast starts.</p>
-    <p>Each wave map has three views, and three small maps below it that choose the view. The Oahu map and the shore maps show the height, the period or the direction of the waves. The Pacific map shows the height, the period, or the wind and pressure. The report remembers the view you used last, for the Oahu map and the shore maps together.</p>
+    <p>Each wave map has three views, and three small maps below it that choose the view. The Oahu map and the shore maps show the height or the period of the waves, or the wind. The Pacific map shows the height, the period, or the wind and pressure. The report remembers the view you used last, for the Oahu map and the shore maps together.</p>
     <p>Each shore page also has two swell compasses, for the swells at the buoy. One is in "Right now", and one follows the slider. Oahu is in the middle, and north is up. Lines roll in from where each swell comes from, and a colored mark on the rim shows its direction in degrees. A longer row with thicker lines is a swell with more energy, and wider gaps are a longer period. The length grows with the square root of the energy, so that a weak swell still shows. The purple arrow points the way the wind blows. The movement only shows the direction: it is much faster than the real swells.</p>
     <p>The compass in "Right now" also shows the height and period of each swell, where there is room. Its longest row is always the strongest swell at that time, so do not compare its size between days or shores.</p>
     <p>The lines go to the middle of the island on every shore page, because the compass shows directions and not places. The text below the compass in "Right now" says if the wind is offshore or onshore at the beach in the table.</p>
@@ -543,15 +544,18 @@
   </section>
 
   <section id="maps">
-    <h2>Waves on the maps</h2>
+    <h2>Waves and wind on the maps</h2>
     <p>The buoys float miles offshore, and the island blocks and bends the waves on their way to the beach. PacIOOS runs a wave model that calculates this. It has a point about every third of a mile around Oahu, and we use every second point and every third hour.</p>
     <ul>
-      <li><strong>Moving lines for the wave direction.</strong> They travel the way the strongest waves travel at each place. Longer lines are higher waves, and their colors are the same steps as in the height view. The model gives one direction for each point, so the lines cannot show a second swell. The model stops about 2.5 to 4.5 miles from the island, so the lines near the edge of the map repeat its outermost points. The swell compasses on each shore page show up to five swells at once.</li>
-      <li><strong>Heights at the spots.</strong> Each one is the average of the model points 0.7 to 1.4 miles from the spot, because the model is not reliable right at the shore. This is the height in open water, not the size of the breaking waves. For breaking waves, use the surf height from the National Weather Service. The period next to it is the middle one of the periods at the same points. Every view shows both numbers. The view changes only the colors and the lines.</li>
+      <li><strong>Moving lines on the height and the period.</strong> The white curved lines travel the way the strongest waves travel at each place. They all move at the same speed, which is not the speed of the waves. The model gives one direction for each point, so the lines cannot show a second swell. The model stops about 2.5 to 4.5 miles from the island, so the lines near the edge of the map repeat its outermost points. The swell compasses on each shore page show up to five swells at once.</li>
+      <li><strong>Heights at the spots.</strong> Each one is the average of the model points 0.7 to 1.4 miles from the spot, because the model is not reliable right at the shore. This is the height in open water, not the size of the breaking waves. For breaking waves, use the surf height from the National Weather Service. The period next to it is the middle one of the periods at the same points. The height view and the period view both show the two numbers.</li>
       <li><strong>Colors for the wave heights.</strong> Each color is a 2 ft step of wave height, or 0.6 m with metric units. The colors close to the beach come from the points that are not reliable, so trust the heights at the spots more. Where the map reaches past the model, the colors repeat its outermost points. On the shore pages, this covers the widest area on the East Side.</li>
       <li><strong>Colors for the period.</strong> The model gives the period of the strongest waves at each point. The first color is under 8 seconds, each of the next ones is a 2 second step, and the last is 20 seconds or more. The model knows only certain periods, such as 14.7, 16.1 and 17.7 seconds, so the period moves in steps. It can also jump, for example from 18 to 6 seconds, where or when wind waves become stronger than a swell. The swell is still there, and the compass on the shore page shows both.</li>
     </ul>
     <p>The model reaches about 6 days ahead, and the slider on each shore page goes further. After the model ends, the map shows a message in place of the colors, lines and heights.</p>
+    <p><strong>The wind view</strong> uses two wind forecasts that the University of Hawaii makes with the Weather Research and Forecasting model (WRF), and that PacIOOS publishes. The one for Oahu has a point about every mile, and we use every second point. It ends after 2 to 4 days. After that, the map uses the one for all the main Hawaiian islands, which has a point about every 4 miles, so the wind near the mountains is less exact. It ends after about 6 days. For each time we use the forecast with the nearest step, and the one for Oahu when both are equally near. The steps are 3 hours apart. The wind is for 33 feet (10 meters) above the ground.</p>
+    <p>The colors of the wind are 5 mph steps, or 10 km/h with metric units. The arrows move the way the wind blows, and faster where it is stronger. The text at each spot shows the wind speed and where the wind comes from. This is a forecast, also at "Now", and we do not correct it. A gust, or the wind at a station, can be very different. The wind in "Right now", in the charts and on the compass comes from the stations and the National Weather Service, so it can differ from this map.</p>
+    <p><strong>Tap a map</strong> to see the values at that place. A box shows the height and period of the waves, where they come from, the wind speed, and where the wind comes from. It follows the time slider. These are the values of the models at that place itself. The numbers next to a spot are the average of the points farther out, so a tap close to the beach can give another number. On land, the box shows only the wind. On the Pacific map, the box also shows the pressure, and the wind and pressure can be from a time up to a few hours from the waves.</p>
     <p>The maps do not show energy, because the models do not give it. We could only calculate it from the height of all waves and one period, and that goes wrong when several swells mix. In 2 days of readings from December 2026, the result was typically 1.2 to 1.8 times the energy at the buoys, and at times more than 4 times. For the energy, use the swell lists on the shore pages.</p>
     <p><strong>The Pacific map</strong> uses WaveWatch III, an open source wave model that NOAA develops. A team at the University of Hawaii runs it for the whole world once a day, and PacIOOS publishes the result. The model takes the winds from NOAA's weather model, the Global Forecast System (GFS). From those winds, it calculates how waves grow, travel and fade across the ocean. NOAA's own wave forecast, which we use for the 7-day forecast at the buoys, also uses WaveWatch III and GFS winds. But it is a separate run, so the two can differ a little.</p>
     <p>The PacIOOS run has a point every half degree, about 35 miles, and we use every second point and a step every 12 hours. The colors are 5 ft steps, or 1.5 m with metric units. They show the height of all waves together, not the swell that will reach Hawaii. When you choose the period, the colors are the same as on the maps of Oahu. The height view and the period view both show the height and the period at the two highest places. The curved lines show the way the strongest waves at that point travel. They glide that way and bend toward it. All of them glide at the same speed, which is not the speed of the waves. Each area of high waves, 15 ft or more, gets a line close to its highest point, where there is room. Where two swells cross, the weaker one has no line. Arrows on the Pacific map always show wind. Small islands and the coastlines are approximate. The land outline is from <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
@@ -900,7 +904,7 @@
       <li><strong>Miss in the forecast check</strong> = average forecast height − average buoy height, over the hours of the last 24 that all of them have.</li>
     </ul>
     <h3>Travel time</h3>
-    <p>See <a href="#offshore">Swells on their way</a> and <a href="#maps">Waves on the maps</a>.</p>
+    <p>See <a href="#offshore">Swells on their way</a> and <a href="#maps">Waves and wind on the maps</a>.</p>
     <ul>
       <li><strong>Speed of a swell</strong> = gravity × period ÷ 4π, which is 1.75 mph × period. This is the speed of a group of waves in deep water.</li>
       <li><strong>Distance between two places</strong> = 2 × radius of Earth × arcsin(√(sin²(Δlat ÷ 2) + cos(lat1) × cos(lat2) × sin²(Δlon ÷ 2))). This is the shortest way over a round Earth.</li>
@@ -911,8 +915,10 @@
       <li><strong>Land in the way</strong> on the Pacific map: we check the shortest way every 0.5°, except the 4° at each end. Two checks in a row on land mean that land is in the way.</li>
     </ul>
     <h3>Maps</h3>
-    <p>See <a href="#maps">Waves on the maps</a>.</p>
+    <p>See <a href="#maps">Waves and wind on the maps</a>.</p>
     <ul>
+      <li><strong>Wind speed on the maps of Oahu</strong> = √(east² + north²) × 2.236936, from meters a second to mph. East and north are the two parts of the wind in the model.</li>
+      <li><strong>Where the wind comes from</strong> = the angle whose sine and cosine are in proportion to −east and −north.</li>
       <li><strong>Height and wind speed between the model's points</strong> = the average of the four points around the place, where a closer point counts more. Points on land do not count.</li>
       <li><strong>Direction and period</strong> = the value at the nearest point. An average of two swells would belong to neither.</li>
       <li><strong>Pressure lines</strong>: between two points, we take the pressure to change in a straight line.</li>
@@ -929,7 +935,7 @@
     </ul>
     <h3>Which value we show for a time</h3>
     <ul>
-      <li><strong>Maps</strong>: the nearest step of the model, at most 3 hours away on the maps of Oahu. We use the steps at 2, 5, 8 and 11 o'clock, in the morning and in the afternoon, so that every map shows the same hour.</li>
+      <li><strong>Maps</strong>: the nearest step of the model, for the waves and for the wind, at most 3 hours away on the maps of Oahu. We use the steps at 2, 5, 8 and 11 o'clock, in the morning and in the afternoon, so that every map shows the same hour.</li>
       <li><strong>Swell on the Oahu page</strong>, when you move the slider: the nearest reading or forecast hour, at most 3 hours away.</li>
       <li><strong>Wind</strong>, when you move the slider: the nearest station reading, at most 1.5 hours away. After that, the forecast.</li>
     </ul>

@@ -1,5 +1,5 @@
 // A Cloudflare Worker that keeps the slow sources ready for the site, and passes on two buoys of NDBC and the brown water advisories of the Department of Health, which do not allow browser requests.
-import { buoyText, bulletinText, FROM_SAMOA, HEALTH_DEPARTMENT, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl } from "../js/origins.js";
+import { buoyText, bulletinText, FROM_SAMOA, HEALTH_DEPARTMENT, helperPath, HISTORY, ISLAND, LATEST, OCEAN_FIELDS, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl, WIND_MODELS, windUrl } from "../js/origins.js";
 import { OFFSHORE_BUOYS, SAMOA } from "../js/offshore.js";
 import { SHORES } from "../js/shores.js";
 import { readHealthDepartment } from "../js/water.js";
@@ -40,7 +40,9 @@ const forecasts = new Map(buoys.map(({ ndbc }) => [helperPath.forecast(ndbc), { 
 // `at` tells the page how old the stored advisories are when the server of the Department of Health is down.
 const advisories = new Map([[helperPath.brownWater, { keep: 5 * MINUTE, store: 24 * HOUR,
   load: async () => JSON.stringify({ at: Date.now(), list: readHealthDepartment(await (await request(HEALTH_DEPARTMENT)).json()) }) }]]);
-const maps = new Map(areas.map(area => [helperPath.waves(area), { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(wavesUrl(area, WAVE_NAMES, Date.now())) }]));
+const mapOf = url => ({ keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(url(Date.now())) });
+const maps = new Map([...areas.map(area => [helperPath.waves(area), mapOf(now => wavesUrl(area, WAVE_NAMES, now))]),
+  ...Object.keys(WIND_MODELS).map(model => [helperPath.wind(model), mapOf(now => windUrl(model, now))])]);
 
 /** The Pacific paths hold a start time. Only the current one and its neighbors exist, so that nobody can ask for any other. */
 function oceanRoute(path) {

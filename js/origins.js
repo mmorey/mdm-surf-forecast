@@ -75,6 +75,15 @@ export function wavesUrl([west, south, east, north], names, now) {
   return `${NEARSHORE_MODEL}?${names.map(name => name + rows)}`;
 }
 
+/** The wind forecasts of PacIOOS. The one for Oahu has more detail, but ends after 2 to 4 days. Both cover the same area, which is larger than every map. */
+export const WIND_MODELS = { oahu: { id: "wrf_oa", every: 2 }, hawaii: { id: "wrf_hi", every: 1 } };
+const WIND_AREA = [-158.575, 21.06, -157.45, 21.915];
+export function windUrl(model, now) {
+  const { id, every } = WIND_MODELS[model], [west, south, east, north] = WIND_AREA;
+  const rows = `[(${toSecond(stepsFrom(now))}Z):${STEP_HOURS}:(last)][(${south}):${every}:(${north})][(${west}):${every}:(${east})]`;
+  return `https://pae-paha.pacioos.hawaii.edu/erddap/griddap/${id}.dods?${["Uwind", "Vwind"].map(name => name + rows)}`;
+}
+
 /** The first time on the Pacific map. Readers in the same 3 hours ask for the same times, so one kept reply serves them all. The steps from here include a time at most 3 hours before `now`. */
 export const oceanStart = stepsFrom;
 
@@ -98,6 +107,7 @@ export const helperPath = {
   buoy: (cdip, { hours, every }) => `/buoy/${cdip}/${hours}/${every}`,
   forecast: ndbc => `/forecast/${ndbc}`,
   waves: area => `/waves/${area}`,
+  wind: model => `/wind/${model}`,
   ocean: (fields, start) => `/pacific/${fields}/${start / HOUR}`,
   offshore: id => `/${id}`,
   brownWater: "/brown-water",

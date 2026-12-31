@@ -9,6 +9,8 @@ export const COAST = scaleOf({ ft: 2, m: 0.6 }, ["#103446", "#12495a", "#14606f"
 export const OCEAN = scaleOf({ ft: 5, m: 1.5 }, ["#103446", "#14606f", "#2c949b", "#8dcdca", "#f3e6a8", "#f2a65a", "#de5f3a", "#a8233d"]);
 // Other colors than the waves, so that nobody reads wind as wave height.
 export const WIND = scaleOf({ mph: 10, kmh: 15 }, ["#131c38", "#1d2f5c", "#2f4a86", "#4f6bb0", "#8480c4", "#b985c9", "#e58fb5", "#ffc2a8"], SPEED);
+/** The wind near Oahu is rarely over 35 mph, so its maps need smaller steps. */
+export const BREEZE = { ...WIND, size: { mph: 5, kmh: 10 } };
 
 // A new color starts at 10 seconds, where groundswell starts. Again other colors, so that nobody reads a period as a height.
 export const PERIOD = { ...scaleOf(2, ["#2d1f55", "#3a3a78", "#37598a", "#2f7a8c", "#339a80", "#6bb767", "#b3cd57", "#f4e06a"],

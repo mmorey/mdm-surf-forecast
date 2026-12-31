@@ -114,26 +114,31 @@ import { surfAt } from "./js/days.js";
 import { moments, windAt } from "./js/moments.js";
 
 const SHORE_LIST = Object.values(SHORES);
+// On a wide map, Sandy Beach takes the place of Makapuu, because there is no room for both.
 const SPOTS = [
   { name: "Sunset Beach", at: [-158.041, 21.679], shore: "north", phoneSide: "left" },
   { name: "Haleiwa", at: [-158.105, 21.595], shore: "north" },
   { name: "Makaha", at: [-158.222, 21.477], shore: "west" },
   { name: "Tracks", at: [-158.132, 21.360], shore: "west", side: "left" },
-  { name: "White Plains", at: [-158.046, 21.303], shore: "south", side: "left", drop: 10, wideSide: "below", wideDrop: 22 },
+  { name: "White Plains", at: [-158.046, 21.303], shore: "south", side: "left", drop: 10 },
   { name: "Ala Moana", at: [-157.848, 21.286], shore: "south", side: "left", phoneSide: "below" },
   { name: "Kailua", at: [-157.734, 21.398], shore: "east", side: "left" },
-  { name: "Makapuu", at: [-157.656, 21.311], shore: "east", side: "left" },
+  { name: "Makapuu", at: [-157.656, 21.311], shore: "east", side: "left", smallOnly: true },
 ];
-// These show only when the map is wide enough. Their positions come from the shore pages.
+// These show only when the map is wide enough. The positions of the first ones come from the shore pages.
 const MORE_SPOTS = Object.entries({
-  north: { "Kaena Point": "above", Mokuleia: "right", Laniakea: "right", "Waimea Bay": "right", Pipeline: "left", "Kahuku Point": "right" },
-  west: { "Yokohama Bay": "right", Makua: "right", Waianae: "right", Nanakuli: "right", "Ko Olina": "right", "Barbers Point": "left" },
+  north: { Mokuleia: "above", Chuns: "left", "Waimea Bay": "left", Pipeline: "left", "Turtle Bay": "left" },
+  west: { "Yokohama Bay": "right", Makua: "right", Waianae: "right", "Ko Olina": "right" },
   south: { "Ewa Beach": "right", Waikiki: "right", "Diamond Head": "left", "Sandy Beach": "above" },
-  east: { Laie: "right", Punaluu: "right", Kaaawa: "right", Kualoa: "right", "Mokapu Point": "right", Lanikai: "right", Waimanalo: "left" },
+  east: { Laie: "right", Punaluu: "right", "Kahana Bay": "left", Kualoa: "right", "Mokapu Point": "right", Lanikai: "right", Waimanalo: "left" },
 }).flatMap(([shore, sides]) => {
   const { places, morePlaces } = SHORES[shore].map;
   return [...places, ...morePlaces].filter(([name]) => sides[name]).map(([name, ...at]) => ({ name, at: at.slice(0, 2), shore, side: sides[name] }));
-});
+}).concat([
+  { name: "China Walls", at: [-157.712, 21.261], shore: "south", side: "below" },
+  { name: "Hauula", at: [-157.909, 21.610], shore: "east" },
+  { name: "Bellows", at: [-157.709, 21.362], shore: "east" },
+]);
 const ROOM_FOR_MORE = 900;
 const LABEL_AT = { left: [-9, 5, "end"], right: [9, 5, "start"], above: [0, -10, "middle"], below: [0, 21, "middle"] };
 const mercator = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
@@ -208,9 +213,9 @@ function showMap() {
   // Drawing the links again would take the focus from the one a keyboard is on.
   const focused = [...labels.children].indexOf(document.activeElement);
   const roomy = width >= ROOM_FOR_MORE, narrow = width < 600;
-  labels.replaceChildren(...(roomy ? [...SPOTS, ...MORE_SPOTS] : SPOTS).map(({ name, at: [lon, lat], shore, side = "right", wideSide = side, phoneSide = side, drop = 0, wideDrop = 0 }) => {
+  labels.replaceChildren(...(roomy ? [...SPOTS.filter(spot => !spot.smallOnly), ...MORE_SPOTS] : SPOTS).map(({ name, at: [lon, lat], shore, side = "right", phoneSide = side, drop = 0 }) => {
     const [x, y] = toMap(lon, lat), found = spotText(view, layer, lon, lat);
-    const text = spotLabel(narrow ? name.replace(/ Beach$/, "") : name, found, x, y + (narrow ? drop : roomy ? wideDrop : 0), LABEL_AT[roomy ? wideSide : narrow ? phoneSide : side], narrow);
+    const text = spotLabel(narrow ? name.replace(/ Beach$/, "") : name, found, x, y + (narrow ? drop : 0), LABEL_AT[narrow ? phoneSide : side], narrow);
     const link = svg("a", { href: `shore.html?shore=${shore}` });
     link.append(svg("circle", { cx: x, cy: y, r: roomy ? 10 : 22, fill: "transparent" }), svg("circle", { cx: x, cy: y, r: 4, fill: "#fff" }), text);
     return link;

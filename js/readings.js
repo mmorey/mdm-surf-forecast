@@ -1,4 +1,4 @@
-/** The compass in "Right now" has its center at 0, 0. North is up, and y grows down. */
+/** Each compass has its center at 0, 0. North is up, and y grows down. */
 export const RIM = 138, READING = { halfWidth: 29, halfHeight: 17 };
 const GRID = 4, HALF_WEDGE_DEG = 6, RAD = Math.PI / 180;
 export const polar = (angle, distance) => [Math.sin(angle * RAD) * distance, -Math.cos(angle * RAD) * distance];
@@ -28,36 +28,40 @@ export function placeReadings(marks, blocks) {
   const wedges = marks.filter(m => m.from === 0);
   const solid = [[0, 0, 7, 7], ...blocks, ...wedges.flatMap(({ direction, to }) => Array.from({ length: Math.ceil(to / 4) }, (_, i) => Math.min(to, 4 * i + 4))
     .flatMap(reach => [-HALF_WEDGE_DEG, 0, HALF_WEDGE_DEG].map(side => [...polar(direction + side, reach), 1, 1])))];
+  // The slider draws a compass many times a second, so this marks the taken places on a grid and measures each distance once.
+  const size = Math.floor(2 * RIM / GRID) + 1, taken = new Uint8Array(size * size), cell = v => (v + RIM) / GRID;
+  for (const [bx, by, w, h] of solid)
+    for (let i = Math.max(0, Math.floor(cell(bx - halfWidth - w)) + 1); i < size && i * GRID - RIM < bx + halfWidth + w; i++)
+      for (let j = Math.max(0, Math.floor(cell(by - halfHeight - h)) + 1); j < size && j * GRID - RIM < by + halfHeight + h; j++) taken[i * size + j] = 1;
   const spots = [];
-  for (let x = -RIM; x <= RIM; x += GRID) for (let y = -RIM; y <= RIM; y += GRID)
-    if (Math.hypot(Math.abs(x) + halfWidth - 5, Math.abs(y) + halfHeight - 4) < RIM - 2
-      && !solid.some(([bx, by, w, h]) => Math.abs(bx - x) < halfWidth + w && Math.abs(by - y) < halfHeight + h)) spots.push([x, y]);
+  for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) {
+    const x = i * GRID - RIM, y = j * GRID - RIM;
+    if (!taken[i * size + j] && Math.hypot(Math.abs(x) + halfWidth - 5, Math.abs(y) + halfHeight - 4) < RIM - 2) spots.push({ x, y, angle: Math.atan2(x, -y) / RAD, middle: Math.hypot(x, y) });
+  }
 
-  const nearest = ({ direction, from, to }, x, y) => {
-    const [ux, uy] = polar(direction, 1), along = Math.min(to, Math.max(from || to * 0.55, x * ux + y * uy));
-    return [along * ux, along * uy];
-  };
-  const distance = (mark, x, y) => {
-    const [mx, my] = nearest(mark, x, y);
-    return Math.hypot(x - mx, y - my);
-  };
+  const nearest = marks.map(({ direction, from, to }) => {
+    const [ux, uy] = polar(direction, 1);
+    return spots.map(({ x, y }) => {
+      const along = Math.min(to, Math.max(from || to * 0.55, x * ux + y * uy)), mx = along * ux, my = along * uy;
+      return { mx, my, own: Math.hypot(x - mx, y - my) };
+    });
+  });
   // The line from a reading to its swell must not cross the island.
-  const crosses = (mark, x, y) => {
-    const [mx, my] = nearest(mark, x, y);
-    return [0.2, 0.35, 0.5, 0.65, 0.8].some(part => blocks.some(([bx, by, w, h]) => Math.abs(x + (mx - x) * part - bx) < w && Math.abs(y + (my - y) * part - by) < h));
-  };
+  const crosses = ({ x, y }, { mx, my }) =>
+    [0.2, 0.35, 0.5, 0.65, 0.8].some(part => blocks.some(([bx, by, w, h]) => Math.abs(x + (mx - x) * part - bx) < w && Math.abs(y + (my - y) * part - by) < h));
   // On the far side of another wedge, a reading seems to belong to that wedge.
-  const passed = (mark, x, y) => {
-    const side = turn(mark.direction, Math.atan2(x, -y) / RAD);
-    return wedges.reduce((cost, o) => {
-      const other = turn(mark.direction, o.direction), isBetween = o !== mark && other * side > 0 && Math.abs(other) < Math.abs(side);
-      return cost + (!isBetween ? 0 : Math.hypot(x, y) < o.to + 20 ? 60 : 25);
-    }, 0);
+  const passed = (others, direction, { angle, middle }) => {
+    const side = turn(direction, angle);
+    return others.reduce((cost, { other, to }) => cost + (!(other * side > 0 && Math.abs(other) < Math.abs(side)) ? 0 : middle < to + 20 ? 60 : 25), 0);
   };
-  const choices = marks.map(mark => spots.map(([x, y]) => {
-    const own = distance(mark, x, y);
-    return { x, y, cost: own + (marks.some(o => o !== mark && distance(o, x, y) < own) ? 8 : 0) + (mark.from === 0 ? passed(mark, x, y) + (own > 30 && crosses(mark, x, y) ? 80 : 0) : 0) };
-  }).sort((a, b) => a.cost - b.cost));
+  const choices = marks.map((mark, m) => {
+    const others = wedges.filter(o => o !== mark).map(o => ({ other: turn(mark.direction, o.direction), to: o.to }));
+    return spots.map((spot, k) => {
+      const near = nearest[m][k], { own } = near;
+      return { x: spot.x, y: spot.y, cost: own + (nearest.some((list, o) => o !== m && list[k].own < own) ? 8 : 0)
+        + (mark.from === 0 ? passed(others, mark.direction, spot) + (own > 30 && crosses(spot, near) ? 80 : 0) : 0) };
+    }).sort((a, b) => a.cost - b.cost);
+  });
 
   let best = { cost: Infinity };
   for (const order of orders(marks.map((_, i) => i))) {

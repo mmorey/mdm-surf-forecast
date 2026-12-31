@@ -90,11 +90,8 @@ function foldWarnings() {
 }
 phone.addEventListener("change", foldWarnings);
 
-const SHORE = ["onshore", "cross-onshore", "cross-shore", "cross-offshore", "offshore"];
-export function shoreWind(direction, beachFaces) {
-  const gap = Math.abs((direction - beachFaces + 540) % 360 - 180);
-  return SHORE[Math.round(gap / 45)];
-}
+// A browser can still run an older page that asks for this name here.
+export { shoreWind } from "./breeze.js";
 export const capital = text => text.slice(0, 1).toUpperCase() + text.slice(1);
 
 export const isStale = wind => Date.now() - Date.parse(wind.history.at(-1).time) > 3 * 36e5;

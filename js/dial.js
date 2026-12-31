@@ -55,8 +55,9 @@ export function pointer(x, y, direction, reach) {
 /**
  * Draws Oahu in the middle, the degrees around it, and lines that roll in from each swell.
  * `swells` are { s, share }, where `share` is the energy as a part of the strongest swell.
+ * `wind` is where the wind comes from, in degrees.
  */
-export function drawDial(root, swells, wind) {
+export function drawDial(root, swells, wind, windColor = "air") {
   const { id } = root, defs = svg("defs");
   defs.append(gradient("radialGradient", `${id}-sea`, { gradientUnits: "userSpaceOnUse", cx: 0, cy: 0, r: RIM }, "var(--sea)", "var(--deep)"),
     gradient("linearGradient", `${id}-land`, { x2: 1, y2: 1 }, "var(--isle)", "var(--isle-shade)"));
@@ -69,7 +70,7 @@ export function drawDial(root, swells, wind) {
     ...groups.map(({ s }) => svg("path", { d: arc(s.direction, 2.2, RIM - 1), fill: "none", stroke: `var(--${s.kind})`, "stroke-width": 5 })),
     ...groups.map(({ s, reach }) => svg("path", { d: `M0 0L${arc(s.direction, LINE_HALF_DEG + 1.3, reach + 4).slice(1)}Z`, fill: `var(--${s.kind})`, opacity: 0.14 })),
     ...groups.map(g => g.group), ...island(id));
-  if (wind != null) root.append(svg("path", { d: WIND_ARROW, fill: "var(--air)", stroke: "var(--surface)", "stroke-width": 1.5, "stroke-linejoin": "round", transform: `translate(${at(wind, RIM)}) rotate(${wind})` }));
+  if (wind != null) root.append(svg("path", { d: WIND_ARROW, fill: `var(--${windColor})`, stroke: "var(--surface)", "stroke-width": 1.5, "stroke-linejoin": "round", transform: `translate(${at(wind, RIM)}) rotate(${wind})` }));
   trains.set(root, groups);
   roll(root);
   watcher.observe(root);

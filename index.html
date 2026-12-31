@@ -99,7 +99,7 @@
   </a>
 </main>
 <script type="module">
-import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, placeTimeline, point, problemsOf, sec, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
+import { $, arrow, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, placeTimeline, point, problemsOf, sec, showDays, showWarnings, svg, swellName } from "./js/page.js";
 import { coastPowerColor, paintBands, showScale } from "./js/bands.js";
 import { moveMarks } from "./js/crests.js";
 import { pacificTimes, refreshPacific, showPacificAt, startPacific } from "./js/pacific.js";
@@ -110,6 +110,7 @@ import { ISLAND } from "./js/origins.js";
 import { joinWarnings, loadAll, overviewSources, preloadShores, timeSources } from "./js/sources.js";
 import { heightRange, heightText, isMetric, powerText, speedText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
+import { windColor, windSide } from "./js/breeze.js";
 import { keepView, keptView, layerAt, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
 import { surfAt } from "./js/days.js";
 import { moments, windAt } from "./js/moments.js";
@@ -273,7 +274,7 @@ function buoyAt(key, t) {
 function showCoasts() {
   // Each cell holds the full text for a card and a short one for the phone table. The style sheet shows one of them.
   const cell = (label, icon, [value, detail], [brief, note]) => el("div", { class: "swell" }, icon,
-    el("div", { class: "full" }, el("p", { class: "muted" }, label), el("strong", {}, value), el("p", { class: "muted" }, detail)),
+    el("div", { class: "full" }, el("p", { class: "muted" }, label), el("strong", {}, value), el("p", { class: "muted" }, ...[detail].flat())),
     el("div", { class: "brief" }, el("strong", {}, brief), el("p", { class: "muted" }, note)));
   const empty = (label, text, brief = text) => el("div", { class: "swell empty" },
     el("div", { class: "full" }, el("p", { class: "muted" }, label), el("p", { class: "muted" }, text)),
@@ -318,8 +319,9 @@ function showCoasts() {
     const { key, beach } = shore;
     const breeze = picked == null ? windNow(shore) : windAt({ station: shore, wind: times?.[`${key}_wind`], wind_forecast: times?.[`${key}_wind_forecast`] }, picked);
     if (!breeze) return none("Wind", `${key}_wind`, ...(picked == null ? [] : [`${key}_wind_forecast`]));
-    const side = breeze.direction == null ? "" : shoreWind(breeze.direction, beach.faces);
-    return cell("Wind", arrow(breeze.direction, "air"), [speedText(breeze.speed), `${side && `${point(breeze.direction)}, ${side}, `}${breeze.source}`], [speedText(breeze.speed), capital(side)]);
+    const known = breeze.direction != null, speed = speedText(breeze.speed);
+    return cell("Wind", arrow(breeze.direction, windColor(breeze, beach.faces)), [speed, known ? [`${point(breeze.direction)}, `, windSide(breeze, beach.faces), `, ${breeze.source}`] : breeze.source],
+      [speed, known ? windSide(breeze, beach.faces, { upper: true }) : ""]);
   };
   const head = el("div", { class: "coast-head muted", "aria-hidden": "true" }, ...["Surf", "Swell", "Power", "Wind"].map(label => el("span", {}, label)));
   $("coasts").replaceChildren(head, ...SHORE_LIST.map(shore => el("a", { class: "coast", href: `shore.html?shore=${shore.key}` },

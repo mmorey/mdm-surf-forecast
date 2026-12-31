@@ -110,7 +110,7 @@
     <p class="muted" id="map-note"></p>
     <div class="linked">
       <div class="titled"><h3>Swell compass</h3><a class="how" href="method.html#compasses" aria-label="How this works: Swell compass" title="How this works">?</a></div>
-      <p class="muted">The lines roll in from where each swell comes from. Longer rows and thicker lines have more energy, and wider gaps are longer periods. The purple arrow points the way the wind blows. Swells are at the buoy.</p>
+      <p class="muted">The lines roll in from where each swell comes from. Longer rows and thicker lines have more energy, and wider gaps are longer periods. The arrow at the edge points the way the wind blows: green is offshore, red is onshore. Swells are at the buoy.</p>
       <div class="compass">
         <svg class="dial" id="compass" viewBox="-160 -162 320 324" role="img"></svg>
         <div id="compass-list"></div>
@@ -158,12 +158,13 @@
 </main>
 <script type="module">
 import { SHORES } from "./js/shores.js";
-import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, placeTimeline, point, problemsOf, sec, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
+import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, placeTimeline, point, problemsOf, sec, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
 import "./js/settings.js";
 import "./js/help.js";
 import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, offshoreMiles, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
 import { moveMarks } from "./js/crests.js";
+import { shoreWind, windColor, windSide } from "./js/breeze.js";
 import { keepView, keptView, layerAt, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
 import { forecastCheck, loadAll } from "./js/sources.js";
 import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
@@ -244,10 +245,10 @@ function tideCurve(turns, now) {
   return root;
 }
 
-function showNowCompass(buoy, breeze) {
-  const root = $("now-compass"), { faces } = shore.beach, swells = onMap(buoy?.swells ?? []), strongest = Math.max(...swells.map(s => s.energy));
-  const wind = breeze?.direction, parts = swells.map(s => ({ s, share: s.energy / strongest }));
-  drawDial(root, parts, wind);
+/** Both compasses use this, so that they look the same. `strongest` is the energy that gets the longest row. */
+function showDial(root, swells, strongest, breeze) {
+  const wind = breeze?.direction, color = breeze ? windColor(breeze, shore.beach.faces) : "air", parts = swells.map(s => ({ s, share: s.energy / strongest }));
+  drawDial(root, parts, wind, color);
   const marks = parts.map(({ s, share }) => ({ s, direction: s.direction, from: 0, to: reachOf(share) }));
   if (wind != null) marks.push({ direction: wind, from: RIM - 20, to: RIM - 20 });
   const letters = [0, 90, 180, 270].filter(angle => isAlong(wind, angle)).map(angle => [...letterAt(angle, wind), 7, 8]);
@@ -256,14 +257,19 @@ function showNowCompass(buoy, breeze) {
   for (const [i, { s }] of marks.entries()) if (spots[i]) {
     const { x, y } = spots[i];
     if (s) root.append(dialText(x, y - 2, heightText(s.height), { class: "reading" }), dialText(x, y + 14, sec(s.period), { class: "reading small", style: `fill:var(--${s.kind})` }));
-    else root.append(dialText(x, y + 5, speedText(breeze.speed), { class: "reading", style: "fill:var(--air)" }));
+    else root.append(dialText(x, y + 5, speedText(breeze.speed), { class: "reading", style: `fill:var(--${color})` }));
   }
+}
+
+function showNowCompass(buoy, breeze) {
+  const root = $("now-compass"), { faces } = shore.beach, swells = onMap(buoy?.swells ?? []), wind = breeze?.direction;
+  showDial(root, swells, Math.max(...swells.map(s => s.energy)), breeze);
   if (!swells.length) root.append(dialText(0, 60, buoy ? "No swell of 6 seconds or longer" : missing("buoy")));
 
-  $("now-wind").textContent = !breeze ? `Wind: ${missing("wind", "wind_forecast").toLowerCase()}`
-    : wind == null ? `Wind ${speedText(breeze.speed)}, ${breeze.source}` : `Wind is ${shoreWind(wind, faces)}, ${breeze.source}`;
+  $("now-wind").replaceChildren(...!breeze ? [`Wind: ${missing("wind", "wind_forecast").toLowerCase()}`]
+    : wind == null ? [`Wind ${speedText(breeze.speed)}, ${breeze.source}`] : ["Wind is ", windSide(breeze, faces), `, ${breeze.source}`]);
   const spoken = swells.map(s => `${heightText(s.height)} ${swellName(s)} at ${sec(s.period)}`);
-  if (breeze) spoken.push(`wind ${speedText(breeze.speed)}${wind == null ? "" : ` from ${compass(wind)}`}`);
+  if (breeze) spoken.push(`wind ${speedText(breeze.speed)}${wind == null ? "" : ` from ${compass(wind)}, ${shoreWind(wind, faces)}`}`);
   root.setAttribute("aria-label", `Swell and wind now. ${spoken.join(". ")}.`);
 }
 
@@ -596,9 +602,9 @@ function showWind(data) {
   $("wind").replaceChildren(el("p", { class: "muted" }, "All wind stations"), ...WINDS.map((source, i) => {
     const { name } = station.winds[i], h = data[source]?.history.at(-1);
     if (!h) return el("div", { class: "row" }, el("b", {}, name), arrow(null), el("b", {}, "–"), el("span"), el("p", { class: "muted" }, missing(source)));
-    const about = [h.direction != null && shoreWind(h.direction, station.beach.faces), h.gust != null && `gusts ${speedText(h.gust)}`, clock(Date.parse(h.time))].filter(Boolean);
-    return el("div", { class: "row" }, el("b", {}, name), arrow(h.direction, "air"), el("b", {}, speedText(h.speed)), el("span", {}, compass(h.direction)),
-      el("p", { class: "muted" }, capital(about.join(", "))));
+    const { faces } = station.beach, about = [h.gust != null && `gusts ${speedText(h.gust)}`, clock(Date.parse(h.time))].filter(Boolean);
+    return el("div", { class: "row" }, el("b", {}, name), arrow(h.direction, windColor(h, faces)), el("b", {}, speedText(h.speed)), el("span", {}, compass(h.direction)),
+      el("p", { class: "muted" }, ...h.direction == null ? [capital(about.join(", "))] : [windSide(h, faces, { upper: true }), `, ${about.join(", ")}`]));
   }));
 }
 
@@ -713,32 +719,6 @@ function drawDay(host, start, turns) {
 
 const COAST = shore.map, EARTH_RADIUS = 6378137, METRES_PER_DEGREE = EARTH_RADIUS * Math.PI / 180;
 let view = keptView();
-
-const PERIOD_BOX = { halfWidth: 17, halfHeight: 8 };
-// Each label takes the free spot nearest the start of its swell's lines, clear of the other labels, the lines and the island.
-// A spot off the swell's own direction costs more, so labels in a crowd keep the order of their swells.
-function placePeriods(wedges, limit) {
-  const { halfWidth, halfHeight } = PERIOD_BOX, placed = [], corners = [-1, -0.5, 0, 0.5, 1];
-  const turnFrom = (s, dx, dy) => Math.abs((Math.atan2(dx, -dy) * 180 / Math.PI - s.direction + 900) % 360 - 180);
-  const onWedge = (x, y) => wedges.some(({ s, reach }) => corners.some(i => corners.some(j => {
-    const dx = x + i * halfWidth, dy = y + j * halfHeight;
-    return Math.hypot(dx, dy) < reach + 2 && turnFrom(s, dx, dy) < 8;
-  })));
-  const onLabel = (x, y) => placed.some(p => Math.abs(p.x - x) < 2 * halfWidth && Math.abs(p.y - y) < 2 * halfHeight);
-  const onIsland = (x, y) => ISLAND_BLOCKS.some(([bx, by, w, h]) => Math.abs(x - bx) < halfWidth + w && Math.abs(y - by) < halfHeight + h);
-  for (const { s, reach } of [...wedges].sort((a, b) => b.reach - a.reach)) {
-    const angle = s.direction * Math.PI / 180;
-    const gap = Math.abs(Math.sin(angle)) * halfWidth + Math.abs(Math.cos(angle)) * halfHeight + 3;
-    const [idealX, idealY] = polar(s.direction, reach + gap);
-    let best = { x: idealX, y: idealY, cost: Infinity };
-    for (let dx = -72; dx <= 72; dx += 3) for (let dy = -72; dy <= 72; dy += 3) {
-      const x = idealX + dx, y = idealY + dy, cost = Math.hypot(dx, dy) + 0.4 * turnFrom(s, x, y);
-      if (cost < best.cost && Math.hypot(x, y) < limit && !onLabel(x, y) && !onIsland(x, y) && !onWedge(x, y)) best = { x, y, cost };
-    }
-    placed.push({ ...best, s });
-  }
-  return placed;
-}
 
 const WINDS = ["wind", "second_wind"];
 function windNow({ station, wind, wind_forecast }) {
@@ -895,20 +875,18 @@ function showMap(t) {
 }
 
 function showCompass(swells, strongest, breeze) {
-  const root = $("compass"), list = $("compass-list"), parts = swells.map(s => ({ s, share: s.energy / strongest }));
-  drawDial(root, parts, breeze?.direction);
-  for (const { x, y, s } of placePeriods(parts.map(({ s, share }) => ({ s, reach: reachOf(share) })), RIM - 26))
-    root.append(dialText(x, y + 5, sec(s.period), { class: "reading", style: `fill:var(--${s.kind})` }));
+  const root = $("compass"), list = $("compass-list"), { faces } = shore.beach, color = breeze ? windColor(breeze, faces) : "air";
+  showDial(root, swells, strongest, breeze);
 
   const row = (kind, ...cells) => el("div", { class: "row" }, el("i", { style: `background:var(--${kind})` }), ...cells.map(text => el("span", {}, text)));
   const noSwell = data.buoy || data.forecast ? "No swell of 6 seconds or longer" : missing("buoy", "forecast");
   list.replaceChildren(
     el("div", { class: "rows" }, ...(swells.length ? swells.map(s => row(s.kind, heightText(s.height), sec(s.period), compass(s.direction), kj(s.energy))) : [el("p", { class: "muted" }, noSwell)])),
-    breeze ? el("div", { class: "row breeze" }, el("i", { style: "background:var(--air)" }), el("span", {}, speedText(breeze.speed)),
-      el("span", {}, breeze.direction == null ? breeze.source : `${compass(breeze.direction)}, ${shoreWind(breeze.direction, shore.beach.faces)}, ${breeze.source}`))
+    breeze ? el("div", { class: "row breeze" }, el("i", { style: `background:var(--${color})` }), el("span", {}, speedText(breeze.speed)),
+      el("span", {}, ...breeze.direction == null ? [breeze.source] : [`${compass(breeze.direction)}, `, windSide(breeze, faces), `, ${breeze.source}`]))
       : el("p", { class: "muted" }, `Wind: ${missing("wind", "wind_forecast").toLowerCase()}`));
   const spoken = swells.map(s => `${heightText(s.height)} ${swellName(s)} at ${sec(s.period)}`);
-  if (breeze) spoken.push(`wind ${speedText(breeze.speed)}${breeze.direction == null ? "" : ` from ${compass(breeze.direction)}`}`);
+  if (breeze) spoken.push(`wind ${speedText(breeze.speed)}${breeze.direction == null ? "" : ` from ${compass(breeze.direction)}, ${shoreWind(breeze.direction, faces)}`}`);
   root.setAttribute("aria-label", `Swell compass. ${spoken.join(". ")}.`);
 }
 

@@ -1,5 +1,7 @@
+import { LIGHT_WIND_MPH } from "./breeze.js";
 import { el } from "./page.js";
 import { SHORES } from "./shores.js";
+import { speedText } from "./units.js";
 import { keptView, moreOn, VIEWS } from "./views.js";
 
 const shore = SHORES[new URLSearchParams(location.search).get("shore")] ?? SHORES.north;
@@ -35,6 +37,7 @@ const HELP = {
   arrival: () => ({ text: ["Choose a place, and we draw the shortest way to Oahu. A swell with a longer period travels faster: 15 seconds means about 26 mph.", "A real storm moves and sends waves for days, so use the time as a guide."], link: more("arrival") }),
   swells: () => ({
     text: ["The buoy measures all waves together, and we split them into separate swells. On the compass, the lines roll in from where each swell comes from. A longer row with thicker lines has more energy.",
+      `The arrow at the edge points the way the wind blows. Green is offshore, which usually keeps the waves clean. Red is onshore, which usually makes them messy. Purple is cross-shore or under ${speedText(LIGHT_WIND_MPH)}.`,
       "Surf is the height of breaking waves, from the National Weather Service. Swell heights are for open water at the buoy, so the two numbers differ."],
     link: more("swells"),
   }),
@@ -48,7 +51,7 @@ const HELP = {
     text: ["The charts show measurements for the past and a forecast for the future, so a line can jump at the present time. The tide is always a prediction.", ...mapText()],
     link: [...more("read", "How to read the report"), ...mapLink()],
   }),
-  compasses: () => ({ text: ["Oahu is in the middle, and north is up. The colored mark on the rim shows where each swell comes from, in degrees.", "Every time uses the same scale, so a swell grows and fades as you move the slider. The lines move much faster than the real swells."], link: more("compasses") }),
+  compasses: () => ({ text: ["Oahu is in the middle, and north is up. The colored mark on the rim shows where each swell comes from, in degrees.", "Every time uses the same scale, so a swell grows and fades as you move the slider. The lines move much faster than the real swells.", `The arrow at the edge is the wind: green is offshore, red is onshore, and purple is cross-shore or under ${speedText(LIGHT_WIND_MPH)}.`], link: more("compasses") }),
   check: () => ({ text: ["NOAA keeps its earlier forecasts. We compare those from 1, 3 and 5 days ago with the wave height that the buoy measured.", "One day is a small sample, so a good or bad day does not tell you how good the next forecast is."], link: more("check") }),
 };
 

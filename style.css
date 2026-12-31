@@ -10,6 +10,8 @@
   --wind: light-dark(#f47230, #e76624);
   --chop: light-dark(#00b894, #00a888);
   --air: light-dark(#6a4ce2, #9887ef);
+  --offshore: light-dark(#3a8200, #a3d94a);
+  --onshore: light-dark(#a30f3c, #ff5c7a);
   --ocean: #142d4f;
   --severe: light-dark(#c62828, #ff5c50);
   --tide: light-dark(#008a17, #0aac23);
@@ -189,8 +191,8 @@ nav.contents { padding: 20px 20px 12px; margin-bottom: 16px; border-radius: 12px
 .dial .isle { stroke: light-dark(#fff, #d9cda8); stroke-linejoin: round; }
 .dial .pointer { stroke: var(--ink); opacity: 0.65; }
 .dial .reading { stroke: var(--sea); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
-#now-compass .reading { fill: var(--ink); font-size: 16px; font-weight: 600; }
-#now-compass .small { font-size: 14px; }
+.dial .reading { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.dial .reading.small { font-size: 14px; }
 #now-wind { text-align: center; }
 #now-tide { justify-self: end; }
 #compared { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 28px; margin: 12px 0; font-size: 15px; }
@@ -222,15 +224,14 @@ nav.contents { padding: 20px 20px 12px; margin-bottom: 16px; border-radius: 12px
 /* iPhones can round a bar at top 0 down by one pixel, and the page then shows above it. */
 .stick { position: sticky; top: -2px; z-index: 2; margin: 12px -20px 0; padding: 10px 20px 8px; background: var(--surface); border-bottom: 1px solid var(--grid); }
 .linked { margin-top: 28px; }
-.compass { display: grid; grid-template-columns: 344px minmax(0, 420px); align-items: center; gap: 8px 40px; margin-top: 8px; font-variant-numeric: tabular-nums; }
-#compass { width: 100%; max-width: 344px; margin: 0 auto; }
-#compass .reading { font-size: 14px; font-weight: 600; }
+.compass { display: grid; grid-template-columns: 340px minmax(0, 420px); align-items: center; gap: 8px 40px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+#compass { width: 100%; max-width: 340px; margin: 0 auto; }
 /* Room for 5 swells, so that the charts below stay in place while the slider moves. */
 .rows { min-height: 160px; }
 .row { display: grid; grid-template-columns: 12px 56px 40px 88px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 32px; }
 .row i { width: 12px; height: 12px; border-radius: 3px; }
 .row > :nth-child(2) { font-weight: 600; white-space: nowrap; }
-.breeze { grid-template-columns: 12px 56px minmax(0, 1fr); border-top: 1px solid var(--grid); padding-top: 6px; min-height: 58px; }
+.breeze { grid-template-columns: 12px minmax(56px, max-content) minmax(0, 1fr); border-top: 1px solid var(--grid); padding-top: 6px; min-height: 58px; }
 @media (max-width: 760px) { .compass { grid-template-columns: minmax(0, 1fr); } }
 .linked .plot:not(:has(svg)) { min-height: 264px; }
 #tide-timeline:not(:has(svg)) { min-height: 230px; }
@@ -352,7 +353,7 @@ details p { margin-top: 10px; font-size: 15px; }
   .now strong { font-size: 28px; }
   #now-dial { grid-area: 2 / 1 / auto / span 2; }
   /* What is left of the screen after everything else down to the end of the closed box, and 40px for the Home Screen bar, so that the whole box shows at once. */
-  #now-compass { max-width: clamp(260px, 100svh - 530px, 340px); margin: 0 auto; }
+  .dial.dial { max-width: clamp(260px, 100svh - 530px, 340px); margin: 0 auto; }
   #compared { display: grid; justify-content: start; margin: 8px 0; }
   #compared p { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
   .wide-only { display: none; }

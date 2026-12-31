@@ -122,12 +122,12 @@
     <p>A "?" at the top of a box opens a short explanation, with a link to the part of this page that says more.</p>
     <h3 id="compasses">The swell compasses</h3>
     <p>Each shore page has two swell compasses, for the swells at the buoy. One is in "Right now", and one follows the slider. Oahu is in the middle, and north is up. Lines roll in from where each swell comes from, and a colored mark on the rim shows its direction in degrees.</p>
-    <p>A longer row with thicker lines is a swell with more energy, and wider gaps are a longer period. The length grows with the square root of the energy, so that a weak swell still shows. The purple arrow points the way the wind blows. The movement only shows the direction: it is much faster than the real swells.</p>
-    <p>The compass in "Right now" also shows the height and period of each swell, where there is room. Its longest row is always the strongest swell at that time, so do not compare its size between days or shores.</p>
+    <p>A longer row with thicker lines is a swell with more energy, and wider gaps are a longer period. The length grows with the square root of the energy, so that a weak swell still shows. The arrow at the edge points the way the wind blows, and its color shows the <a href="#wind">side of the wind</a>. The movement only shows the direction: it is much faster than the real swells.</p>
+    <p>Both compasses also show the height and period of each swell, where there is room, and the speed of the wind near its arrow. In "Right now", the longest row is always the strongest swell at that time, so do not compare its size between days or shores.</p>
     <p>The lines go to the middle of the island on every shore page, because the compass shows directions and not places. The text below the compass in "Right now" says if the wind is offshore or onshore at the beach in the table.</p>
     <h3>The time slider</h3>
     <p>On the Oahu page, one slider moves the island map, the table of shores and the Pacific map. The Pacific map has a step every 12 hours, so it shows the one nearest to the slider and names its time. The surf height covers only the first two days.</p>
-    <p>On a shore page, the slider moves the map, the compass and the swell, wind and tide charts together. It shows buoy readings for the past and the model for the future. Every time uses the same energy scale on this compass, so a swell grows and fades as you move the slider.</p>
+    <p>On a shore page, the slider moves the map, the compass and the swell, wind and tide charts together. It shows buoy readings for the past and the model for the future. Every time uses the same energy scale on this compass, so its rows can be shorter than those in "Right now", and a swell grows and fades as you move the slider.</p>
     <p>Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach.</p>
     <h3>The maps</h3>
     <p>Each map has several views, and a small map below it for each view. The Oahu map and the shore maps show the height, the period or the power of the waves, or the wind. The Pacific map shows the height, the period, the power, or the wind and pressure. The report remembers the view you used last, for all maps together. On the Oahu page, a new view on one map also changes the other one. The colors of the period are the same on both maps. For the height, the power and the wind, the same color is a larger number on the Pacific map, so look at the scale below each one. <a href="#power">What wave power means</a> explains the power.</p>
@@ -422,27 +422,27 @@
     <h2>Offshore and onshore wind</h2>
     <p>We compare the wind with the direction that the beach faces. Waimea Bay faces northwest, so there:</p>
     <svg class="diagram" viewBox="0 0 360 262" role="img" aria-label="Compass for Waimea Bay, which faces northwest. Wind from the northwest is onshore, wind from the southeast is offshore, and the directions between are cross-shore.">
-      <path d="M180 128L83.9 88.2A104 104 0 0 1 140.2 31.9Z" fill="var(--wind)" fill-opacity="0.45" stroke="var(--surface)" stroke-width="2"/>
+      <path d="M180 128L83.9 88.2A104 104 0 0 1 140.2 31.9Z" fill="var(--onshore)" fill-opacity="0.45" stroke="var(--surface)" stroke-width="2"/>
       <text x="131.5" y="83.5" text-anchor="middle" class="ink" font-weight="600">Onshore</text>
-      <path d="M180 128L140.2 31.9A104 104 0 0 1 219.8 31.9Z" fill="var(--wind)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <path d="M180 128L140.2 31.9A104 104 0 0 1 219.8 31.9Z" fill="var(--onshore)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
       <text x="180" y="57.4" text-anchor="middle" class="ink">Cross-</text>
       <text x="180" y="72.4" text-anchor="middle" class="ink">onshore</text>
-      <path d="M180 128L83.9 167.8A104 104 0 0 1 83.9 88.2Z" fill="var(--wind)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <path d="M180 128L83.9 167.8A104 104 0 0 1 83.9 88.2Z" fill="var(--onshore)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
       <text x="111.4" y="126" text-anchor="middle" class="ink">Cross-</text>
       <text x="111.4" y="141" text-anchor="middle" class="ink">onshore</text>
-      <path d="M180 128L219.8 31.9A104 104 0 0 1 276.1 88.2Z" fill="var(--ink-2)" fill-opacity="0.15" stroke="var(--surface)" stroke-width="2"/>
+      <path d="M180 128L219.8 31.9A104 104 0 0 1 276.1 88.2Z" fill="var(--air)" fill-opacity="0.18" stroke="var(--surface)" stroke-width="2"/>
       <text x="228.5" y="77.5" text-anchor="middle" class="ink">Cross-</text>
       <text x="228.5" y="92.5" text-anchor="middle" class="ink">shore</text>
-      <path d="M180 128L140.2 224.1A104 104 0 0 1 83.9 167.8Z" fill="var(--ink-2)" fill-opacity="0.15" stroke="var(--surface)" stroke-width="2"/>
+      <path d="M180 128L140.2 224.1A104 104 0 0 1 83.9 167.8Z" fill="var(--air)" fill-opacity="0.18" stroke="var(--surface)" stroke-width="2"/>
       <text x="131.5" y="174.5" text-anchor="middle" class="ink">Cross-</text>
       <text x="131.5" y="189.5" text-anchor="middle" class="ink">shore</text>
-      <path d="M180 128L276.1 88.2A104 104 0 0 1 276.1 167.8Z" fill="var(--tide)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <path d="M180 128L276.1 88.2A104 104 0 0 1 276.1 167.8Z" fill="var(--offshore)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
       <text x="248.6" y="126" text-anchor="middle" class="ink">Cross-</text>
       <text x="248.6" y="141" text-anchor="middle" class="ink">offshore</text>
-      <path d="M180 128L219.8 224.1A104 104 0 0 1 140.2 224.1Z" fill="var(--tide)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <path d="M180 128L219.8 224.1A104 104 0 0 1 140.2 224.1Z" fill="var(--offshore)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
       <text x="180" y="194.6" text-anchor="middle" class="ink">Cross-</text>
       <text x="180" y="209.6" text-anchor="middle" class="ink">offshore</text>
-      <path d="M180 128L276.1 167.8A104 104 0 0 1 219.8 224.1Z" fill="var(--tide)" fill-opacity="0.45" stroke="var(--surface)" stroke-width="2"/>
+      <path d="M180 128L276.1 167.8A104 104 0 0 1 219.8 224.1Z" fill="var(--offshore)" fill-opacity="0.45" stroke="var(--surface)" stroke-width="2"/>
       <text x="228.5" y="180.5" text-anchor="middle" class="ink" font-weight="600">Offshore</text>
       <text x="180" y="15.5" text-anchor="middle">N</text>
       <text x="297" y="132.5" text-anchor="middle">E</text>
@@ -460,6 +460,14 @@
     </ul>
     <p>The other shores turn these directions to match their own beach. A beach on the same shore can face another way.</p>
     <p>Each compass direction here covers 45°. The labels for the live wind use the direction at each station and the way the beach in the table faces. The wind at the beach can differ.</p>
+    <h3>The colors of the wind</h3>
+    <p>The wind arrows of the shores on the Oahu page, on both swell compasses and in the list of wind stations use the colors of the picture above. The words that name the side have the same color.</p>
+    <ul>
+      <li><strong>Green:</strong> offshore or cross-offshore.</li>
+      <li><strong>Purple:</strong> cross-shore, or any wind under 5 mph, because so little wind hardly changes the waves.</li>
+      <li><strong>Red:</strong> onshore or cross-onshore.</li>
+    </ul>
+    <p>Green does not mean good surf. A strong offshore wind also makes it hard to catch a wave, and can blow a surfer out to sea. The arrows on the maps and the wind chart keep one color.</p>
   </section>
 
   <section id="surf">
@@ -1514,7 +1522,7 @@
       <summary>Wind, tide and sun</summary>
       <p>See <a href="#wind">Offshore and onshore wind</a>, <a href="#tide">How we show the tide</a> and <a href="#sun">How we calculate sunrise and sunset</a>.</p>
       <ul>
-        <li><strong>Side of the wind</strong> = the angle between the direction that the wind comes from and the direction that the beach faces, to the nearest 45°: 0° is onshore, 45° is cross-onshore, 90° is cross-shore, 135° is cross-offshore and 180° is offshore.</li>
+        <li><strong>Side of the wind</strong> = the angle between the direction that the wind comes from and the direction that the beach faces, to the nearest 45°: 0° is onshore, 45° is cross-onshore, 90° is cross-shore, 135° is cross-offshore and 180° is offshore. Under 5 mph, the color does not show the side.</li>
         <li><strong>Tide between a high and a low</strong> = first height + (second height − first height) × (1 − cos(180° × share of the time that has passed)) ÷ 2. For example, from a low of 0.0 ft at 4:00 PM to a high of 1.4 ft at 11:30 PM, the tide at 6:00 PM is 0.2 ft.</li>
         <li><strong>Angle from the highest sun to sunrise or sunset</strong> = arccos((sin(h) − sin(latitude) × sin(d)) ÷ (cos(latitude) × cos(d))). Here d is how far north the sun is, and h is −0.833° for sunrise and sunset, or −6° for first and last light. Each 15° is one hour.</li>
         <li><strong>How far north the sun is</strong>, with n as the days since noon UTC on January 1, 2000, corrected for the longitude: M = 357.5291° + 0.98560028° × n. C = 1.9148° × sin(M) + 0.02° × sin(2M) + 0.0003° × sin(3M). L = M + C + 282.9372°. Then d = arcsin(sin(L) × sin(23.44°)).</li>

@@ -144,19 +144,165 @@
 
   <section id="words">
     <h2>Words we use</h2>
-    <dl class="words">
-      <dt>Height</dt><dd>The significant wave height: about the average of the highest third of the waves, from trough to crest, in open water. Single waves can be almost twice as high. It is <a href="https://en.wikipedia.org/wiki/Significant_wave_height">the standard height</a> for buoys and models.</dd>
-      <dt>Period</dt><dd>The time between two crests, in seconds. Waves with a longer period travel faster and reach deeper.</dd>
-      <dt>Swell</dt><dd>Waves that travel together, with a similar period and direction. Groundswell has a period of 10 seconds or longer, wind swell 6 to 10 seconds, and chop less than 6.</dd>
-      <dt>Direction</dt><dd>Where the waves or the wind come from. 0° is north, 90° is east, 180° is south and 270° is west.</dd>
-      <dt>Band</dt><dd>A narrow range of periods. The buoy measures each band separately.</dd>
-      <dt>Density</dt><dd>The energy in a band divided by the width of the band. With it, we can compare wide and narrow bands.</dd>
-      <dt>Spectrum</dt><dd>The energy in all bands together. Drawn as a curve, it is the chart "Energy by period".</dd>
-      <dt>Energy</dt><dd>What one whole wave holds, for each meter along its crest, in kilojoules (kJ).</dd>
-      <dt>Power</dt><dd>The energy that arrives each second, for each meter along the crest, in kilowatts per meter (kW/m).</dd>
-      <dt>Model</dt><dd>A computer calculation of the waves or the weather. A buoy measures, and a model calculates.</dd>
-      <dt>Correlation</dt><dd>How closely two sets of numbers rise and fall together. 1 is a perfect match, and 0 is no match.</dd>
-    </dl>
+    <p class="muted">The pictures are simplified.</p>
+    <div class="word">
+      <svg class="diagram" viewBox="0 0 360 128" role="img" aria-label="One wave. The crest is its top and the trough its bottom. The period is the time from one crest to the next. The height goes from the trough to the crest.">
+        <path d="M4.0 73.0L7.9 69.2L11.8 65.4L15.7 61.8L19.6 58.3L23.6 55.1L27.5 52.2L31.4 49.7L35.3 47.6L39.2 46.0L43.1 44.8L47.0 44.2L50.9 44.0L54.8 44.4L58.8 45.3L62.7 46.7L66.6 48.6L70.5 50.9L74.4 53.6L78.3 56.6L82.2 59.9L86.1 63.5L90.0 67.2L94.0 71.0L97.9 74.8L101.8 78.6L105.7 82.2L109.6 85.7L113.5 88.9L117.4 91.7L121.3 94.3L125.2 96.4L129.2 98.0L133.1 99.2L137.0 99.8L140.9 100.0L144.8 99.6L148.7 98.7L152.6 97.3L156.5 95.5L160.4 93.2L164.4 90.5L168.3 87.4L172.2 84.1L176.1 80.6L180.0 76.9L183.9 73.1L187.8 69.2L191.7 65.5L195.6 61.8L199.6 58.4L203.5 55.2L207.4 52.3L211.3 49.8L215.2 47.7L219.1 46.0L223.0 44.8L226.9 44.2L230.8 44.0L234.8 44.4L238.7 45.3L242.6 46.7L246.5 48.5L250.4 50.8L254.3 53.5L258.2 56.5L262.1 59.8L266.0 63.4L270.0 67.1L273.9 70.9L277.8 74.7L281.7 78.5L285.6 82.1L289.5 85.6L293.4 88.8L297.3 91.7L301.2 94.2L305.2 96.3L309.1 98.0L313.0 99.2L316.9 99.8L320.8 100.0L324.7 99.6L328.6 98.7L332.5 97.4L336.4 95.5L340.4 93.2L344.3 90.5L348.2 87.5L352.1 84.2L356.0 80.7V124H4Z" fill="var(--main)" fill-opacity="0.12"/>
+        <path d="M4.0 73.0L7.9 69.2L11.8 65.4L15.7 61.8L19.6 58.3L23.6 55.1L27.5 52.2L31.4 49.7L35.3 47.6L39.2 46.0L43.1 44.8L47.0 44.2L50.9 44.0L54.8 44.4L58.8 45.3L62.7 46.7L66.6 48.6L70.5 50.9L74.4 53.6L78.3 56.6L82.2 59.9L86.1 63.5L90.0 67.2L94.0 71.0L97.9 74.8L101.8 78.6L105.7 82.2L109.6 85.7L113.5 88.9L117.4 91.7L121.3 94.3L125.2 96.4L129.2 98.0L133.1 99.2L137.0 99.8L140.9 100.0L144.8 99.6L148.7 98.7L152.6 97.3L156.5 95.5L160.4 93.2L164.4 90.5L168.3 87.4L172.2 84.1L176.1 80.6L180.0 76.9L183.9 73.1L187.8 69.2L191.7 65.5L195.6 61.8L199.6 58.4L203.5 55.2L207.4 52.3L211.3 49.8L215.2 47.7L219.1 46.0L223.0 44.8L226.9 44.2L230.8 44.0L234.8 44.4L238.7 45.3L242.6 46.7L246.5 48.5L250.4 50.8L254.3 53.5L258.2 56.5L262.1 59.8L266.0 63.4L270.0 67.1L273.9 70.9L277.8 74.7L281.7 78.5L285.6 82.1L289.5 85.6L293.4 88.8L297.3 91.7L301.2 94.2L305.2 96.3L309.1 98.0L313.0 99.2L316.9 99.8L320.8 100.0L324.7 99.6L328.6 98.7L332.5 97.4L336.4 95.5L340.4 93.2L344.3 90.5L348.2 87.5L352.1 84.2L356.0 80.7" fill="none" stroke="var(--main)" stroke-width="2.5"/>
+        <path d="M50 34v-8M230 34v-8M50 30H230" fill="none" stroke="var(--ink)" stroke-width="1"/>
+        <text x="140" y="18" class="ink" text-anchor="middle" font-weight="600">Period, in seconds</text>
+        <path d="M236 44H326" fill="none" stroke="var(--ink-2)" stroke-width="1" stroke-dasharray="3 3"/>
+        <path d="M320 48V96M316 53l4 -5l4 5M316 91l4 5l4 -5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="320" y="37" class="ink" text-anchor="middle" font-weight="600">Height</text>
+        <text x="50" y="63" class="ink" text-anchor="middle">Crest</text>
+        <text x="140" y="118" class="ink" text-anchor="middle">Trough</text>
+      </svg>
+      <dl>
+        <dt>Crest and trough</dt><dd>The top and the bottom of a wave.</dd>
+        <dt>Period</dt><dd>The time between two crests, in seconds. Waves with a longer period travel faster and reach deeper.</dd>
+      </dl>
+    </div>
+    <div class="word">
+      <svg class="diagram" viewBox="0 0 360 112" role="img" aria-label="Nine waves of different heights. The three highest are marked, and a line shows their average, which is the significant height.">
+        <path d="M18 92C30 92 28 70 36 70S42 92 54 92Z" fill="var(--main)" fill-opacity="0.18"/>
+        <path d="M54 92C66 92 64 58 72 58S78 92 90 92Z" fill="var(--main)" fill-opacity="0.18"/>
+        <path d="M90 92C102 92 100 44 108 44S114 92 126 92Z" fill="var(--main)" fill-opacity="0.7"/>
+        <path d="M126 92C138 92 136 62 144 62S150 92 162 92Z" fill="var(--main)" fill-opacity="0.18"/>
+        <path d="M162 92C174 92 172 36 180 36S186 92 198 92Z" fill="var(--main)" fill-opacity="0.7"/>
+        <path d="M198 92C210 92 208 66 216 66S222 92 234 92Z" fill="var(--main)" fill-opacity="0.18"/>
+        <path d="M234 92C246 92 244 42 252 42S258 92 270 92Z" fill="var(--main)" fill-opacity="0.7"/>
+        <path d="M270 92C282 92 280 74 288 74S294 92 306 92Z" fill="var(--main)" fill-opacity="0.18"/>
+        <path d="M306 92C318 92 316 64 324 64S330 92 342 92Z" fill="var(--main)" fill-opacity="0.18"/>
+        <path d="M18 92H342" fill="none" stroke="var(--axis)" stroke-width="1"/>
+        <path d="M10 40.7H350" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <text x="180" y="16" class="ink" text-anchor="middle" font-weight="600">Significant height</text>
+        <text x="180" y="109" text-anchor="middle">The highest third of the waves</text>
+      </svg>
+      <dl>
+        <dt>Height</dt><dd>The significant wave height: about the average of the highest third of the waves, from trough to crest, in open water. Single waves can be almost twice as high. It is <a href="https://en.wikipedia.org/wiki/Significant_wave_height">the standard height</a> for buoys and models.</dd>
+      </dl>
+    </div>
+    <div class="word">
+      <svg class="diagram" viewBox="0 0 360 152" role="img" aria-label="A compass. A swell from 315 degrees comes from the northwest and travels to the southeast.">
+        <circle cx="72" cy="76" r="50" fill="var(--sea)" stroke="var(--axis)"/>
+        <text x="72" y="18" class="ink" text-anchor="middle" font-weight="600">N</text>
+        <text x="135" y="80" class="ink" text-anchor="middle" font-weight="600">E</text>
+        <text x="72" y="144" class="ink" text-anchor="middle" font-weight="600">S</text>
+        <text x="9" y="80" class="ink" text-anchor="middle" font-weight="600">W</text>
+        <path d="M-13 0Q0 6 13 0" fill="none" stroke="var(--main)" stroke-width="3" stroke-linecap="round" transform="translate(42.3 46.3) rotate(-45)"/>
+        <path d="M-13 0Q0 6 13 0" fill="none" stroke="var(--main)" stroke-width="3" stroke-linecap="round" transform="translate(50.8 54.8) rotate(-45)"/>
+        <path d="M-13 0Q0 6 13 0" fill="none" stroke="var(--main)" stroke-width="3" stroke-linecap="round" transform="translate(59.3 63.3) rotate(-45)"/>
+        <path d="M76 80l22 22m-9 0h9v-9" fill="none" stroke="var(--ink-2)" stroke-width="1.5"/>
+        <text x="164" y="54" class="ink" font-weight="600">315°, or NW</text>
+        <text x="164" y="72">Comes from the northwest</text>
+        <text x="164" y="90">and travels southeast.</text>
+      </svg>
+      <dl>
+        <dt>Direction</dt><dd>Where the waves or the wind come from. 0° is north, 90° is east, 180° is south and 270° is west.</dd>
+      </dl>
+    </div>
+    <div class="word">
+      <svg class="diagram" viewBox="0 0 360 190" role="img" aria-label="Energy by period as bars. Each bar is a band, and its height is the density. The whole curve is the spectrum. Bands of 10 seconds or longer are groundswell, 6 to 10 seconds are wind swell, and under 6 seconds are chop.">
+        <text x="4" y="14">Density</text>
+        <path d="M20 22V140H350" fill="none" stroke="var(--axis)" stroke-width="1"/>
+        <rect x="24" y="135.0" width="13" height="5.0" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="39" y="125.9" width="13" height="14.1" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="54" y="90.3" width="13" height="49.7" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="69" y="41.2" width="13" height="98.8" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="84" y="46.0" width="13" height="94.0" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="99" y="96.9" width="13" height="43.1" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="114" y="128.2" width="13" height="11.8" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="129" y="135.3" width="13" height="4.7" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="144" y="135.2" width="13" height="4.8" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="159" y="127.5" width="13" height="12.5" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="174" y="100.7" width="13" height="39.3" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="189" y="78.0" width="13" height="62.0" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="204" y="98.4" width="13" height="41.6" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="219" y="126.3" width="13" height="13.7" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="234" y="134.1" width="13" height="5.9" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="249" y="131.2" width="13" height="8.8" fill="var(--chop)" fill-opacity="0.45"/>
+        <rect x="264" y="121.6" width="13" height="18.4" fill="var(--chop)" fill-opacity="0.45"/>
+        <rect x="279" y="111.4" width="13" height="28.6" fill="var(--chop)" fill-opacity="0.45"/>
+        <rect x="294" y="112.3" width="13" height="27.7" fill="var(--chop)" fill-opacity="0.45"/>
+        <rect x="309" y="123.1" width="13" height="16.9" fill="var(--chop)" fill-opacity="0.45"/>
+        <rect x="324" y="132.1" width="13" height="7.9" fill="var(--chop)" fill-opacity="0.45"/>
+        <path d="M22.0 135.8L26.1 135.6L30.1 135.0L34.2 134.1L38.3 132.3L42.4 129.3L46.5 124.6L50.5 117.7L54.6 108.3L58.7 96.3L62.8 82.4L66.8 67.6L70.9 53.6L75.0 42.4L79.0 35.5L83.1 34.2L87.2 38.7L91.3 48.2L95.3 61.1L99.4 75.8L103.5 90.3L107.6 103.2L111.7 113.8L115.7 121.8L119.8 127.5L123.9 131.1L128.0 133.4L132.0 134.7L136.1 135.3L140.2 135.6L144.2 135.6L148.3 135.4L152.4 134.8L156.5 133.7L160.6 131.7L164.6 128.4L168.7 123.6L172.8 117.0L176.8 108.8L180.9 99.7L185.0 90.8L189.1 83.5L193.2 79.0L197.2 78.2L201.3 81.3L205.4 87.6L209.4 96.1L213.5 105.2L217.6 113.9L221.7 121.1L225.8 126.6L229.8 130.4L233.9 132.7L238.0 133.8L242.1 134.2L246.1 133.9L250.2 133.1L254.3 131.7L258.4 129.8L262.4 127.5L266.5 124.7L270.6 121.5L274.6 118.3L278.7 115.2L282.8 112.7L286.9 110.9L290.9 110.0L295.0 110.3L299.1 111.6L303.2 113.8L307.2 116.7L311.3 119.9L315.4 123.1L319.5 126.1L323.6 128.7L327.6 130.8L331.7 132.5L335.8 133.7L339.9 134.6L343.9 135.2L348.0 135.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="128" y="40" class="ink" font-weight="600">Spectrum: the whole curve</text>
+        <rect x="219" y="126.3" width="13" height="13.7" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <path d="M229 123.3L241 104.3" fill="none" stroke="var(--ink)" stroke-width="1"/>
+        <text x="239" y="99.3015" class="ink" font-weight="600">One band</text>
+        <path d="M150 140v6M250 140v6" fill="none" stroke="var(--axis)" stroke-width="1"/>
+        <text x="150" y="158" text-anchor="middle">10 s</text>
+        <text x="250" y="158" text-anchor="middle">6 s</text>
+        <text x="84" y="180" class="ink" text-anchor="middle">Groundswell</text>
+        <text x="200" y="180" class="ink" text-anchor="middle">Wind swell</text>
+        <text x="300" y="180" class="ink" text-anchor="middle">Chop</text>
+      </svg>
+      <dl>
+        <dt>Band</dt><dd>A narrow range of periods. The buoy measures each band separately.</dd>
+        <dt>Density</dt><dd>The energy in a band divided by the width of the band. With it, we can compare wide and narrow bands.</dd>
+        <dt>Spectrum</dt><dd>The energy in all bands together. It is the chart "Energy by period".</dd>
+        <dt>Swell</dt><dd>Waves that travel together, with a similar period and direction. Groundswell has a period of 10 seconds or longer, wind swell 6 to 10 seconds, and chop less than 6.</dd>
+      </dl>
+    </div>
+    <div class="word">
+      <svg class="diagram" viewBox="0 0 360 118" role="img" aria-label="Energy is what one whole wave holds, in kilojoules. Power is what passes a line each second, in kilowatts per meter.">
+        <text x="4" y="14" class="ink" font-weight="600">Energy</text>
+        <text x="4" y="30">in one whole wave</text>
+        <path d="M4.0 72.7L7.0 69.3L10.0 65.4L13.0 61.3L16.0 57.5L19.0 54.3L22.0 52.1L25.0 51.1L28.0 51.3L31.0 52.7L34.0 55.3L37.0 58.7L40.0 62.6L43.0 66.7L46.0 70.5L49.0 73.7L52.0 75.9L55.0 76.9L58.0 76.7L61.0 75.3L64.0 72.7L67.0 69.3L70.0 65.4L73.0 61.3L76.0 57.5L79.0 54.3L82.0 52.1L85.0 51.1L88.0 51.3L91.0 52.7L94.0 55.3L97.0 58.7L100.0 62.6L103.0 66.7L106.0 70.5L109.0 73.7L112.0 75.9L115.0 76.9L118.0 76.7L121.0 75.3L124.0 72.7L127.0 69.3L130.0 65.4L133.0 61.3L136.0 57.5L139.0 54.3L142.0 52.1L145.0 51.1L148.0 51.3L151.0 52.7L154.0 55.3L157.0 58.7L160.0 62.6L163.0 66.7L166.0 70.5V92H4Z" fill="var(--main)" fill-opacity="0.12"/>
+        <path d="M56.0 77.0L58.0 76.7L60.0 75.9L62.0 74.5L64.0 72.7L66.0 70.5L68.0 68.0L70.0 65.4L72.0 62.6L74.0 60.0L76.0 57.5L78.0 55.3L80.0 53.5L82.0 52.1L84.0 51.3L86.0 51.0L88.0 51.3L90.0 52.1L92.0 53.5L94.0 55.3L96.0 57.5L98.0 60.0L100.0 62.6L102.0 65.4L104.0 68.0L106.0 70.5L108.0 72.7L110.0 74.5L112.0 75.9L114.0 76.7L116.0 77.0V92H56Z" fill="var(--main)" fill-opacity="0.5"/>
+        <path d="M4.0 72.7L7.0 69.3L10.0 65.4L13.0 61.3L16.0 57.5L19.0 54.3L22.0 52.1L25.0 51.1L28.0 51.3L31.0 52.7L34.0 55.3L37.0 58.7L40.0 62.6L43.0 66.7L46.0 70.5L49.0 73.7L52.0 75.9L55.0 76.9L58.0 76.7L61.0 75.3L64.0 72.7L67.0 69.3L70.0 65.4L73.0 61.3L76.0 57.5L79.0 54.3L82.0 52.1L85.0 51.1L88.0 51.3L91.0 52.7L94.0 55.3L97.0 58.7L100.0 62.6L103.0 66.7L106.0 70.5L109.0 73.7L112.0 75.9L115.0 76.9L118.0 76.7L121.0 75.3L124.0 72.7L127.0 69.3L130.0 65.4L133.0 61.3L136.0 57.5L139.0 54.3L142.0 52.1L145.0 51.1L148.0 51.3L151.0 52.7L154.0 55.3L157.0 58.7L160.0 62.6L163.0 66.7L166.0 70.5" fill="none" stroke="var(--main)" stroke-width="2"/>
+        <text x="86" y="110" class="ink" text-anchor="middle">kJ</text>
+        <text x="198" y="14" class="ink" font-weight="600">Power</text>
+        <text x="198" y="30">passing each second</text>
+        <path d="M198.0 72.7L200.9 69.4L203.9 65.6L206.8 61.6L209.7 57.9L212.6 54.7L215.6 52.4L218.5 51.2L221.4 51.1L224.3 52.3L227.3 54.6L230.2 57.7L233.1 61.4L236.0 65.4L239.0 69.2L241.9 72.6L244.8 75.1L247.7 76.6L250.7 77.0L253.6 76.1L256.5 74.1L259.4 71.1L262.4 67.5L265.3 63.6L268.2 59.7L271.1 56.2L274.1 53.4L277.0 51.6L279.9 51.0L282.9 51.6L285.8 53.3L288.7 56.0L291.6 59.5L294.6 63.4L297.5 67.3L300.4 71.0L303.3 74.0L306.3 76.0L309.2 77.0L312.1 76.7L315.0 75.2L318.0 72.7L320.9 69.4L323.8 65.6L326.7 61.6L329.7 57.9L332.6 54.7L335.5 52.4L338.4 51.2L341.4 51.1L344.3 52.3L347.2 54.5L350.1 57.7L353.1 61.4L356.0 65.4V92H198Z" fill="var(--main)" fill-opacity="0.12"/>
+        <path d="M198.0 72.7L200.9 69.4L203.9 65.6L206.8 61.6L209.7 57.9L212.6 54.7L215.6 52.4L218.5 51.2L221.4 51.1L224.3 52.3L227.3 54.6L230.2 57.7L233.1 61.4L236.0 65.4L239.0 69.2L241.9 72.6L244.8 75.1L247.7 76.6L250.7 77.0L253.6 76.1L256.5 74.1L259.4 71.1L262.4 67.5L265.3 63.6L268.2 59.7L271.1 56.2L274.1 53.4L277.0 51.6L279.9 51.0L282.9 51.6L285.8 53.3L288.7 56.0L291.6 59.5L294.6 63.4L297.5 67.3L300.4 71.0L303.3 74.0L306.3 76.0L309.2 77.0L312.1 76.7L315.0 75.2L318.0 72.7L320.9 69.4L323.8 65.6L326.7 61.6L329.7 57.9L332.6 54.7L335.5 52.4L338.4 51.2L341.4 51.1L344.3 52.3L347.2 54.5L350.1 57.7L353.1 61.4L356.0 65.4" fill="none" stroke="var(--main)" stroke-width="2"/>
+        <path d="M280 42V96" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <path d="M264 82h32m-7 -5l7 5l-7 5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="280" y="110" class="ink" text-anchor="middle">kW/m</text>
+      </svg>
+      <dl>
+        <dt>Energy</dt><dd>What one whole wave holds, for each meter along its crest, in kilojoules (kJ).</dd>
+        <dt>Power</dt><dd>The energy that arrives each second, for each meter along the crest, in kilowatts per meter (kW/m).</dd>
+      </dl>
+    </div>
+    <div class="word">
+      <svg class="diagram" viewBox="0 0 360 116" role="img" aria-label="A line of wave heights. Up to now, the dots are buoy readings. After now, the line is calculated by a model.">
+        <path d="M4 98H356" fill="none" stroke="var(--axis)" stroke-width="1"/>
+        <circle cx="14" cy="57.8" r="3.5" fill="var(--main)"/>
+        <circle cx="30" cy="43.2" r="3.5" fill="var(--main)"/>
+        <circle cx="46" cy="35.9" r="3.5" fill="var(--main)"/>
+        <circle cx="62" cy="37.3" r="3.5" fill="var(--main)"/>
+        <circle cx="78" cy="44.3" r="3.5" fill="var(--main)"/>
+        <circle cx="94" cy="51.6" r="3.5" fill="var(--main)"/>
+        <circle cx="110" cy="55.4" r="3.5" fill="var(--main)"/>
+        <circle cx="126" cy="55.6" r="3.5" fill="var(--main)"/>
+        <circle cx="142" cy="55.9" r="3.5" fill="var(--main)"/>
+        <circle cx="158" cy="60.2" r="3.5" fill="var(--main)"/>
+        <circle cx="174" cy="70.1" r="3.5" fill="var(--main)"/>
+        <path d="M184.0 77.9L186.8 80.1L189.6 82.2L192.4 84.3L195.2 86.2L198.0 87.9L200.8 89.5L203.6 90.8L206.4 91.9L209.2 92.7L212.0 93.2L214.8 93.5L217.6 93.4L220.4 93.0L223.2 92.3L226.0 91.3L228.8 90.0L231.6 88.4L234.4 86.6L237.2 84.6L240.0 82.3L242.8 79.9L245.6 77.4L248.4 74.7L251.2 72.0L254.0 69.3L256.8 66.6L259.6 63.9L262.4 61.4L265.2 58.9L268.0 56.6L270.8 54.5L273.6 52.5L276.4 50.8L279.2 49.2L282.0 47.9L284.8 46.9L287.6 46.0L290.4 45.4L293.2 45.0L296.0 44.9L298.8 44.8L301.6 45.0L304.4 45.3L307.2 45.7L310.0 46.1L312.8 46.7L315.6 47.2L318.4 47.8L321.2 48.4L324.0 48.9L326.8 49.3L329.6 49.6L332.4 49.9L335.2 50.0L338.0 50.0L340.8 49.9L343.6 49.7L346.4 49.4L349.2 48.9L352.0 48.4" fill="none" stroke="var(--main)" stroke-width="2.5"/>
+        <path d="M180 20V98" fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="180" y="14" class="ink" text-anchor="middle" font-weight="600">Now</text>
+        <text x="92" y="113" class="ink" text-anchor="middle">Buoy: measured</text>
+        <text x="268" y="113" class="ink" text-anchor="middle">Model: calculated</text>
+      </svg>
+      <dl>
+        <dt>Model</dt><dd>A computer calculation of the waves or the weather. A buoy measures, and a model calculates.</dd>
+      </dl>
+    </div>
+    <div class="word">
+      <svg class="diagram" viewBox="0 0 360 104" role="img" aria-label="Two pairs of lines. With a correlation close to 1, the lines rise and fall together. Close to 0, they do not.">
+        <path d="M4.0 44.9L6.7 40.7L9.3 37.2L12.0 34.6L14.7 33.1L17.3 32.6L20.0 33.0L22.7 34.3L25.3 36.2L28.0 38.5L30.7 40.9L33.3 43.2L36.0 45.2L38.7 46.7L41.3 47.9L44.0 48.5L46.7 48.9L49.3 49.0L52.0 49.2L54.7 49.5L57.3 50.3L60.0 51.5L62.7 53.3L65.3 55.7L68.0 58.5L70.7 61.7L73.3 65.0L76.0 68.1L78.7 70.7L81.3 72.7L84.0 73.7L86.7 73.7L89.3 72.6L92.0 70.4L94.7 67.2L97.3 63.2L100.0 58.7L102.7 54.0L105.3 49.4L108.0 45.3L110.7 41.7L113.3 39.0L116.0 37.2L118.7 36.4L121.3 36.3L124.0 37.0L126.7 38.2L129.3 39.6L132.0 41.0L134.7 42.4L137.3 43.4L140.0 44.0L142.7 44.2L145.3 44.1L148.0 43.9L150.7 43.6L153.3 43.5L156.0 43.8L158.7 44.7L161.3 46.3L164.0 48.5" fill="none" stroke="var(--main)" stroke-width="2"/>
+        <path d="M4.0 52.8L6.7 49.1L9.3 45.9L12.0 43.6L14.7 42.1L17.3 41.5L20.0 41.6L22.7 42.5L25.3 43.9L28.0 45.6L30.7 47.4L33.3 49.1L36.0 50.7L38.7 51.9L41.3 52.9L44.0 53.6L46.7 54.1L49.3 54.6L52.0 55.2L54.7 56.1L57.3 57.4L60.0 59.2L62.7 61.5L65.3 64.3L68.0 67.4L70.7 70.7L73.3 73.9L76.0 76.7L78.7 79.0L81.3 80.4L84.0 80.9L86.7 80.3L89.3 78.6L92.0 75.9L94.7 72.4L97.3 68.2L100.0 63.7L102.7 59.2L105.3 54.9L108.0 51.2L110.7 48.2L113.3 46.1L116.0 44.9L118.7 44.5L121.3 44.9L124.0 45.9L126.7 47.2L129.3 48.5L132.0 49.8L134.7 50.7L137.3 51.2L140.0 51.3L142.7 50.9L145.3 50.3L148.0 49.5L150.7 48.9L153.3 48.6L156.0 48.8L158.7 49.8L161.3 51.7L164.0 54.4" fill="none" stroke="var(--wind)" stroke-width="2"/>
+        <path d="M198.0 44.9L200.6 40.8L203.3 37.3L205.9 34.7L208.5 33.1L211.2 32.6L213.8 33.0L216.4 34.2L219.1 36.0L221.7 38.2L224.3 40.6L227.0 42.9L229.6 44.9L232.2 46.5L234.9 47.7L237.5 48.4L240.1 48.8L242.8 49.0L245.4 49.1L248.0 49.4L250.7 50.0L253.3 51.1L255.9 52.7L258.6 54.9L261.2 57.6L263.8 60.7L266.5 63.9L269.1 67.0L271.7 69.9L274.4 72.1L277.0 73.5L279.6 73.9L282.3 73.2L284.9 71.4L287.5 68.6L290.2 65.0L292.8 60.8L295.4 56.2L298.1 51.6L300.7 47.2L303.3 43.4L306.0 40.3L308.6 38.0L311.2 36.7L313.9 36.2L316.5 36.5L319.1 37.4L321.8 38.7L324.4 40.2L327.0 41.6L329.7 42.8L332.3 43.6L334.9 44.1L337.6 44.2L340.2 44.1L342.8 43.8L345.5 43.5L348.1 43.6L350.7 44.0L353.4 45.1L356.0 46.8" fill="none" stroke="var(--main)" stroke-width="2"/>
+        <path d="M198.0 53.3L200.6 54.3L203.3 55.7L205.9 57.4L208.5 59.5L211.2 61.8L213.8 64.3L216.4 66.8L219.1 69.1L221.7 71.3L224.3 73.1L227.0 74.5L229.6 75.3L232.2 75.5L234.9 75.1L237.5 74.1L240.1 72.4L242.8 70.1L245.4 67.4L248.0 64.2L250.7 60.8L253.3 57.3L255.9 53.8L258.6 50.4L261.2 47.3L263.8 44.6L266.5 42.3L269.1 40.6L271.7 39.4L274.4 38.8L277.0 38.7L279.6 39.2L282.3 40.0L284.9 41.1L287.5 42.5L290.2 44.0L292.8 45.4L295.4 46.7L298.1 47.8L300.7 48.6L303.3 49.1L306.0 49.2L308.6 49.0L311.2 48.4L313.9 47.6L316.5 46.6L319.1 45.5L321.8 44.4L324.4 43.4L327.0 42.7L329.7 42.3L332.3 42.4L334.9 42.9L337.6 43.9L340.2 45.4L342.8 47.5L345.5 50.0L348.1 52.9L350.7 56.0L353.4 59.4L356.0 62.7" fill="none" stroke="var(--wind)" stroke-width="2"/>
+        <text x="84" y="100" class="ink" text-anchor="middle">Close to 1</text>
+        <text x="277" y="100" class="ink" text-anchor="middle">Close to 0</text>
+      </svg>
+      <dl>
+        <dt>Correlation</dt><dd>How closely two sets of numbers rise and fall together. 1 is a perfect match, and 0 is no match.</dd>
+      </dl>
+    </div>
   </section>
 
   <section id="power">

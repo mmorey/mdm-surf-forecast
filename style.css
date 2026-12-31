@@ -141,9 +141,15 @@ nav.contents { padding: 20px 20px 12px; margin-bottom: 16px; border-radius: 12px
 .prose details[open] { padding-bottom: 14px; }
 .prose details > :nth-child(2) { margin-top: 0; }
 .facts th:first-child { width: 30%; }
-.words dt { font-weight: 600; }
-.words dd { margin: 0 0 10px; }
-@media (min-width: 600px) { .words { display: grid; grid-template-columns: 110px 1fr; gap: 10px 16px; } .words dd { margin: 0; } }
+.word { display: grid; gap: 12px; padding: 20px 0; }
+.word + .word { border-top: 1px solid var(--grid); }
+.prose .word + .word { margin-top: 0; }
+.word:last-child { padding-bottom: 0; }
+.word dl { margin: 0; }
+.word dt { font-weight: 600; }
+.word dd { margin: 0; }
+.word dd + dt { margin-top: 10px; }
+@media (min-width: 720px) { .word { grid-template-columns: 350px minmax(0, 1fr); align-items: center; gap: 28px; } }
 @media (max-width: 480px) { .prose td, .prose th { padding-right: 8px; } #sources td { hyphens: auto; } .diagram .small { font-size: 11px; } }
 .powers td { text-align: center; padding: 8px 4px; border: 2px solid var(--surface); border-radius: 6px; }
 .powers th:not(:first-child) { text-align: center; padding-right: 0; }

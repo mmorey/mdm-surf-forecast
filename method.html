@@ -31,32 +31,43 @@
     <div class="top"><p class="muted"><a href="./" id="back">Back to the swell report</a></p><button type="button" id="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="3" stroke-dasharray="3.53 3.54"/><circle cx="12" cy="12" r="6" stroke-width="3.5"/></svg></button></div>
     <h1>How the swell report works</h1>
     <p class="muted">This page uses feet, miles and mph. The report can also show metric units, which you choose in its settings. Text from the National Weather Service always stays in feet.</p>
+    <p class="muted">Last updated <time datetime="2026-12-31">December 31, 2026</time></p>
   </header>
 
   <nav class="contents" aria-labelledby="contents-title">
     <h2 id="contents-title">On this page</h2>
     <ol>
       <li><a href="#why">Why this report exists</a></li>
-      <li><a href="#sources">Where the data comes from</a></li>
+      <li><a href="#short">The short version</a></li>
+      <li class="chapter">Read the report</li>
+      <li><a href="#read">How to read the report</a></li>
+      <li><a href="#words">Words we use</a></li>
+      <li><a href="#power">What wave power means</a></li>
+      <li><a href="#wind">Offshore and onshore wind</a></li>
+      <li><a href="#surf">Surf height and warnings</a></li>
+      <li class="chapter">How we calculate it</li>
       <li><a href="#swells">How we find each swell</a></li>
       <li><a href="#sort">How we sort them</a></li>
       <li><a href="#example">A worked example</a></li>
       <li><a href="#forecast">How the forecast differs</a></li>
       <li><a href="#shores">What we correct for each shore</a></li>
-      <li><a href="#maps">Waves and wind on the maps</a></li>
-      <li><a href="#power">What wave power means</a></li>
-      <li><a href="#offshore">Swells on their way</a></li>
       <li><a href="#outlook">How we find the swells in the next 7 days</a></li>
-      <li><a href="#check">How we check the forecast</a></li>
+      <li><a href="#offshore">Swells on their way</a></li>
+      <li><a href="#maps">Waves on the maps of Oahu</a></li>
+      <li><a href="#map-wind">Wind on the maps of Oahu</a></li>
+      <li><a href="#pacific">The Pacific map</a></li>
       <li><a href="#normal">How we compare with normal</a></li>
-      <li><a href="#noaa">How NOAA splits swells</a></li>
-      <li><a href="#wind">Offshore and onshore wind</a></li>
-      <li><a href="#sun">How we calculate sunrise and sunset</a></li>
       <li><a href="#tide">How we show the tide</a></li>
-      <li><a href="#surf">Surf height and warnings</a></li>
-      <li><a href="#formulas">The formulas in one place</a></li>
+      <li><a href="#sun">How we calculate sunrise and sunset</a></li>
+      <li><a href="#noaa">How NOAA splits swells</a></li>
+      <li class="chapter">Accuracy and limits</li>
+      <li><a href="#accuracy">How accurate is it?</a></li>
+      <li><a href="#check">How we check the forecast</a></li>
       <li><a href="#surfline">How well it matches Surfline</a></li>
       <li><a href="#limits">What to keep in mind</a></li>
+      <li class="chapter">Reference</li>
+      <li><a href="#sources">Where the data comes from</a></li>
+      <li><a href="#formulas">The formulas in one place</a></li>
     </ol>
   </nav>
 
@@ -67,87 +78,245 @@
     <p>If you want surf reports from the beach and live cameras, <a href="https://www.surfline.com/">Surfline</a> is still the best.</p>
   </section>
 
-  <section id="sources">
-    <h2>Where the data comes from</h2>
-    <svg class="diagram" viewBox="0 0 360 270" role="img" aria-label="The five main data sources feed your browser, which finds the swells and draws the report.">
-      <rect x="1" y="2" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
-      <text x="12" y="22" class="ink" font-weight="600">CDIP buoy</text>
-      <text x="12" y="39">Wave energy</text>
-      <line x1="147" x2="187" y1="25" y2="84" stroke="var(--ink-2)" stroke-width="1.5"/>
-      <path d="M187 84L179.7 79.6L185.7 75.6Z" fill="var(--ink-2)"/>
-      <rect x="1" y="56" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
-      <text x="12" y="76" class="ink" font-weight="600">NOAA wave model</text>
-      <text x="12" y="93">Swell forecast</text>
-      <line x1="147" x2="187" y1="79" y2="98" stroke="var(--ink-2)" stroke-width="1.5"/>
-      <path d="M187 98L178.5 97.9L181.6 91.4Z" fill="var(--ink-2)"/>
-      <rect x="1" y="110" width="142" height="46" rx="8" fill="var(--air)" fill-opacity="0.12" stroke="var(--air)"/>
-      <text x="12" y="130" class="ink" font-weight="600">Weather Service</text>
-      <text x="12" y="147">Wind, surf, warnings</text>
-      <line x1="147" x2="187" y1="133" y2="116" stroke="var(--ink-2)" stroke-width="1.5"/>
-      <path d="M187 116L181.3 122.3L178.5 115.7Z" fill="var(--ink-2)"/>
-      <rect x="1" y="164" width="142" height="46" rx="8" fill="var(--tide)" fill-opacity="0.12" stroke="var(--tide)"/>
-      <text x="12" y="184" class="ink" font-weight="600">NOAA tides</text>
-      <text x="12" y="201">High and low times</text>
-      <line x1="147" x2="187" y1="187" y2="130" stroke="var(--ink-2)" stroke-width="1.5"/>
-      <path d="M187 130L185.5 138.4L179.6 134.2Z" fill="var(--ink-2)"/>
-      <rect x="1" y="218" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
-      <text x="12" y="238" class="ink" font-weight="600">PacIOOS model</text>
-      <text x="12" y="255">Waves near shore</text>
-      <line x1="147" x2="189" y1="241" y2="146" stroke="var(--ink-2)" stroke-width="1.5"/>
-      <path d="M189 146L189.2 154.5L182.6 151.6Z" fill="var(--ink-2)"/>
-      <rect x="192" y="62" width="92" height="90" rx="8" fill="none" stroke="var(--ink-2)"/>
-      <text x="238" y="92" text-anchor="middle" class="ink" font-weight="600">Your browser</text>
-      <text x="238" y="112" text-anchor="middle">finds the</text>
-      <text x="238" y="128" text-anchor="middle">swells</text>
-      <line x1="288" x2="304" y1="107" y2="107" stroke="var(--ink-2)" stroke-width="1.5"/>
-      <path d="M304 107L296.3 110.6L296.3 103.4Z" fill="var(--ink-2)"/>
-      <rect x="308" y="82" width="51" height="50" rx="8" fill="none" stroke="var(--ink-2)"/>
-      <text x="333.5" y="111" text-anchor="middle" class="ink" font-weight="600">Report</text>
+  <section id="short">
+    <h2>The short version</h2>
+    <p>A buoy off each shore measures how much wave energy arrives at each period. We split that energy into separate swells, and give each one a height, a period, a direction and an energy.</p>
+    <svg class="diagram" viewBox="0 0 360 140" role="img" aria-label="Three steps. The buoy measures the energy at each period. We split the curve into swells. Each swell gets a height, a period and a direction: here 7.7 ft at 17 seconds from the northwest, 3.6 ft at 9 seconds from the north-northeast, and 2.9 ft of chop.">
+      <text x="4" y="14" class="ink" font-weight="600">1. The buoy</text>
+      <path d="M4 96.0L6 96.0L8 95.9L10 95.6L12 95.0L14 93.8L16 91.4L18 87.2L20 80.9L22 72.4L24 62.7L26 53.3L28 46.5L30 44.0L32 46.5L34 53.3L36 62.7L38 72.4L40 80.9L42 87.2L44 91.2L46 93.4L48 94.0L50 93.3L52 91.3L54 87.9L56 83.5L58 78.9L60 75.3L62 74.0L64 75.3L66 78.9L68 83.5L70 87.9L72 91.3L74 93.5L76 94.3L78 94.0L80 92.6L82 90.2L84 87.3L86 84.9L88 84.0L90 84.9L92 87.3L94 90.2L96 92.7L98 94.4L100 95.4L102 95.8L104 95.9" fill="none" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <text x="4" y="116">Energy at</text>
+      <text x="4" y="131">each period</text>
+      <path d="M108 70h10m-4 -4l4 4l-4 4" fill="none" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <text x="126" y="14" class="ink" font-weight="600">2. The split</text>
+      <path d="M126 96L126 96.0 L128 96.0 L130 95.9 L132 95.6 L134 95.0 L136 93.8 L138 91.4 L140 87.2 L142 80.9 L144 72.4 L146 62.7 L148 53.3 L150 46.5 L152 44.0 L154 46.5 L156 53.3 L158 62.7 L160 72.4 L162 80.9 L164 87.2 L166 91.2 L168 93.4 L170 94.0L170 96Z" fill="var(--main)" fill-opacity="0.45"/>
+      <path d="M170 96L170 94.0 L172 93.3 L174 91.3 L176 87.9 L178 83.5 L180 78.9 L182 75.3 L184 74.0 L186 75.3 L188 78.9 L190 83.5 L192 87.9 L194 91.3 L196 93.5 L198 94.3L198 96Z" fill="var(--wind)" fill-opacity="0.45"/>
+      <path d="M198 96L198 94.3 L200 94.0 L202 92.6 L204 90.2 L206 87.3 L208 84.9 L210 84.0 L212 84.9 L214 87.3 L216 90.2 L218 92.7 L220 94.4 L222 95.4 L224 95.8 L226 95.9L226 96Z" fill="var(--chop)" fill-opacity="0.45"/>
+      <path d="M126 96.0L128 96.0L130 95.9L132 95.6L134 95.0L136 93.8L138 91.4L140 87.2L142 80.9L144 72.4L146 62.7L148 53.3L150 46.5L152 44.0L154 46.5L156 53.3L158 62.7L160 72.4L162 80.9L164 87.2L166 91.2L168 93.4L170 94.0L172 93.3L174 91.3L176 87.9L178 83.5L180 78.9L182 75.3L184 74.0L186 75.3L188 78.9L190 83.5L192 87.9L194 91.3L196 93.5L198 94.3L200 94.0L202 92.6L204 90.2L206 87.3L208 84.9L210 84.0L212 84.9L214 87.3L216 90.2L218 92.7L220 94.4L222 95.4L224 95.8L226 95.9" fill="none" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <text x="126" y="116">Cut at the</text>
+      <text x="126" y="131">valleys</text>
+      <path d="M230 70h10m-4 -4l4 4l-4 4" fill="none" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <text x="250" y="14" class="ink" font-weight="600">3. The swells</text>
+      <rect x="250" y="30" width="4" height="26" rx="2" fill="var(--main)"/>
+      <text x="260" y="40" class="ink">7.7 ft, 17 s</text>
+      <text x="260" y="55">from NW</text>
+      <rect x="250" y="62" width="4" height="26" rx="2" fill="var(--wind)"/>
+      <text x="260" y="72" class="ink">3.6 ft, 9 s</text>
+      <text x="260" y="87">from NNE</text>
+      <rect x="250" y="94" width="4" height="26" rx="2" fill="var(--chop)"/>
+      <text x="260" y="104" class="ink">2.9 ft</text>
+      <text x="260" y="119">chop</text>
     </svg>
-    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps supplies the readings of the buoys near Oahu and in American Samoa. NOAA supplies the forecast, wind and tide, and the readings of two buoys northwest of Kauai. The Pacific Islands Ocean Observing System (PacIOOS) at the University of Hawaii supplies the waves and the wind on the maps, and USGS supplies the coastline photos. The Hawaii Department of Health posts the brown water advisories.</p>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>What</th><th>Source</th><th>Updates</th></tr></thead>
-        <tbody>
-          <tr><td>Wave energy at each period</td><td>The CDIP buoy for each shore, from <a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/realtime/catalog.html">CDIP's live files</a></td><td>Every 30 minutes</td></tr>
-          <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
-          <tr><td>Water temperature</td><td>Same buoy and file, near the surface</td><td>Every 30 minutes</td></tr>
-          <tr><td>Past wave heights and energy, for the comparison with normal</td><td><a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/archive/catalog.html">CDIP's archive</a> for each buoy</td><td>We saved these in December 2026</td></tr>
-          <tr><td>Swells on their way</td><td>NOAA buoys <a href="https://www.ndbc.noaa.gov/station_page.php?station=51101">51101</a> and <a href="https://www.ndbc.noaa.gov/station_page.php?station=51001">51001</a>, northwest of Kauai, and <a href="https://cdip.ucsd.edu/m/products/?stn=189p1">CDIP 189</a> in American Samoa. See <a href="#offshore">how</a></td><td>About every 30 minutes</td></tr>
-          <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
-          <tr><td>Moving waves, heights, periods and power on the maps of Oahu</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
-          <tr><td>Wind on the maps of Oahu</td><td>WRF wind forecasts of the University of Hawaii, through PacIOOS: <a href="https://www.pacioos.hawaii.edu/weather/model-wind-oahu/">Oahu</a>, then <a href="https://www.pacioos.hawaii.edu/weather/model-wind-hawaii/">Hawaii</a></td><td>Once a day</td></tr>
-          <tr><td>Wave heights, periods and power on the Pacific map</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-global/">PacIOOS global wave model</a> (WaveWatch III)</td><td>Once a day, at about 1:30 PM</td></tr>
-          <tr><td>Wind and pressure on the Pacific map</td><td>NOAA's weather model, the Global Forecast System (GFS), through <a href="https://pae-paha.pacioos.hawaii.edu/erddap/info/ncep_global/index.html">PacIOOS</a></td><td>Several times a day</td></tr>
-          <tr><td>Wind now</td><td>Two weather stations on land for each shore, from the National Weather Service</td><td>Every 6 minutes to every hour</td></tr>
-          <tr><td>Wind forecast, sky, air temperature and chance of rain</td><td>National Weather Service forecast for the map square at each beach</td><td>Several times a day</td></tr>
-          <tr><td>Surf height at the beach</td><td>National Weather Service <a href="https://api.weather.gov/products/types/SRF/locations/HFO/latest">Surf Zone Forecast for Hawaii</a></td><td>Two or three times a day</td></tr>
-          <tr><td>Warnings</td><td>National Weather Service active alerts for the land at each beach</td><td>When they change</td></tr>
-          <tr><td>Brown water advisories</td><td><a href="https://eha-cloud.doh.hawaii.gov/cwb/">Hawaii Department of Health</a></td><td>When they change</td></tr>
-          <tr><td>Tide</td><td>NOAA tide predictions for the nearest station on each shore</td><td>Calculated ahead of time</td></tr>
-          <tr><td>Sunrise and sunset</td><td>Calculated on this page from the date and the location of each beach. See <a href="#sun">how</a></td><td>Every time the page checks for new data</td></tr>
-          <tr><td>Coastline photos</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos, stored with these pages. The shore photos are cut out along the U.S. Census Bureau coastline, which also draws the Hawaiian islands on the map of "On its way" and Oahu on the swell compasses</td><td>Rarely</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>Your browser does the calculations itself. It loads the wind, tide, surf heights and surf warnings straight from these sources. For the buoys, the swell forecast, the maps and the brown water advisories, a small helper of ours on Cloudflare keeps a recent copy of the data, with the same values, so that the page opens faster. A new buoy reading can show up to 10 minutes later that way, a new forecast or brown water advisory up to an hour later, and a new map a few hours later. When the helper does not answer, your browser asks the source itself. NOAA does not let other websites read the files of the two buoys northwest of Kauai, so those come only through the helper. The page checks for new data every 10 minutes, and when you pull down to refresh. The browser keeps the maps for 2 hours. When you open a page again within an hour, it shows the values from your last visit until the new ones arrive. Surf warnings always load fresh.</p>
-    <p>The Oahu page also loads the data for the four shores, so that they open faster. That is about 0.9 MB, at most every 30 minutes. It does not do this when your browser tells us that you want to save data. Safari and other browsers on an iPhone do not tell us.</p>
-    <p>After your first visit, the site also opens without a connection. It then shows the last report that your browser saved for that page, up to 24 hours old, and says when it is from. It never shows saved warnings.</p>
-    <h3>Stations for each shore</h3>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Shore</th><th>Buoy</th><th>Beach we compare with</th><th>Wind now</th><th>Tide</th></tr></thead>
-        <tbody>
-          <tr><td>North</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP 106</a>, NOAA 51201, off Waimea Bay</td><td>Waimea Bay, faces northwest</td><td><a href="https://api.weather.gov/stations/KFWH1/observations?limit=5">Kii</a>, 8 miles northeast, and <a href="https://api.weather.gov/stations/039HE/observations?limit=5">Mokuleia</a>, 12 miles west</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612668">Haleiwa</a>, 4 miles away</td></tr>
-          <tr><td>South</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=233p1">CDIP 233</a>, NOAA 51211, off the Pearl Harbor entrance</td><td>Waikiki, faces south-southwest</td><td><a href="https://api.weather.gov/stations/OOUH1/observations?limit=5">Honolulu Harbor</a>, 3 miles northwest, and <a href="https://api.weather.gov/stations/070HE/observations?limit=5">Portlock</a>, 7 miles east</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612340">Honolulu Harbor</a>, 3 miles away</td></tr>
-          <tr><td>West</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=238p1">CDIP 238</a>, NOAA 51212, off Barbers Point</td><td>Makaha, faces west-southwest</td><td><a href="https://api.weather.gov/stations/017HE/observations?limit=5">Waianae</a>, 3 miles southeast, and <a href="https://api.weather.gov/stations/MKRH1/observations?limit=5">Makua</a>, 4 miles north</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612482">Waianae</a>, 3 miles away</td></tr>
-          <tr><td>East</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=098p1">CDIP 098</a>, NOAA 51202, off Mokapu Point</td><td>Kailua, faces east-northeast</td><td><a href="https://api.weather.gov/stations/BELH1/observations?limit=5">Bellows</a>, 2 miles southeast, and <a href="https://api.weather.gov/stations/065HE/observations?limit=5">Makapuu</a>, 8 miles southeast</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612376">Waimanalo</a>, 5 miles away</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>The buoy for the west side floats off Barbers Point, at the south end of that coast, about 12 miles from Makaha. It also picks up swells from the south that can miss Makaha.</p>
-    <p>The buoys have no wind sensor, so the live wind comes from stations on land. Wind at the beach can be different, because the land shelters some spots more than others. The swell compasses and the wind chart use the first wind station in the table. For the current time, the compasses show the wind at that station, and use the forecast for the beach only when the reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
+    <ul>
+      <li><strong>The next 7 days</strong> come from NOAA's wave model. It is too coarse to see Oahu, so we <a href="#shores">correct it for each shore</a>.</li>
+      <li><strong>"On its way"</strong> uses <a href="#offshore">buoys far from Oahu</a>, which feel a swell hours or days before it arrives.</li>
+      <li><strong>The maps</strong> show <a href="#maps">wave and wind models</a> that the University of Hawaii runs.</li>
+      <li><strong>The surf height and the surf warnings</strong> come from the National Weather Service. We <a href="#surf">do not change them</a>.</li>
+    </ul>
+    <p>Every number has an error. <a href="#accuracy">How accurate is it?</a> gives the errors that we measured, and what we did not test.</p>
   </section>
+
+  <p class="chapter">Read the report</p>
+
+  <section id="read">
+    <h2>How to read the report</h2>
+    <h3 id="compasses">The swell compasses</h3>
+    <p>Each shore page has two swell compasses, for the swells at the buoy. One is in "Right now", and one follows the slider. Oahu is in the middle, and north is up. Lines roll in from where each swell comes from, and a colored mark on the rim shows its direction in degrees.</p>
+    <p>A longer row with thicker lines is a swell with more energy, and wider gaps are a longer period. The length grows with the square root of the energy, so that a weak swell still shows. The purple arrow points the way the wind blows. The movement only shows the direction: it is much faster than the real swells.</p>
+    <p>The compass in "Right now" also shows the height and period of each swell, where there is room. Its longest row is always the strongest swell at that time, so do not compare its size between days or shores.</p>
+    <p>The lines go to the middle of the island on every shore page, because the compass shows directions and not places. The text below the compass in "Right now" says if the wind is offshore or onshore at the beach in the table.</p>
+    <h3>The time slider</h3>
+    <p>On the Oahu page, one slider moves the island map, the table of shores and the Pacific map. The Pacific map has a step every 12 hours, so it shows the one nearest to the slider and names its time. The surf height covers only the first two days.</p>
+    <p>On a shore page, the slider moves the map, the compass and the swell, wind and tide charts together. It shows buoy readings for the past and the model for the future. Every time uses the same energy scale on this compass, so a swell grows and fades as you move the slider.</p>
+    <p>Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach.</p>
+    <h3>The maps</h3>
+    <p>Each map has several views, and a small map below it for each view. The Oahu map and the shore maps show the height, the period or the power of the waves, or the wind. The Pacific map shows the height, the period, the power, or the wind and pressure. The report remembers the view you used last, for the Oahu map and the shore maps together. <a href="#power">What wave power means</a> explains the power.</p>
+    <p><strong>Tap a map</strong> to see the values at that place. A box shows the height, period and power of the waves, where they come from, the wind speed, and where the wind comes from. It follows the time slider.</p>
+    <p>These are the values of the models at that place itself. The numbers next to a spot are the average of the points farther out, so a tap close to the beach can give another number. On land, the box shows only the wind. On the Pacific map, the box also shows the pressure, and the wind and pressure can be from a time up to a few hours from the waves.</p>
+    <h3>The charts</h3>
+    <p>In the chart, the buoy's groundswell line counts all energy at 10 seconds or longer. The forecast line adds up the model's swells of 10 seconds or longer. The two lines may not meet exactly where the forecast starts.</p>
+    <p>The arrows under the swell chart show one swell only: the groundswell with the most energy at that time. When a different swell becomes the strongest, the direction can jump.</p>
+    <h3>The next 7 days</h3>
+    <p>The next 7 days show the forecast for three times: 7 AM, 1 PM and 5 PM. Today, the morning stays until noon, the afternoon until 5 PM and the evening until 8 PM. The number on each day is its biggest single swell at the buoy, at those times. "Only chop" means that every swell is under 6 seconds. The surf height is there only for the first two days, because the National Weather Service gives no numbers after that.</p>
+    <p>The last line of each part of the day is the weather at the beach: the sky, the air temperature and the chance of rain. It comes from the same National Weather Service forecast as the wind. The sky is "Sunny" with up to 25% clouds, "Mostly sunny" up to 50%, "Partly sunny" up to 69%, "Mostly cloudy" up to 87%, and "Cloudy" above that. "Rain 20%" means a 20% chance of rain. It is for a period of 6 or 12 hours around that time, to the nearest 5%.</p>
+    <h3>The Oahu page</h3>
+    <p>The page for all of Oahu shows the swell with the most energy at each buoy, the surf height for the present half of the day and the wind at the first station for each shore.</p>
+  </section>
+
+  <section id="words">
+    <h2>Words we use</h2>
+    <dl class="words">
+      <dt>Height</dt><dd>The significant wave height: about the average of the highest third of the waves, from trough to crest, in open water. Single waves can be almost twice as high. It is <a href="https://en.wikipedia.org/wiki/Significant_wave_height">the standard height</a> for buoys and models.</dd>
+      <dt>Period</dt><dd>The time between two crests, in seconds. Waves with a longer period travel faster and reach deeper.</dd>
+      <dt>Swell</dt><dd>Waves that travel together, with a similar period and direction. Groundswell has a period of 10 seconds or longer, wind swell 6 to 10 seconds, and chop less than 6.</dd>
+      <dt>Direction</dt><dd>Where the waves or the wind come from. 0° is north, 90° is east, 180° is south and 270° is west.</dd>
+      <dt>Band</dt><dd>A narrow range of periods. The buoy measures each band separately.</dd>
+      <dt>Density</dt><dd>The energy in a band divided by the width of the band. With it, we can compare wide and narrow bands.</dd>
+      <dt>Spectrum</dt><dd>The energy in all bands together. Drawn as a curve, it is the chart "Energy by period".</dd>
+      <dt>Energy</dt><dd>What one whole wave holds, for each meter along its crest, in kilojoules (kJ).</dd>
+      <dt>Power</dt><dd>The energy that arrives each second, for each meter along the crest, in kilowatts per meter (kW/m).</dd>
+      <dt>Model</dt><dd>A computer calculation of the waves or the weather. A buoy measures, and a model calculates.</dd>
+      <dt>Correlation</dt><dd>How closely two sets of numbers rise and fall together. 1 is a perfect match, and 0 is no match.</dd>
+    </dl>
+  </section>
+
+  <section id="power">
+    <h2>What wave power means</h2>
+    <p>Power joins the height and the period of the waves in one number. It is the energy that the waves carry past each meter of their crest every second, in kilowatts per meter (kW/m). A height alone does not show that a 6 ft swell at 16 seconds brings much more to the beach than a 6 ft swell at 8 seconds. The power does.</p>
+    <svg class="diagram" viewBox="0 0 360 224" role="img" aria-label="Two swells of 6 ft. At 8 seconds, one wave is 330 ft long and holds 420 kilojoules, and 7.5 waves arrive each minute, which is 12 kilowatts per meter. At 16 seconds, one wave is 1,310 ft long and holds 1,680 kilojoules, and 3.75 waves arrive each minute, which is 24 kilowatts per meter.">
+      <text x="10" y="16" class="ink" font-weight="600">6 ft at 8 seconds: 12 kW/m</text>
+      <path d="M10 50Q20 28 30 50Q40 72 50 50Q60 28 70 50Q80 72 90 50Q100 28 110 50Q120 72 130 50Q140 28 150 50Q160 72 170 50Q180 28 190 50Q200 72 210 50Q220 28 230 50Q240 72 250 50Q260 28 270 50Q280 72 290 50Q300 28 310 50Q320 72 330 50V76H10Z" fill="var(--main)" fill-opacity="0.12"/>
+      <path d="M10 50Q20 28 30 50Q40 72 50 50Q60 28 70 50Q80 72 90 50Q100 28 110 50Q120 72 130 50Q140 28 150 50Q160 72 170 50Q180 28 190 50Q200 72 210 50Q220 28 230 50Q240 72 250 50Q260 28 270 50Q280 72 290 50Q300 28 310 50Q320 72 330 50" fill="none" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M20 35v-6M60 35v-6M20 32H60" fill="none" stroke="var(--ink)"/>
+      <text x="66" y="35">330 ft from top to top</text>
+      <text x="10" y="94">One wave: 420 kJ. Arriving: 7.5 a minute.</text>
+      <text x="10" y="132" class="ink" font-weight="600">6 ft at 16 seconds: 24 kW/m</text>
+      <path d="M10 166Q50 144 90 166Q130 188 170 166Q210 144 250 166Q290 188 330 166V192H10Z" fill="var(--main)" fill-opacity="0.12"/>
+      <path d="M10 166Q50 144 90 166Q130 188 170 166Q210 144 250 166Q290 188 330 166" fill="none" stroke="var(--main)" stroke-width="2.5"/>
+      <path d="M50 151v-6M210 151v-6M50 148H210" fill="none" stroke="var(--ink)"/>
+      <text x="216" y="151">1,310 ft</text>
+      <text x="10" y="210">One wave: 1,680 kJ. Arriving: 3.75 a minute.</text>
+    </svg>
+    <p>One wave of the longer swell holds 4 times the energy, but the waves arrive half as often. So the power doubles. In short:</p>
+    <ul>
+      <li>Twice the period gives twice the power.</li>
+      <li>Twice the height gives four times the power.</li>
+    </ul>
+    <p><strong>Power is not the energy in the swell lists.</strong> The lists show the energy in one whole wave, in kilojoules (kJ). There, the period counts twice.</p>
+    <h3>Power of one swell</h3>
+    <p>This table gives the power in kW/m for some heights in open water and periods. The colors are those of the maps of Oahu.</p>
+    <div class="scroll">
+      <table class="powers">
+        <thead><tr><th>Swell</th><th>8 s</th><th>10 s</th><th>12 s</th><th>14 s</th><th>16 s</th><th>18 s</th></tr></thead>
+        <tbody>
+          <tr><th>2 ft</th><td style="background:#2b1420;color:#fff">1</td><td style="background:#2b1420;color:#fff">2</td><td style="background:#2b1420;color:#fff">2</td><td style="background:#4d1a33;color:#fff">2</td><td style="background:#4d1a33;color:#fff">3</td><td style="background:#4d1a33;color:#fff">3</td></tr>
+          <tr><th>4 ft</th><td style="background:#7a2140;color:#fff">5</td><td style="background:#7a2140;color:#fff">7</td><td style="background:#7a2140;color:#fff">8</td><td style="background:#a93242;color:#fff">9</td><td style="background:#a93242;color:#fff">11</td><td style="background:#a93242;color:#fff">12</td></tr>
+          <tr><th>6 ft</th><td style="background:#a93242;color:#fff">12</td><td style="background:#a93242;color:#fff">15</td><td style="background:#d2523a;color:#fff">18</td><td style="background:#d2523a;color:#fff">21</td><td style="background:#d2523a;color:#fff">24</td><td style="background:#d2523a;color:#fff">27</td></tr>
+          <tr><th>8 ft</th><td style="background:#d2523a;color:#fff">21</td><td style="background:#d2523a;color:#fff">26</td><td style="background:#d2523a;color:#fff">32</td><td style="background:#ec8136;color:#0b1a30">37</td><td style="background:#ec8136;color:#0b1a30">42</td><td style="background:#ec8136;color:#0b1a30">47</td></tr>
+          <tr><th>10 ft</th><td style="background:#ec8136;color:#0b1a30">33</td><td style="background:#ec8136;color:#0b1a30">41</td><td style="background:#ec8136;color:#0b1a30">49</td><td style="background:#ec8136;color:#0b1a30">57</td><td style="background:#f8b84a;color:#0b1a30">66</td><td style="background:#f8b84a;color:#0b1a30">74</td></tr>
+          <tr><th>15 ft</th><td style="background:#f8b84a;color:#0b1a30">74</td><td style="background:#f8b84a;color:#0b1a30">92</td><td style="background:#f8b84a;color:#0b1a30">110</td><td style="background:#fdeea0;color:#0b1a30">130</td><td style="background:#fdeea0;color:#0b1a30">150</td><td style="background:#fdeea0;color:#0b1a30">170</td></tr>
+          <tr><th>20 ft</th><td style="background:#fdeea0;color:#0b1a30">130</td><td style="background:#fdeea0;color:#0b1a30">160</td><td style="background:#fdeea0;color:#0b1a30">200</td><td style="background:#fdeea0;color:#0b1a30">230</td><td style="background:#fdeea0;color:#0b1a30">260</td><td style="background:#fdeea0;color:#0b1a30">300</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>What is a lot of power?</h3>
+    <p>This depends on the shore and the season. The dot is the typical power at the buoy of each shore in 2026, and in 80% of the readings it was inside the bar. Each color on the scale is twice the one before. Summer is June to August, and winter is November and December. At the West Side buoy, we had readings only from December 11.</p>
+    <svg class="diagram" viewBox="0 0 360 228" role="img" aria-label="Usual power at the buoys in kilowatts per meter. North, summer: typically 5, usually 2 to 9. North, winter: typically 28, usually 12 to 81. West, December: typically 9, usually 3 to 22. East, summer: typically 12, usually 5 to 22. East, winter: typically 27, usually 16 to 46. South, summer: typically 4, usually 2 to 7. South, winter: typically 3, usually 1 to 5.">
+      <text x="120" y="10">Power at the buoy, kW/m</text>
+      <line x1="148.8" x2="148.8" y1="20" y2="200" stroke="var(--grid)"/>
+      <line x1="206.2" x2="206.2" y1="20" y2="200" stroke="var(--grid)"/>
+      <line x1="263.8" x2="263.8" y1="20" y2="200" stroke="var(--grid)"/>
+      <line x1="321.2" x2="321.2" y1="20" y2="200" stroke="var(--grid)"/>
+      <text x="0" y="38" class="ink">North, summer</text>
+      <line x1="156.3" x2="212.0" y1="34" y2="34" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="185.9" cy="34" r="5" fill="var(--ink)"/>
+      <text x="0" y="58" class="ink">North, winter</text>
+      <line x1="222.7" x2="302.3" y1="54" y2="54" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="258.2" cy="54" r="5" fill="var(--ink)"/>
+      <text x="0" y="86" class="ink">West, December</text>
+      <line x1="162.7" x2="248.4" y1="82" y2="82" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="212.0" cy="82" r="5" fill="var(--ink)"/>
+      <text x="0" y="114" class="ink">East, summer</text>
+      <line x1="187.6" x2="248.0" y1="110" y2="110" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="222.0" cy="110" r="5" fill="var(--ink)"/>
+      <text x="0" y="134" class="ink">East, winter</text>
+      <line x1="236.3" x2="278.7" y1="130" y2="130" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="256.5" cy="130" r="5" fill="var(--ink)"/>
+      <text x="0" y="162" class="ink">South, summer</text>
+      <line x1="150.8" x2="200.7" y1="158" y2="158" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="173.1" cy="158" r="5" fill="var(--ink)"/>
+      <text x="0" y="182" class="ink">South, winter</text>
+      <line x1="134.0" x2="183.3" y1="178" y2="178" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
+      <circle cx="161.2" cy="178" r="5" fill="var(--ink)"/>
+      <rect x="120.0" y="200" width="28.75" height="8" fill="#2b1420"/>
+      <rect x="148.8" y="200" width="28.75" height="8" fill="#4d1a33"/>
+      <rect x="177.5" y="200" width="28.75" height="8" fill="#7a2140"/>
+      <rect x="206.2" y="200" width="28.75" height="8" fill="#a93242"/>
+      <rect x="235.0" y="200" width="28.75" height="8" fill="#d2523a"/>
+      <rect x="263.8" y="200" width="28.75" height="8" fill="#ec8136"/>
+      <rect x="292.5" y="200" width="28.75" height="8" fill="#f8b84a"/>
+      <rect x="321.2" y="200" width="28.75" height="8" fill="#fdeea0"/>
+      <text x="148.8" y="222" text-anchor="middle">2</text>
+      <text x="206.2" y="222" text-anchor="middle">8</text>
+      <text x="263.8" y="222" text-anchor="middle">32</text>
+      <text x="321.2" y="222" text-anchor="middle">128</text>
+    </svg>
+    <p>On the North Shore, the typical power was 5 kW/m in summer and 28 in winter. On the South Shore it was 4 and 3. So 10 kW/m is a small winter day on the North Shore, and a lot on the South Shore. This is only one year, and we calculated it from the swells in the readings.</p>
+    <h3>What it says about the surf</h3>
+    <p>For waves that break on a straight, even beach, a common formula (<a href="https://doi.org/10.9753/icce.v13.20">Komar and Gaughan, 1972</a>) uses the same mix: height² × period. In that formula, twice the power makes the breaking waves about 1.3 times as high, not twice as high. The real surf also depends on the reef, the direction of the swell and the wind. So use the power to compare days and places, and the surf height from the National Weather Service for the size of the waves.</p>
+    <details>
+      <summary>How we calculate the power on the maps of Oahu</summary>
+      <p>The nearshore model does not give the power, so the report calculates it from the height and the average period of all waves together. That average counts many short waves, so it is shorter than the average period of the energy. We multiply it by 1.2. The first color is under 2 kW/m, and each color is twice the one before, up to about 130 kW/m or more. The colors on the Pacific map are the same, but there they start at 10 kW/m and end at 640. The number at each spot is the average of the model points 0.7 to 1.4 miles from it. For the average period, we use a point about every 1.4 miles, because it changes little from place to place.</p>
+      <h3>How we tested this: about 0.9 times the power at the buoys, but 0.6 on the South Shore</h3>
+      <p>We chose the 1.2 on readings from July 2026, and checked it on October and December: 1,334 readings from 20 days in July, 9 in October and 20 in December. We left out the other days in October, because the model had almost no waves on some of them. We had no West Side readings for July and October.</p>
+      <p>On the North, West and East Sides, the power was typically 0.9 times the power at the buoy, and in 80% of the readings between 0.7 and 1.3 times. At most it was 3.6 times. On the South Shore it was typically only 0.6 times: 0.7 in July, 0.95 in October and 0.4 in December. So it is closer in summer, when the South Shore gets most of its swell, but it still reads low.</p>
+      <p>Almost all of this error comes from the height, which counts twice in the power: a height that is 20% too low gives a power that is 36% too low. The formula is for deep water, so do not trust the colors close to the beach.</p>
+      <h3>Why the maps show no energy in kilojoules</h3>
+      <p>The maps of Oahu do not show energy in kilojoules. The period counts twice there, so one period for several swells goes much more wrong. In 2 days of readings from December 2026, the result was typically 1.2 to 1.8 times the energy at the buoys, and at times more than 4 times. For the energy, use the swell lists on the shore pages.</p>
+    </details>
+    <details>
+      <summary>How we calculate the power on the Pacific map</summary>
+      <p>The model lists the swell and the waves from the local wind separately, each with its height and the period at its peak. The report calculates the power of each and adds the two. The average period of the energy is shorter than the period at the peak, so we count 0.9 of it, a usual value for ocean waves. The formula is for deep water, so do not trust the colors close to a coast. This view has a point every 2 degrees, about 140 miles, and each color is twice the one before. The peak of a small storm can fall between these points, so its power can look much weaker than it is. When you tap the map, the box shows the power too.</p>
+      <h3>How we tested this: about 1.1 times the power at the buoys</h3>
+      <p>We compared the power with 514 readings from 20 days in December 2026, at five buoys around Hawaii, one in the Gulf of Alaska and one west of California. The result was typically 1.1 times the power at the buoy, and in 80% of the readings between 0.7 and 1.6 times. At most it was 3.1 times. With one period for all waves together, it was typically 1.4 times. We did not check the South Pacific or the summer.</p>
+    </details>
+    <p>The two formulas, each with an example, are in <a href="#formulas">The formulas in one place</a>.</p>
+  </section>
+
+  <section id="wind">
+    <h2>Offshore and onshore wind</h2>
+    <p>We compare the wind with the direction that the beach faces. Waimea Bay faces northwest, so there:</p>
+    <svg class="diagram" viewBox="0 0 360 262" role="img" aria-label="Compass for Waimea Bay, which faces northwest. Wind from the northwest is onshore, wind from the southeast is offshore, and the directions between are cross-shore.">
+      <path d="M180 128L83.9 88.2A104 104 0 0 1 140.2 31.9Z" fill="var(--wind)" fill-opacity="0.45" stroke="var(--surface)" stroke-width="2"/>
+      <text x="131.5" y="83.5" text-anchor="middle" class="ink" font-weight="600">Onshore</text>
+      <path d="M180 128L140.2 31.9A104 104 0 0 1 219.8 31.9Z" fill="var(--wind)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <text x="180" y="57.4" text-anchor="middle" class="ink">Cross-</text>
+      <text x="180" y="72.4" text-anchor="middle" class="ink">onshore</text>
+      <path d="M180 128L83.9 167.8A104 104 0 0 1 83.9 88.2Z" fill="var(--wind)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <text x="111.4" y="126" text-anchor="middle" class="ink">Cross-</text>
+      <text x="111.4" y="141" text-anchor="middle" class="ink">onshore</text>
+      <path d="M180 128L219.8 31.9A104 104 0 0 1 276.1 88.2Z" fill="var(--ink-2)" fill-opacity="0.15" stroke="var(--surface)" stroke-width="2"/>
+      <text x="228.5" y="77.5" text-anchor="middle" class="ink">Cross-</text>
+      <text x="228.5" y="92.5" text-anchor="middle" class="ink">shore</text>
+      <path d="M180 128L140.2 224.1A104 104 0 0 1 83.9 167.8Z" fill="var(--ink-2)" fill-opacity="0.15" stroke="var(--surface)" stroke-width="2"/>
+      <text x="131.5" y="174.5" text-anchor="middle" class="ink">Cross-</text>
+      <text x="131.5" y="189.5" text-anchor="middle" class="ink">shore</text>
+      <path d="M180 128L276.1 88.2A104 104 0 0 1 276.1 167.8Z" fill="var(--tide)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <text x="248.6" y="126" text-anchor="middle" class="ink">Cross-</text>
+      <text x="248.6" y="141" text-anchor="middle" class="ink">offshore</text>
+      <path d="M180 128L219.8 224.1A104 104 0 0 1 140.2 224.1Z" fill="var(--tide)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
+      <text x="180" y="194.6" text-anchor="middle" class="ink">Cross-</text>
+      <text x="180" y="209.6" text-anchor="middle" class="ink">offshore</text>
+      <path d="M180 128L276.1 167.8A104 104 0 0 1 219.8 224.1Z" fill="var(--tide)" fill-opacity="0.45" stroke="var(--surface)" stroke-width="2"/>
+      <text x="228.5" y="180.5" text-anchor="middle" class="ink" font-weight="600">Offshore</text>
+      <text x="180" y="15.5" text-anchor="middle">N</text>
+      <text x="297" y="132.5" text-anchor="middle">E</text>
+      <text x="180" y="249.5" text-anchor="middle">S</text>
+      <text x="63" y="132.5" text-anchor="middle">W</text>
+      <text x="60" y="24" text-anchor="middle" class="ink">Sea</text>
+      <text x="306" y="240" text-anchor="middle" class="ink">Land</text>
+    </svg>
+    <ul>
+      <li><strong>Offshore:</strong> from the southeast. It blows from the land to the sea and usually makes waves cleaner.</li>
+      <li><strong>Cross-offshore:</strong> from the east or south.</li>
+      <li><strong>Cross-shore:</strong> from the northeast or southwest.</li>
+      <li><strong>Cross-onshore:</strong> from the north or west.</li>
+      <li><strong>Onshore:</strong> from the northwest. It blows from the sea to the land and usually makes waves messy.</li>
+    </ul>
+    <p>The other shores turn these directions to match their own beach. A beach on the same shore can face another way.</p>
+    <p>Each compass direction here covers 45°. The labels for the live wind use the direction at each station and the way the beach in the table faces. The wind at the beach can differ.</p>
+  </section>
+
+  <section id="surf">
+    <h2>Surf height and warnings</h2>
+    <p>Swell height and surf height are different numbers. Swell height is for open water at the buoy. Surf height is the face of a breaking wave, from trough to crest, and it is often much larger.</p>
+    <p>Forecasters at the National Weather Service in Honolulu write the surf height forecast. There is one range for all the north-facing shores of Oahu, and one each for south, west and east, so a single beach can be smaller or larger. They say that waves larger than the range arrive from time to time. We show their numbers without any change.</p>
+    <p>The warnings at the top of the report include every active alert for the land around the beach in the table, so some can be about floods or wind.</p>
+    <p>Brown water advisories come from the Hawaii Department of Health. Rain washes dirt, sewage and other pollution into the sea, and the department posts an advisory for the places it affects.</p>
+    <p>The department's server does not let other websites read the advisories, so our helper on Cloudflare reads them every 30 minutes and passes them on. When that server is down, the report shows the last advisories for up to 24 hours, and says since when it has had no answer. When our helper does not answer, we get them from <a href="https://safetoswimhawaii.com/">Safe to Swim Hawaii</a>, an independent site.</p>
+    <p>We sort them by shore from the place names. An advisory for a place that we do not know shows on every shore. No advisory does not mean that the water was tested. We do not show sewage spills or high bacteria counts.</p>
+  </section>
+
+  <p class="chapter">How we calculate it</p>
 
   <section id="swells">
     <h2>How we find each swell</h2>
@@ -194,7 +363,7 @@
         <ul>
           <li>Height is 4 × √(energy in that part of the curve), converted to feet.</li>
           <li>Period is the period at the peak.</li>
-          <li>Energy is ⅛ × water density × gravity × height² × wavelength, in kilojoules (kJ). It is the energy in one wave, for each metre along its crest. Wavelength in metres is 1.56 × period². When you point at one period in the energy chart, its kJ is its share of the swell's total. The share is its height² divided by the swell's height².</li>
+          <li>Energy is ⅛ × water density × gravity × height² × wavelength, in kilojoules (kJ). It is the energy in one wave, for each meter along its crest. Wavelength in meters is 1.56 × period². When you point at one period in the energy chart, its kJ is its share of the swell's total. The share is its height² divided by the swell's height².</li>
           <li>Direction is where the swell comes from, averaged so that stronger periods count more. The average works correctly across north.</li>
         </ul>
       </li>
@@ -320,128 +489,131 @@
       <text x="315.7" y="197" text-anchor="middle">20 s</text>
       <text x="350" y="214" text-anchor="end">Longer period</text>
     </svg>
-    <h3>1. Find the peaks</h3>
-    <p>The curve has 17 peaks. Most are tiny ripples in the chop. The three with labels matter most, along with a small one at 6.3 seconds.</p>
-    <h3>2. Join or cut</h3>
-    <p>For each pair of neighbors, we divide the energy density at the valley by the density at the smaller peak.</p>
-    <svg class="diagram" viewBox="0 0 360 206" role="img" aria-label="Two panels. Between 16.7 and 13.3 seconds the valley is 79 percent of the smaller peak, above the 75 percent line, so the peaks join. Between 13.3 and 9.1 seconds the valley is 56 percent, below the line, so they stay apart.">
-      <text x="0" y="14" class="ink" font-weight="600">16.7 s and 13.3 s</text>
-      <rect x="1" y="163.7" width="16.2" height="4.3" fill="var(--main)" fill-opacity="0.45"/>
-      <rect x="19.2" y="162.6" width="16.2" height="5.4" fill="var(--main)" fill-opacity="0.45"/>
-      <rect x="37.4" y="160.1" width="16.2" height="7.9" fill="var(--main)" fill-opacity="0.45"/>
-      <rect x="55.7" y="132.4" width="16.2" height="35.6" fill="var(--main)" fill-opacity="0.45"/>
-      <rect x="73.9" y="140" width="16.2" height="28" fill="var(--main)" fill-opacity="1"/>
-      <rect x="92.1" y="71.2" width="16.2" height="96.8" fill="var(--main)" fill-opacity="0.45"/>
-      <rect x="110.3" y="68.3" width="16.2" height="99.7" fill="var(--main)" fill-opacity="0.45"/>
-      <rect x="128.6" y="130.2" width="16.2" height="37.8" fill="var(--main)" fill-opacity="0.45"/>
-      <rect x="146.8" y="162.9" width="16.2" height="5.1" fill="var(--main)" fill-opacity="0.45"/>
-      <line x1="0" x2="164" y1="168" y2="168" stroke="var(--axis)"/>
-      <line x1="0" x2="164" y1="141.3" y2="141.3" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width="1.5"/>
-      <text x="0" y="32" class="ink">Valley 79% of small peak</text>
-      <text x="0" y="48">Above the line: join</text>
-      <text x="63.8" y="184" text-anchor="middle">13.3 s</text>
-      <text x="118.4" y="184" text-anchor="middle">16.7 s</text>
-      <text x="194" y="14" class="ink" font-weight="600">13.3 s and 9.1 s</text>
-      <rect x="195" y="152.1" width="12.9" height="15.9" fill="var(--wind)" fill-opacity="0.45"/>
-      <rect x="209.9" y="141.2" width="12.9" height="26.8" fill="var(--wind)" fill-opacity="0.45"/>
-      <rect x="224.8" y="127.1" width="12.9" height="40.9" fill="var(--wind)" fill-opacity="0.45"/>
-      <rect x="239.7" y="112.8" width="12.9" height="55.2" fill="var(--wind)" fill-opacity="0.45"/>
-      <rect x="254.6" y="97.5" width="12.9" height="70.5" fill="var(--wind)" fill-opacity="0.45"/>
-      <rect x="269.5" y="110.6" width="12.9" height="57.4" fill="var(--wind)" fill-opacity="0.45"/>
-      <rect x="284.5" y="111.7" width="12.9" height="56.3" fill="var(--wind)" fill-opacity="0.45"/>
-      <rect x="299.4" y="128.3" width="12.9" height="39.7" fill="var(--wind)" fill-opacity="1"/>
-      <rect x="314.3" y="118.6" width="12.9" height="49.4" fill="var(--main)" fill-opacity="0.45"/>
-      <rect x="329.2" y="95.4" width="12.9" height="72.6" fill="var(--main)" fill-opacity="0.45"/>
-      <rect x="344.1" y="56" width="12.9" height="112" fill="var(--main)" fill-opacity="0.45"/>
-      <line x1="194" x2="358" y1="168" y2="168" stroke="var(--axis)"/>
-      <line x1="194" x2="358" y1="115.1" y2="115.1" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width="1.5"/>
-      <text x="194" y="32" class="ink">Valley 56% of small peak</text>
-      <text x="194" y="48">Below the line: cut</text>
-      <text x="261.1" y="184" text-anchor="middle">9.1 s</text>
-      <text x="358" y="184" text-anchor="end">13.3 s</text>
-      <text x="0" y="203">Dashed line: 75% of the smaller peak. Solid bar: the valley.</text>
-    </svg>
-    <ul>
-      <li><strong>16.7 s and 13.3 s:</strong> 6.00 ÷ 7.63 = 79%. The directions are 7° apart and both are groundswell, so we join them.</li>
-      <li><strong>13.3 s and 9.1 s:</strong> 0.92 ÷ 1.64 = 56%. The directions are 69° apart and the groups differ, so we cut here.</li>
-      <li><strong>9.1 s and 6.3 s:</strong> 93%, 5° apart, both wind swell. We join them.</li>
-      <li><strong>6.3 s and 5.0 s:</strong> 81% and 4° apart, but one is wind swell and one is chop. We cut here.</li>
-    </ul>
-    <h3>3. Add up the groundswell's energy</h3>
-    <p>The buoy measures 13 bands in the groundswell. The energy in a band is its density times its width, which is the area of its bar.</p>
-    <svg class="diagram" viewBox="0 0 360 208" role="img" aria-label="Thirteen bars, one for each groundswell band. The two tallest, at 16.7 and 15.4 seconds, hold 61 percent of the energy. All bars are 0.005 hertz wide and their total area is 0.3435 square metres.">
-      <text x="1" y="14">Energy density of each band, m²/Hz</text>
-      <rect x="6" y="164.8" width="24.9" height="7.2" rx="2" fill="var(--main)"/>
-      <text x="18.5" y="159.8" text-anchor="middle" class="ink small">1.1</text>
-      <text x="18.5" y="188" text-anchor="middle">11.8</text>
-      <rect x="32.9" y="161.4" width="24.9" height="10.6" rx="2" fill="var(--main)"/>
-      <text x="45.4" y="156.4" text-anchor="middle" class="ink small">1.7</text>
-      <rect x="59.8" y="124.1" width="24.9" height="47.9" rx="2" fill="var(--main)"/>
-      <text x="72.3" y="119.1" text-anchor="middle" class="ink small">7.6</text>
-      <text x="72.3" y="188" text-anchor="middle">13.3</text>
-      <rect x="86.8" y="134.3" width="24.9" height="37.7" rx="2" fill="var(--main)"/>
-      <text x="99.2" y="129.3" text-anchor="middle" class="ink small">6.0</text>
-      <rect x="113.7" y="41.9" width="24.9" height="130.1" rx="2" fill="var(--main)"/>
-      <text x="126.2" y="36.9" text-anchor="middle" class="ink small">20.7</text>
-      <text x="126.2" y="188" text-anchor="middle">15.4</text>
-      <rect x="140.6" y="37.9" width="24.9" height="134.1" rx="2" fill="var(--main)"/>
-      <text x="153.1" y="32.9" text-anchor="middle" class="ink small">21.4</text>
-      <rect x="167.5" y="121.2" width="24.9" height="50.8" rx="2" fill="var(--main)"/>
-      <text x="180" y="116.2" text-anchor="middle" class="ink small">8.1</text>
-      <text x="180" y="188" text-anchor="middle">18.2</text>
-      <rect x="194.5" y="165.2" width="24.9" height="6.8" rx="2" fill="var(--main)"/>
-      <text x="206.9" y="160.2" text-anchor="middle" class="ink small">1.1</text>
-      <rect x="221.4" y="168.3" width="24.9" height="3.7" rx="2" fill="var(--main)"/>
-      <text x="233.8" y="163.3" text-anchor="middle" class="ink small">0.6</text>
-      <text x="233.8" y="188" text-anchor="middle">22.2</text>
-      <rect x="248.3" y="170.8" width="24.9" height="1.2" rx="2" fill="var(--main)"/>
-      <text x="260.8" y="165.8" text-anchor="middle" class="ink small">0.2</text>
-      <rect x="275.2" y="171.4" width="24.9" height="0.6" rx="2" fill="var(--main)"/>
-      <text x="287.7" y="166.4" text-anchor="middle" class="ink small">0.1</text>
-      <text x="287.7" y="188" text-anchor="middle">28.6</text>
-      <rect x="302.2" y="171.8" width="24.9" height="0.2" rx="2" fill="var(--main)"/>
-      <text x="314.6" y="166.8" text-anchor="middle" class="ink small">0.0</text>
-      <rect x="329.1" y="171.9" width="24.9" height="0.1" rx="2" fill="var(--main)"/>
-      <text x="341.5" y="166.9" text-anchor="middle" class="ink small">0.0</text>
-      <text x="341.5" y="188" text-anchor="middle">40</text>
-      <line x1="5" x2="355" y1="172" y2="172" stroke="var(--axis)"/>
-      <text x="5" y="205">Period in seconds. Every bar is 0.005 Hz wide.</text>
-    </svg>
     <details>
-      <summary>Show the math for all 13 bands</summary>
-      <table class="tight">
-        <thead><tr><th>Period</th><th>Density (m²/Hz)</th><th>× 0.005 Hz = energy (m²)</th></tr></thead>
-        <tbody>
-          <tr><td>40.0&nbsp;s</td><td>0.012</td><td>0.0001</td></tr>
-          <tr><td>33.3&nbsp;s</td><td>0.033</td><td>0.0002</td></tr>
-          <tr><td>28.6&nbsp;s</td><td>0.088</td><td>0.0004</td></tr>
-          <tr><td>25.0&nbsp;s</td><td>0.193</td><td>0.0010</td></tr>
-          <tr><td>22.2&nbsp;s</td><td>0.587</td><td>0.0029</td></tr>
-          <tr><td>20.0&nbsp;s</td><td>1.091</td><td>0.0055</td></tr>
-          <tr><td>18.2&nbsp;s</td><td>8.103</td><td>0.0405</td></tr>
-          <tr class="total"><td>16.7&nbsp;s</td><td>21.374</td><td>0.1069</td></tr>
-          <tr class="total"><td>15.4&nbsp;s</td><td>20.743</td><td>0.1037</td></tr>
-          <tr><td>14.3&nbsp;s</td><td>6.003</td><td>0.0300</td></tr>
-          <tr><td>13.3&nbsp;s</td><td>7.631</td><td>0.0382</td></tr>
-          <tr><td>12.5&nbsp;s</td><td>1.686</td><td>0.0084</td></tr>
-          <tr><td>11.8&nbsp;s</td><td>1.147</td><td>0.0057</td></tr>
-          <tr class="total"><td>Total</td><td>68.690</td><td>0.3435</td></tr>
-        </tbody>
-      </table>
+      <summary>Follow the five steps</summary>
+      <h3>1. Find the peaks</h3>
+      <p>The curve has 17 peaks. Most are tiny ripples in the chop. The three with labels matter most, along with a small one at 6.3 seconds.</p>
+      <h3>2. Join or cut</h3>
+      <p>For each pair of neighbors, we divide the energy density at the valley by the density at the smaller peak.</p>
+      <svg class="diagram" viewBox="0 0 360 206" role="img" aria-label="Two panels. Between 16.7 and 13.3 seconds the valley is 79 percent of the smaller peak, above the 75 percent line, so the peaks join. Between 13.3 and 9.1 seconds the valley is 56 percent, below the line, so they stay apart.">
+        <text x="0" y="14" class="ink" font-weight="600">16.7 s and 13.3 s</text>
+        <rect x="1" y="163.7" width="16.2" height="4.3" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="19.2" y="162.6" width="16.2" height="5.4" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="37.4" y="160.1" width="16.2" height="7.9" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="55.7" y="132.4" width="16.2" height="35.6" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="73.9" y="140" width="16.2" height="28" fill="var(--main)" fill-opacity="1"/>
+        <rect x="92.1" y="71.2" width="16.2" height="96.8" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="110.3" y="68.3" width="16.2" height="99.7" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="128.6" y="130.2" width="16.2" height="37.8" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="146.8" y="162.9" width="16.2" height="5.1" fill="var(--main)" fill-opacity="0.45"/>
+        <line x1="0" x2="164" y1="168" y2="168" stroke="var(--axis)"/>
+        <line x1="0" x2="164" y1="141.3" y2="141.3" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width="1.5"/>
+        <text x="0" y="32" class="ink">Valley 79% of small peak</text>
+        <text x="0" y="48">Above the line: join</text>
+        <text x="63.8" y="184" text-anchor="middle">13.3 s</text>
+        <text x="118.4" y="184" text-anchor="middle">16.7 s</text>
+        <text x="194" y="14" class="ink" font-weight="600">13.3 s and 9.1 s</text>
+        <rect x="195" y="152.1" width="12.9" height="15.9" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="209.9" y="141.2" width="12.9" height="26.8" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="224.8" y="127.1" width="12.9" height="40.9" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="239.7" y="112.8" width="12.9" height="55.2" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="254.6" y="97.5" width="12.9" height="70.5" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="269.5" y="110.6" width="12.9" height="57.4" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="284.5" y="111.7" width="12.9" height="56.3" fill="var(--wind)" fill-opacity="0.45"/>
+        <rect x="299.4" y="128.3" width="12.9" height="39.7" fill="var(--wind)" fill-opacity="1"/>
+        <rect x="314.3" y="118.6" width="12.9" height="49.4" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="329.2" y="95.4" width="12.9" height="72.6" fill="var(--main)" fill-opacity="0.45"/>
+        <rect x="344.1" y="56" width="12.9" height="112" fill="var(--main)" fill-opacity="0.45"/>
+        <line x1="194" x2="358" y1="168" y2="168" stroke="var(--axis)"/>
+        <line x1="194" x2="358" y1="115.1" y2="115.1" stroke="var(--ink)" stroke-dasharray="4 3" stroke-width="1.5"/>
+        <text x="194" y="32" class="ink">Valley 56% of small peak</text>
+        <text x="194" y="48">Below the line: cut</text>
+        <text x="261.1" y="184" text-anchor="middle">9.1 s</text>
+        <text x="358" y="184" text-anchor="end">13.3 s</text>
+        <text x="0" y="203">Dashed line: 75% of the smaller peak. Solid bar: the valley.</text>
+      </svg>
+      <ul>
+        <li><strong>16.7 s and 13.3 s:</strong> 6.00 ÷ 7.63 = 79%. The directions are 7° apart and both are groundswell, so we join them.</li>
+        <li><strong>13.3 s and 9.1 s:</strong> 0.92 ÷ 1.64 = 56%. The directions are 69° apart and the groups differ, so we cut here.</li>
+        <li><strong>9.1 s and 6.3 s:</strong> 93%, 5° apart, both wind swell. We join them.</li>
+        <li><strong>6.3 s and 5.0 s:</strong> 81% and 4° apart, but one is wind swell and one is chop. We cut here.</li>
+      </ul>
+      <h3>3. Add up the groundswell's energy</h3>
+      <p>The buoy measures 13 bands in the groundswell. The energy in a band is its density times its width, which is the area of its bar.</p>
+      <svg class="diagram" viewBox="0 0 360 208" role="img" aria-label="Thirteen bars, one for each groundswell band. The two tallest, at 16.7 and 15.4 seconds, hold 61 percent of the energy. All bars are 0.005 hertz wide and their total area is 0.3435 square meters.">
+        <text x="1" y="14">Energy density of each band, m²/Hz</text>
+        <rect x="6" y="164.8" width="24.9" height="7.2" rx="2" fill="var(--main)"/>
+        <text x="18.5" y="159.8" text-anchor="middle" class="ink small">1.1</text>
+        <text x="18.5" y="188" text-anchor="middle">11.8</text>
+        <rect x="32.9" y="161.4" width="24.9" height="10.6" rx="2" fill="var(--main)"/>
+        <text x="45.4" y="156.4" text-anchor="middle" class="ink small">1.7</text>
+        <rect x="59.8" y="124.1" width="24.9" height="47.9" rx="2" fill="var(--main)"/>
+        <text x="72.3" y="119.1" text-anchor="middle" class="ink small">7.6</text>
+        <text x="72.3" y="188" text-anchor="middle">13.3</text>
+        <rect x="86.8" y="134.3" width="24.9" height="37.7" rx="2" fill="var(--main)"/>
+        <text x="99.2" y="129.3" text-anchor="middle" class="ink small">6.0</text>
+        <rect x="113.7" y="41.9" width="24.9" height="130.1" rx="2" fill="var(--main)"/>
+        <text x="126.2" y="36.9" text-anchor="middle" class="ink small">20.7</text>
+        <text x="126.2" y="188" text-anchor="middle">15.4</text>
+        <rect x="140.6" y="37.9" width="24.9" height="134.1" rx="2" fill="var(--main)"/>
+        <text x="153.1" y="32.9" text-anchor="middle" class="ink small">21.4</text>
+        <rect x="167.5" y="121.2" width="24.9" height="50.8" rx="2" fill="var(--main)"/>
+        <text x="180" y="116.2" text-anchor="middle" class="ink small">8.1</text>
+        <text x="180" y="188" text-anchor="middle">18.2</text>
+        <rect x="194.5" y="165.2" width="24.9" height="6.8" rx="2" fill="var(--main)"/>
+        <text x="206.9" y="160.2" text-anchor="middle" class="ink small">1.1</text>
+        <rect x="221.4" y="168.3" width="24.9" height="3.7" rx="2" fill="var(--main)"/>
+        <text x="233.8" y="163.3" text-anchor="middle" class="ink small">0.6</text>
+        <text x="233.8" y="188" text-anchor="middle">22.2</text>
+        <rect x="248.3" y="170.8" width="24.9" height="1.2" rx="2" fill="var(--main)"/>
+        <text x="260.8" y="165.8" text-anchor="middle" class="ink small">0.2</text>
+        <rect x="275.2" y="171.4" width="24.9" height="0.6" rx="2" fill="var(--main)"/>
+        <text x="287.7" y="166.4" text-anchor="middle" class="ink small">0.1</text>
+        <text x="287.7" y="188" text-anchor="middle">28.6</text>
+        <rect x="302.2" y="171.8" width="24.9" height="0.2" rx="2" fill="var(--main)"/>
+        <text x="314.6" y="166.8" text-anchor="middle" class="ink small">0.0</text>
+        <rect x="329.1" y="171.9" width="24.9" height="0.1" rx="2" fill="var(--main)"/>
+        <text x="341.5" y="166.9" text-anchor="middle" class="ink small">0.0</text>
+        <text x="341.5" y="188" text-anchor="middle">40</text>
+        <line x1="5" x2="355" y1="172" y2="172" stroke="var(--axis)"/>
+        <text x="5" y="205">Period in seconds. Every bar is 0.005 Hz wide.</text>
+      </svg>
+      <details>
+        <summary>Show the math for all 13 bands</summary>
+        <table class="tight">
+          <thead><tr><th>Period</th><th>Density (m²/Hz)</th><th>× 0.005 Hz = energy (m²)</th></tr></thead>
+          <tbody>
+            <tr><td>40.0&nbsp;s</td><td>0.012</td><td>0.0001</td></tr>
+            <tr><td>33.3&nbsp;s</td><td>0.033</td><td>0.0002</td></tr>
+            <tr><td>28.6&nbsp;s</td><td>0.088</td><td>0.0004</td></tr>
+            <tr><td>25.0&nbsp;s</td><td>0.193</td><td>0.0010</td></tr>
+            <tr><td>22.2&nbsp;s</td><td>0.587</td><td>0.0029</td></tr>
+            <tr><td>20.0&nbsp;s</td><td>1.091</td><td>0.0055</td></tr>
+            <tr><td>18.2&nbsp;s</td><td>8.103</td><td>0.0405</td></tr>
+            <tr class="total"><td>16.7&nbsp;s</td><td>21.374</td><td>0.1069</td></tr>
+            <tr class="total"><td>15.4&nbsp;s</td><td>20.743</td><td>0.1037</td></tr>
+            <tr><td>14.3&nbsp;s</td><td>6.003</td><td>0.0300</td></tr>
+            <tr><td>13.3&nbsp;s</td><td>7.631</td><td>0.0382</td></tr>
+            <tr><td>12.5&nbsp;s</td><td>1.686</td><td>0.0084</td></tr>
+            <tr><td>11.8&nbsp;s</td><td>1.147</td><td>0.0057</td></tr>
+            <tr class="total"><td>Total</td><td>68.690</td><td>0.3435</td></tr>
+          </tbody>
+        </table>
+      </details>
+      <p>The total is 68.69 × 0.005 = <strong>0.3435 m²</strong>. Bands at shorter periods are up to 0.01 Hz wide, so each one there uses its own width.</p>
+      <h3>4. Turn energy into height</h3>
+      <ol>
+        <li>√0.3435 = 0.586 m. This is how far the water surface typically is from its average level.</li>
+        <li>4 × 0.586 = 2.34 m. Four times that distance is the standard definition of wave height at a buoy. It is close to the average of the highest third of the waves.</li>
+        <li>2.344 × 3.281 = <strong>7.7 ft</strong>.</li>
+      </ol>
+      <h3>5. Period, direction and energy</h3>
+      <ul>
+        <li><strong>Period:</strong> the strongest band is 16.7 s, so the report shows 17 s.</li>
+        <li><strong>Direction:</strong> the average over the 13 bands, weighted by energy, is 317°, which is northwest.</li>
+        <li><strong>Energy:</strong> the wavelength is 1.56 × 16.67² = 434 m. Then ⅛ × 1,025 × 9.81 × 2.344² × 434 is about 3,000 kJ.</li>
+      </ul>
     </details>
-    <p>The total is 68.69 × 0.005 = <strong>0.3435 m²</strong>. Bands at shorter periods are up to 0.01 Hz wide, so each one there uses its own width.</p>
-    <h3>4. Turn energy into height</h3>
-    <ol>
-      <li>√0.3435 = 0.586 m. This is how far the water surface typically is from its average level.</li>
-      <li>4 × 0.586 = 2.34 m. Four times that distance is the standard definition of wave height at a buoy. It is close to the average of the highest third of the waves.</li>
-      <li>2.344 × 3.281 = <strong>7.7 ft</strong>.</li>
-    </ol>
-    <h3>5. Period, direction and energy</h3>
-    <ul>
-      <li><strong>Period:</strong> the strongest band is 16.7 s, so the report shows 17 s.</li>
-      <li><strong>Direction:</strong> the average over the 13 bands, weighted by energy, is 317°, which is northwest.</li>
-      <li><strong>Energy:</strong> the wavelength is 1.56 × 16.67² = 434 m. Then ⅛ × 1,025 × 9.81 × 2.344² × 434 is about 3,000 kJ.</li>
-    </ul>
     <h3>The result</h3>
     <div class="scroll">
       <table>
@@ -477,21 +649,11 @@
     <h2>How the forecast differs</h2>
     <p>NOAA's wave model splits its own forecast into swells, so our method is not used there. <a href="#noaa">How NOAA splits swells</a> compares the two methods. We convert the heights to feet and turn the directions around, because the model lists where waves are going and buoys list where they come from.</p>
     <p>The model is also too coarse to see Oahu, so we correct its swells for each shore. <a href="#shores">The next section</a> gives every correction.</p>
-    <p>In the chart, the buoy's groundswell line counts all energy at 10 seconds or longer. The forecast line adds up the model's swells of 10 seconds or longer. The two lines may not meet exactly where the forecast starts.</p>
-    <p>Each wave map has several views, and a small map below it for each view. The Oahu map and the shore maps show the height, the period or the power of the waves, or the wind. The Pacific map shows the height, the period, the power, or the wind and pressure. The report remembers the view you used last, for the Oahu map and the shore maps together. <a href="#power">What wave power means</a> explains the power.</p>
-    <p>Each shore page also has two swell compasses, for the swells at the buoy. One is in "Right now", and one follows the slider. Oahu is in the middle, and north is up. Lines roll in from where each swell comes from, and a colored mark on the rim shows its direction in degrees. A longer row with thicker lines is a swell with more energy, and wider gaps are a longer period. The length grows with the square root of the energy, so that a weak swell still shows. The purple arrow points the way the wind blows. The movement only shows the direction: it is much faster than the real swells.</p>
-    <p>The compass in "Right now" also shows the height and period of each swell, where there is room. Its longest row is always the strongest swell at that time, so do not compare its size between days or shores.</p>
-    <p>The lines go to the middle of the island on every shore page, because the compass shows directions and not places. The text below the compass in "Right now" says if the wind is offshore or onshore at the beach in the table.</p>
-    <p>On the Oahu page, one slider moves the island map, the table of shores and the Pacific map. The Pacific map has a step every 12 hours, so it shows the one nearest to the slider and names its time.</p>
-    <p>On a shore page, the slider moves the map, the compass and the swell, wind and tide charts together. It shows buoy readings for the past and the model for the future. Every time uses the same energy scale on this compass, so a swell grows and fades as you move the slider. Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach. On the Oahu page, the slider moves the map and the numbers for all four shores. The surf height covers only the first two days there too.</p>
-    <p>The arrows under the swell chart show one swell only: the groundswell with the most energy at that time. When a different swell becomes the strongest, the direction can jump.</p>
-    <p>The next 7 days show the forecast for three times: 7 AM, 1 PM and 5 PM. Today, the morning stays until noon, the afternoon until 5 PM and the evening until 8 PM. The number on each day is its biggest single swell at the buoy, at those times. "Only chop" means that every swell is under 6 seconds. The surf height is there only for the first two days, because the National Weather Service gives no numbers after that.</p>
-    <p>The last line of each part of the day is the weather at the beach: the sky, the air temperature and the chance of rain. It comes from the same National Weather Service forecast as the wind. The sky is "Sunny" with up to 25% clouds, "Mostly sunny" up to 50%, "Partly sunny" up to 69%, "Mostly cloudy" up to 87%, and "Cloudy" above that. "Rain 20%" means a 20% chance of rain. It is for a period of 6 or 12 hours around that time, to the nearest 5%.</p>
   </section>
 
   <section id="shores">
     <h2>What we correct for each shore</h2>
-    <p>Most of the report uses the same rules for all four shores. This table lists the settings that differ. The stations are in <a href="#sources">Where the data comes from</a>. The directions are where a swell comes from, clockwise.</p>
+    <p>Most of the report uses the same rules for all four shores. This table lists the settings that differ. The stations are in <a href="#stations">Stations for each shore</a>. The directions are where a swell comes from, clockwise.</p>
     <div class="scroll">
       <table>
         <thead><tr><th></th><th>North</th><th>South</th><th>West</th><th>East</th></tr></thead>
@@ -531,7 +693,12 @@
       <text x="192" y="139">Buoy</text>
     </svg>
     <h3>Trade wind swell at the South Shore</h3>
-    <p>Trade wind swell from the east-northeast is lower at the south shore buoy, because it must bend around Oahu. The model gives it the full height. So for the south shore we lower each swell from 305° through north to 75° to 50% of its height, and less and less from there to 100° and to 285°. Swell between 100° and 285° comes over open sea and does not change, so the south swells of summer keep their full height. We compared 117 forecasts with the buoy, from May to December 2026. We chose the setting on one half of that time and checked it on the other half, both ways. The average miss for all waves together dropped from about 1.5 ft to 0.5 ft. A real swell can lose more or less than this. The arrow still shows the direction from the model, but at the buoy this swell usually arrives from the southeast.</p>
+    <p>Trade wind swell from the east-northeast is lower at the south shore buoy, because it must bend around Oahu. The model gives it the full height. So for the south shore we lower each swell from 305° through north to 75° to 50% of its height, and less and less from there to 100° and to 285°. Swell between 100° and 285° comes over open sea and does not change, so the south swells of summer keep their full height.</p>
+    <p>A real swell can lose more or less than this. The arrow still shows the direction from the model, but at the buoy this swell usually arrives from the southeast.</p>
+    <details>
+      <summary>How we tested this: the average miss dropped from about 1.5 ft to 0.5 ft</summary>
+      <p>We compared 117 forecasts with the buoy, from May to December 2026. We chose the setting on one half of that time and checked it on the other half, both ways. The average miss for all waves together dropped from about 1.5 ft to 0.5 ft.</p>
+    </details>
     <div class="scroll">
       <table>
         <thead><tr><th>Direction in the forecast</th><th>100° to 285°</th><th>295°</th><th>305° to 75°</th><th>80°</th><th>90°</th></tr></thead>
@@ -542,179 +709,6 @@
     <h3>The height of all waves after a correction</h3>
     <p>When we remove or lower a swell, the height of all waves together must drop too. Energy follows height squared, so we subtract the squares: new total = √(old total² − the sum of (old height² − new height²)).</p>
     <p>An example for the South Shore, from the forecast for Thursday, December 31, 2026 at 6:00 PM. NOAA's total was 7.0 ft. A groundswell of 2.2 ft from 326° is blocked, so it becomes 0. A trade wind swell of 6.6 ft from 74° becomes 3.3 ft. The new total is √(7.0² − 2.2² − (6.6² − 3.3²)) = <strong>3.4 ft</strong>.</p>
-  </section>
-
-  <section id="maps">
-    <h2>Waves and wind on the maps</h2>
-    <p>The buoys float miles offshore, and the island blocks and bends the waves on their way to the beach. PacIOOS runs a wave model that calculates this. It has a point about every third of a mile around Oahu, and we use every second point and every third hour.</p>
-    <ul>
-      <li><strong>Moving lines on the height and the period.</strong> The white curved lines travel the way the strongest waves travel at each place. They all move at the same speed, which is not the speed of the waves. The model gives one direction for each point, so the lines cannot show a second swell. The model stops about 2.5 to 4.5 miles from the island, so the lines near the edge of the map repeat its outermost points. The swell compasses on each shore page show up to five swells at once.</li>
-      <li><strong>Heights at the spots.</strong> Each one is the average of the model points 0.7 to 1.4 miles from the spot, because the model is not reliable right at the shore. This is the height in open water, not the size of the breaking waves. For breaking waves, use the surf height from the National Weather Service. The period next to it is the middle one of the periods at the same points. The height view and the period view both show the two numbers.</li>
-      <li><strong>Colors for the wave heights.</strong> Each color is a 2 ft step of wave height, or 0.6 m with metric units. The colors close to the beach come from the points that are not reliable, so trust the heights at the spots more. Where the map reaches past the model, the colors repeat its outermost points. On the shore pages, this covers the widest area on the East Side.</li>
-      <li><strong>Colors for the period.</strong> The model gives the period of the strongest waves at each point. The first color is under 8 seconds, each of the next ones is a 2 second step, and the last is 20 seconds or more. The model knows only certain periods, such as 14.7, 16.1 and 17.7 seconds, so the period moves in steps. It can also jump, for example from 18 to 6 seconds, where or when wind waves become stronger than a swell. The swell is still there, and the compass on the shore page shows both.</li>
-    </ul>
-    <p>The model reaches about 6 days ahead, and the slider on each shore page goes further. After the model ends, the map shows a message in place of the colors, lines and heights.</p>
-    <p><strong>The wind view</strong> uses two wind forecasts that the University of Hawaii makes with the Weather Research and Forecasting model (WRF), and that PacIOOS publishes. The one for Oahu has a point about every mile, and we use every second point. It ends after 2 to 4 days. After that, the map uses the one for all the main Hawaiian islands, which has a point about every 4 miles, so the wind near the mountains is less exact. It ends after about 6 days. For each time we use the forecast with the nearest step, and the one for Oahu when both are equally near. The steps are 3 hours apart. The wind is for 33 feet (10 meters) above the ground.</p>
-    <p>The colors of the wind are 5 mph steps, or 10 km/h with metric units. The arrows move the way the wind blows, and faster where it is stronger. The text at each spot shows the wind speed and where the wind comes from. This is a forecast, also at "Now", and we do not correct it. A gust, or the wind at a station, can be very different. The wind in "Right now", in the charts and on the compass comes from the stations and the National Weather Service, so it can differ from this map.</p>
-    <p><strong>Tap a map</strong> to see the values at that place. A box shows the height, period and power of the waves, where they come from, the wind speed, and where the wind comes from. It follows the time slider. These are the values of the models at that place itself. The numbers next to a spot are the average of the points farther out, so a tap close to the beach can give another number. On land, the box shows only the wind. On the Pacific map, the box also shows the pressure, and the wind and pressure can be from a time up to a few hours from the waves.</p>
-    <p><strong>The Pacific map</strong> uses WaveWatch III, an open source wave model that NOAA develops. A team at the University of Hawaii runs it for the whole world once a day, and PacIOOS publishes the result. The model takes the winds from NOAA's weather model, the Global Forecast System (GFS). From those winds, it calculates how waves grow, travel and fade across the ocean. NOAA's own wave forecast, which we use for the 7-day forecast at the buoys, also uses WaveWatch III and GFS winds. But it is a separate run, so the two can differ a little.</p>
-    <p>The PacIOOS run has a point every half degree, about 35 miles, and we use every second point and a step every 12 hours. The colors are 5 ft steps, or 1.5 m with metric units. They show the height of all waves together, not the swell that will reach Hawaii. When you choose the period, the colors are the same as on the maps of Oahu. The height view and the period view both show the height and the period at the two highest places, and the power view shows their power. The curved lines show the way the strongest waves at that point travel. They glide that way and bend toward it. All of them glide at the same speed, which is not the speed of the waves. Each area of high waves, 15 ft or more, gets a line close to its highest point, where there is room. Where two swells cross, the weaker one has no line. Arrows on the Pacific map always show wind. Small islands and the coastlines are approximate. The land outline is from <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
-    <p><strong>Wind and pressure over the Pacific</strong> show the storms that make the swell. The wind is 33 feet above the sea, and the pressure is at sea level. Both come from NOAA's GFS weather model, which also drives the wave model on the same map. The two can come from different runs of GFS, so a storm and its waves may not match exactly. The report uses a point every 2 degrees, about 140 miles, and a step every 12 hours. The colors are 10 mph steps, or 15 km/h with metric units. The lines join places with the same pressure, 4 millibars apart, or 8 on a phone. Where the lines are close together, the wind is strong. The arrows glide the way the wind blows, and faster in stronger wind. They stand still when your device asks for less motion.</p>
-    <p>For the North Pacific and for the South Pacific, the report marks up to three lows below 1,000 millibars and the strongest high above 1,020, where there is room. The highest and lowest values fall between our points, so the real center of a storm can be deeper and windier than the map shows. A small storm, such as a hurricane, can look much weaker than it is. Do not use this map for safety.</p>
-    <p><strong>When a swell could reach Oahu.</strong> Choose a place on the Pacific map, and the report draws the shortest way to Oahu. In deep water, a group of swell waves travels at 1.75 mph for each second of its period. A 15 second swell travels at 26 mph. From a storm 2,800 miles away, it needs 4.4 days. The report uses the period that the model gives for the storm waves that aim best at Oahu. A storm makes a mix of periods, and the longer ones arrive earlier. The time starts at the moment that the slider shows when you choose the place. A real storm moves and sends waves for days, so use the time as a guide.</p>
-    <p>We checked this in the same wave model, from December 2025 to the middle of March 2026. It had 78 maps with waves of 25 ft or more in the North Pacific that aimed at Oahu, and many of them show the same storm. At the calculated time, the period near Oahu was typically within 0.8 seconds of the period at the storm. The highest waves typically came 17 hours from the calculated time, and more often before it than after it. In 69% of the maps, they came within a day of it. We did not check the South Pacific.</p>
-    <p>The report also checks which way the waves travel. Near the center of a storm they turn in every direction, so it looks at the high waves within 500 miles and uses the ones that aim best at Oahu. High means at least 60% of the height at the place you chose. Up to 30° off the line, it says that they head almost straight for Oahu. Up to 60° off, it says that they head to one side. Beyond 60°, or with land in the way, it gives no arrival time. It says when a continent or a large island is in the way, but it does not see small islands.</p>
-    <p>We compared the nearshore model with the buoys over 6 days, and compared NOAA's forecast in the same way. Both were at most 34 hours old, so this does not show how well they do several days ahead. This is the average error in wave height:</p>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Buoy</th><th>PacIOOS</th><th>NOAA forecast</th></tr></thead>
-        <tbody>
-          <tr><td>North</td><td>0.7 ft</td><td>1.5 ft</td></tr>
-          <tr><td>South</td><td>1.1 ft, usually too low</td><td>1.5 ft, usually too high, before we lowered the trade wind swell</td></tr>
-          <tr><td>West</td><td>0.8 ft</td><td>0.8 ft</td></tr>
-          <tr><td>East</td><td>0.8 ft</td><td>1.0 ft</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>The page for all of Oahu shows the swell with the most energy at each buoy, the surf height for the present half of the day and the wind at the first station for each shore.</p>
-    <p class="muted">Data provided by PacIOOS (<a href="https://www.pacioos.org">www.pacioos.org</a>), which is a part of the U.S. Integrated Ocean Observing System (IOOS®), funded in part by NOAA Awards #NA21NOS0120091 and #NA26NOSX012C0015.</p>
-  </section>
-
-  <section id="power">
-    <h2>What wave power means</h2>
-    <p>Power joins the height and the period of the waves in one number. It is the energy that the waves carry past each metre of their crest every second, in kilowatts per metre (kW/m). A height alone does not show that a 6 ft swell at 16 seconds brings much more to the beach than a 6 ft swell at 8 seconds. The power does.</p>
-    <svg class="diagram" viewBox="0 0 360 224" role="img" aria-label="Two swells of 6 ft. At 8 seconds, one wave is 330 ft long and holds 420 kilojoules, and 7.5 waves arrive each minute, which is 12 kilowatts per metre. At 16 seconds, one wave is 1,310 ft long and holds 1,680 kilojoules, and 3.75 waves arrive each minute, which is 24 kilowatts per metre.">
-      <text x="10" y="16" class="ink" font-weight="600">6 ft at 8 seconds: 12 kW/m</text>
-      <path d="M10 50Q20 28 30 50Q40 72 50 50Q60 28 70 50Q80 72 90 50Q100 28 110 50Q120 72 130 50Q140 28 150 50Q160 72 170 50Q180 28 190 50Q200 72 210 50Q220 28 230 50Q240 72 250 50Q260 28 270 50Q280 72 290 50Q300 28 310 50Q320 72 330 50V76H10Z" fill="var(--main)" fill-opacity="0.12"/>
-      <path d="M10 50Q20 28 30 50Q40 72 50 50Q60 28 70 50Q80 72 90 50Q100 28 110 50Q120 72 130 50Q140 28 150 50Q160 72 170 50Q180 28 190 50Q200 72 210 50Q220 28 230 50Q240 72 250 50Q260 28 270 50Q280 72 290 50Q300 28 310 50Q320 72 330 50" fill="none" stroke="var(--main)" stroke-width="2.5"/>
-      <path d="M20 35v-6M60 35v-6M20 32H60" fill="none" stroke="var(--ink)"/>
-      <text x="66" y="35">330 ft from top to top</text>
-      <text x="10" y="94">One wave: 420 kJ. Arriving: 7.5 a minute.</text>
-      <text x="10" y="132" class="ink" font-weight="600">6 ft at 16 seconds: 24 kW/m</text>
-      <path d="M10 166Q50 144 90 166Q130 188 170 166Q210 144 250 166Q290 188 330 166V192H10Z" fill="var(--main)" fill-opacity="0.12"/>
-      <path d="M10 166Q50 144 90 166Q130 188 170 166Q210 144 250 166Q290 188 330 166" fill="none" stroke="var(--main)" stroke-width="2.5"/>
-      <path d="M50 151v-6M210 151v-6M50 148H210" fill="none" stroke="var(--ink)"/>
-      <text x="216" y="151">1,310 ft</text>
-      <text x="10" y="210">One wave: 1,680 kJ. Arriving: 3.75 a minute.</text>
-    </svg>
-    <p>One wave of the longer swell holds 4 times the energy, but the waves arrive half as often. So the power doubles. In short:</p>
-    <ul>
-      <li>Twice the period gives twice the power.</li>
-      <li>Twice the height gives four times the power.</li>
-    </ul>
-    <p><strong>Power is not the energy in the swell lists.</strong> The lists show the energy in one whole wave, in kilojoules (kJ). There, the period counts twice.</p>
-    <h3>Power of one swell</h3>
-    <p>This table gives the power in kW/m for some heights in open water and periods. The colors are those of the maps of Oahu.</p>
-    <div class="scroll">
-      <table class="powers">
-        <thead><tr><th>Swell</th><th>8 s</th><th>10 s</th><th>12 s</th><th>14 s</th><th>16 s</th><th>18 s</th></tr></thead>
-        <tbody>
-          <tr><th>2 ft</th><td style="background:#2b1420;color:#fff">1</td><td style="background:#2b1420;color:#fff">2</td><td style="background:#2b1420;color:#fff">2</td><td style="background:#4d1a33;color:#fff">2</td><td style="background:#4d1a33;color:#fff">3</td><td style="background:#4d1a33;color:#fff">3</td></tr>
-          <tr><th>4 ft</th><td style="background:#7a2140;color:#fff">5</td><td style="background:#7a2140;color:#fff">7</td><td style="background:#7a2140;color:#fff">8</td><td style="background:#a93242;color:#fff">9</td><td style="background:#a93242;color:#fff">11</td><td style="background:#a93242;color:#fff">12</td></tr>
-          <tr><th>6 ft</th><td style="background:#a93242;color:#fff">12</td><td style="background:#a93242;color:#fff">15</td><td style="background:#d2523a;color:#fff">18</td><td style="background:#d2523a;color:#fff">21</td><td style="background:#d2523a;color:#fff">24</td><td style="background:#d2523a;color:#fff">27</td></tr>
-          <tr><th>8 ft</th><td style="background:#d2523a;color:#fff">21</td><td style="background:#d2523a;color:#fff">26</td><td style="background:#d2523a;color:#fff">32</td><td style="background:#ec8136;color:#0b1a30">37</td><td style="background:#ec8136;color:#0b1a30">42</td><td style="background:#ec8136;color:#0b1a30">47</td></tr>
-          <tr><th>10 ft</th><td style="background:#ec8136;color:#0b1a30">33</td><td style="background:#ec8136;color:#0b1a30">41</td><td style="background:#ec8136;color:#0b1a30">49</td><td style="background:#ec8136;color:#0b1a30">57</td><td style="background:#f8b84a;color:#0b1a30">66</td><td style="background:#f8b84a;color:#0b1a30">74</td></tr>
-          <tr><th>15 ft</th><td style="background:#f8b84a;color:#0b1a30">74</td><td style="background:#f8b84a;color:#0b1a30">92</td><td style="background:#f8b84a;color:#0b1a30">110</td><td style="background:#fdeea0;color:#0b1a30">130</td><td style="background:#fdeea0;color:#0b1a30">150</td><td style="background:#fdeea0;color:#0b1a30">170</td></tr>
-          <tr><th>20 ft</th><td style="background:#fdeea0;color:#0b1a30">130</td><td style="background:#fdeea0;color:#0b1a30">160</td><td style="background:#fdeea0;color:#0b1a30">200</td><td style="background:#fdeea0;color:#0b1a30">230</td><td style="background:#fdeea0;color:#0b1a30">260</td><td style="background:#fdeea0;color:#0b1a30">300</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <h3>What is a lot of power?</h3>
-    <p>This depends on the shore and the season. The dot is the typical power at the buoy of each shore in 2026, and in 80% of the readings it was inside the bar. Each color on the scale is twice the one before. Summer is June to August, and winter is November and December. At the West Side buoy, we had readings only from December 11.</p>
-    <svg class="diagram" viewBox="0 0 360 228" role="img" aria-label="Usual power at the buoys in kilowatts per metre. North, summer: typically 5, usually 2 to 9. North, winter: typically 28, usually 12 to 81. West, December: typically 9, usually 3 to 22. East, summer: typically 12, usually 5 to 22. East, winter: typically 27, usually 16 to 46. South, summer: typically 4, usually 2 to 7. South, winter: typically 3, usually 1 to 5.">
-      <text x="120" y="10">Power at the buoy, kW/m</text>
-      <line x1="148.8" x2="148.8" y1="20" y2="200" stroke="var(--grid)"/>
-      <line x1="206.2" x2="206.2" y1="20" y2="200" stroke="var(--grid)"/>
-      <line x1="263.8" x2="263.8" y1="20" y2="200" stroke="var(--grid)"/>
-      <line x1="321.2" x2="321.2" y1="20" y2="200" stroke="var(--grid)"/>
-      <text x="0" y="38" class="ink">North, summer</text>
-      <line x1="156.3" x2="212.0" y1="34" y2="34" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
-      <circle cx="185.9" cy="34" r="5" fill="var(--ink)"/>
-      <text x="0" y="58" class="ink">North, winter</text>
-      <line x1="222.7" x2="302.3" y1="54" y2="54" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
-      <circle cx="258.2" cy="54" r="5" fill="var(--ink)"/>
-      <text x="0" y="86" class="ink">West, December</text>
-      <line x1="162.7" x2="248.4" y1="82" y2="82" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
-      <circle cx="212.0" cy="82" r="5" fill="var(--ink)"/>
-      <text x="0" y="114" class="ink">East, summer</text>
-      <line x1="187.6" x2="248.0" y1="110" y2="110" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
-      <circle cx="222.0" cy="110" r="5" fill="var(--ink)"/>
-      <text x="0" y="134" class="ink">East, winter</text>
-      <line x1="236.3" x2="278.7" y1="130" y2="130" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
-      <circle cx="256.5" cy="130" r="5" fill="var(--ink)"/>
-      <text x="0" y="162" class="ink">South, summer</text>
-      <line x1="150.8" x2="200.7" y1="158" y2="158" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
-      <circle cx="173.1" cy="158" r="5" fill="var(--ink)"/>
-      <text x="0" y="182" class="ink">South, winter</text>
-      <line x1="134.0" x2="183.3" y1="178" y2="178" stroke="var(--main)" stroke-width="8" stroke-linecap="round" stroke-opacity="0.55"/>
-      <circle cx="161.2" cy="178" r="5" fill="var(--ink)"/>
-      <rect x="120.0" y="200" width="28.75" height="8" fill="#2b1420"/>
-      <rect x="148.8" y="200" width="28.75" height="8" fill="#4d1a33"/>
-      <rect x="177.5" y="200" width="28.75" height="8" fill="#7a2140"/>
-      <rect x="206.2" y="200" width="28.75" height="8" fill="#a93242"/>
-      <rect x="235.0" y="200" width="28.75" height="8" fill="#d2523a"/>
-      <rect x="263.8" y="200" width="28.75" height="8" fill="#ec8136"/>
-      <rect x="292.5" y="200" width="28.75" height="8" fill="#f8b84a"/>
-      <rect x="321.2" y="200" width="28.75" height="8" fill="#fdeea0"/>
-      <text x="148.8" y="222" text-anchor="middle">2</text>
-      <text x="206.2" y="222" text-anchor="middle">8</text>
-      <text x="263.8" y="222" text-anchor="middle">32</text>
-      <text x="321.2" y="222" text-anchor="middle">128</text>
-    </svg>
-    <p>On the North Shore, the typical power was 5 kW/m in summer and 28 in winter. On the South Shore it was 4 and 3. So 10 kW/m is a small winter day on the North Shore, and a lot on the South Shore. This is only one year, and we calculated it from the swells in the readings.</p>
-    <h3>What it says about the surf</h3>
-    <p>For waves that break on a straight, even beach, a common formula (Komar and Gaughan, 1972) uses the same mix: height² × period. In that formula, twice the power makes the breaking waves about 1.3 times as high, not twice as high. The real surf also depends on the reef, the direction of the swell and the wind. So use the power to compare days and places, and the surf height from the National Weather Service for the size of the waves.</p>
-    <h3>Power on the maps of Oahu</h3>
-    <p>The nearshore model does not give the power, so the report calculates it from the height and the average period of all waves together. That average counts many short waves, so it is shorter than the average period of the energy. We multiply it by 1.2. The first color is under 2 kW/m, and each color is twice the one before, up to about 130 kW/m or more. The colors on the Pacific map are the same, but there they start at 10 kW/m and end at 640. The number at each spot is the average of the model points 0.7 to 1.4 miles from it. For the average period, we use a point about every 1.4 miles, because it changes little from place to place.</p>
-    <p>We chose the 1.2 on readings from July 2026, and checked it on October and December: 1,334 readings from 20 days in July, 9 in October and 20 in December. We left out the other days in October, because the model had almost no waves on some of them. We had no West Side readings for July and October. On the North, West and East Sides, the power was typically 0.9 times the power at the buoy, and in 80% of the readings between 0.7 and 1.3 times. At most it was 3.6 times. On the South Shore it was typically only 0.6 times: 0.7 in July, 0.95 in October and 0.4 in December. So it is closer in summer, when the South Shore gets most of its swell, but it still reads low. Almost all of this error comes from the height, which counts twice in the power: a height that is 20% too low gives a power that is 36% too low. The formula is for deep water, so do not trust the colors close to the beach.</p>
-    <p>The maps of Oahu do not show energy in kilojoules. The period counts twice there, so one period for several swells goes much more wrong. In 2 days of readings from December 2026, the result was typically 1.2 to 1.8 times the energy at the buoys, and at times more than 4 times. For the energy, use the swell lists on the shore pages.</p>
-    <h3>Power on the Pacific map</h3>
-    <p>The model lists the swell and the waves from the local wind separately, each with its height and the period at its peak. The report calculates the power of each and adds the two. The average period of the energy is shorter than the period at the peak, so we count 0.9 of it, a usual value for ocean waves. The formula is for deep water, so do not trust the colors close to a coast. This view has a point every 2 degrees, about 140 miles, and each color is twice the one before. The peak of a small storm can fall between these points, so its power can look much weaker than it is. When you tap the map, the box shows the power too.</p>
-    <p>We compared the power with 514 readings from 20 days in December 2026, at five buoys around Hawaii, one in the Gulf of Alaska and one west of California. The result was typically 1.1 times the power at the buoy, and in 80% of the readings between 0.7 and 1.6 times. At most it was 3.1 times. With one period for all waves together, it was typically 1.4 times. We did not check the South Pacific or the summer.</p>
-    <p>The two formulas, each with an example, are in <a href="#formulas">The formulas in one place</a>.</p>
-  </section>
-
-  <section id="offshore">
-    <h2>Swells on their way</h2>
-    <p>Two NOAA buoys float about 300 miles from Oahu, northwest of Kauai. A northwest swell passes them hours before it reaches the North Shore, the West Side and the East Side, so they show what is really coming, not what a model expects. We use buoy 51101, and buoy 51001 when 51101 has no reading from the last 3 hours.</p>
-    <ol>
-      <li><strong>Average.</strong> One reading of a small, new swell is noisy, so we average the readings from the last 2 hours.</li>
-      <li><strong>Split.</strong> We split the average into swells in the same way as at the buoys near Oahu, but without the last step for two swells with the same period. We keep groundswell of 1 ft or more.</li>
-      <li><strong>Leave out swells that miss.</strong> A swell stays only when it travels less than 60° away from the line to the buoy near the shore, and when Oahu does not block it.</li>
-      <li><strong>Work out the time.</strong> A group of swell waves travels at 1.75 mph for each second of its period, so a 20 second swell travels at 35 mph. The front of a swell is a long line. When it comes at an angle to the line between the buoys, it has less distance to cover. The list shows the day and the nearest hour.</li>
-      <li><strong>Mark new swells.</strong> A swell of 14 seconds or longer and 1.5 ft or more at the offshore buoy is new when the buoy near the shore has less than half of the height that we expect there. For this, we count only its bands with at least 85% of the period of the swell.</li>
-    </ol>
-    <p>We tested this on 45 days of readings up to December 27, 2026. For groundswell of 15 seconds or longer, the heights at buoy 51101 and 9 hours later at Waimea Bay rise and fall together (a correlation of 0.97, where 1 is a perfect match). The report would have marked 7 new swells for Waimea Bay, and all 7 arrived. The first waves came 3 to 6 hours after the mark, up to 5 hours before the calculated time, because a swell builds slowly from its front.</p>
-    <p>The small map shows the way from the offshore buoy to the shore, and about where each swell is now. A curved blue line is the front of the swell, and it bends toward the way it travels. The place comes from the time when the swell passed the buoy and the time when we expect it here. These buoys are only hours away and we show what they measure now, so the lines stay near the buoy. Swell from American Samoa takes days, so its lines can be anywhere on the way. Swells that are close together on the map share a label. A real swell is hundreds of miles wide, and the line shows only a small part of it. The faint lines that move show the way ahead, not where a swell is now. They are much faster than the real swells, but a longer period moves faster there too, as it does in deep water.</p>
-    <p>For the North Shore, the heights are for the open ocean at the offshore buoy. At Waimea Bay they are about the same on average. For the West Side and the East Side, they are the heights that we expect at the buoy near the shore. The energy of each swell follows from the height and the period in its row.</p>
-    <h3 id="wrap">The East Side, around the end of Oahu</h3>
-    <p>A northwest swell reaches the East Side only by bending around the north end of Oahu. It loses height on the way, and comes to the Mokapu Point buoy from about 350°. So the page for the East Side shows the height that we expect at that buoy, not the height at 51101, and leaves out swells under 1 ft there. The part that arrives depends on the direction at 51101:</p>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Direction at 51101</th><th>290°</th><th>310°</th><th>330°</th><th>350°</th><th>10°</th><th>20° or more</th></tr></thead>
-        <tbody><tr><td>Part of the height</td><td>30%</td><td>35%</td><td>45%</td><td>55%</td><td>65%</td><td>70%</td></tr></tbody>
-      </table>
-    </div>
-    <p>We chose these numbers on hourly readings from January 2023 to May 2024, for swells of 12 seconds or longer and 2 ft or more, and checked them on 4,167 hours from May 2024 to September 2025. The average miss was 0.6 ft, where the mean height was 2.3 ft. The rule that half of the height arrives missed by 1.0 ft. About half of the estimates were within 25% of the measured height, so use them as a guide. Beaches that face east can get less than the buoy.</p>
-    <p>We found no buoy that gives reliable notice of swell from the east. We tested 51000 northeast of Oahu, 51004 southeast of it, and the CDIP buoys at Pauwela on Maui and at Hilo, on readings from 2023 to 2025. The best, 51000, showed less than half of the clear rises 12 hours ahead. Trade winds make waves over the whole area at once, so there is often no front to see.</p>
-    <h3 id="wrap-west">The West Side, in the shelter of Oahu and Kauai</h3>
-    <p>The West Side gets about half of a northwest swell. A swell from the north has to turn further around Kaena Point, so less of it arrives. The swells come to the Barbers Point buoy from about 300°. The page shows the height that we expect at that buoy, and leaves out swells under 1 ft there:</p>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Direction at 51101</th><th>290°</th><th>310°</th><th>330°</th><th>350°</th><th>10°</th><th>20° or more</th></tr></thead>
-        <tbody><tr><td>Part of the height</td><td>50%</td><td>50%</td><td>45%</td><td>40%</td><td>30%</td><td>25%</td></tr></tbody>
-      </table>
-    </div>
-    <p>We chose and checked these numbers in the same way, on 5,854 hours from May 2024 to December 2025. The average miss was 0.6 ft, where the mean height was 2.5 ft. A bit more than half of the estimates were within 25% of the measured height. Swells of 15 seconds or longer keep more of their height, so the estimates for them were about 0.5 ft too low on average, and 0.8 ft too low from 18 seconds. The buoy is at the south end of this coast, so a beach near Kaena Point can get more.</p>
-    <h3>South swells, from American Samoa</h3>
-    <p>South swells come from storms near New Zealand and Antarctica. Many of them pass a buoy in American Samoa (CDIP 189), 2,600 miles from Oahu, 3 to 4 days before they reach the South Shore. The report for the South Shore uses the buoy's readings from the last 5 days, because all of that swell can still be on its way. It shows nothing when the buoy has no reading from the last 12 hours.</p>
-    <ol>
-      <li><strong>Keep the swell that aims at Oahu.</strong> We take each band of the spectrum with a period of 13 to 26 seconds, when its waves travel less than 40° away from the line to the Pearl Harbor buoy.</li>
-      <li><strong>Move each band ahead in time.</strong> Long periods travel faster. A 20 second swell needs 3 days, and a 14 second swell needs more than 4.</li>
-      <li><strong>Add up the bands</strong> that are due at the same hour. On average, about half of the height at Samoa reaches the Pearl Harbor buoy, so we show half.</li>
-      <li><strong>Find the peaks.</strong> The report lists peaks of 1 ft or more in the next 3 days. A peak is higher than all of the 12 hours before it, and no hour in the 12 hours after it is higher. The report marks a new swell in the same way as above.</li>
-    </ol>
-    <p>We chose this on readings from May 9 to July 19, 2026, and checked it on readings from July 20 to September 30. In the check, the expected and the measured heights rise and fall together (a correlation of 0.80), and the average error is 0.26 ft. We also replayed the whole summer as the report would have shown it. The Pearl Harbor buoy had 14 peaks of 2 ft or more, and the report showed a peak for 13 of them within a day of the right time, most of them about 3 days ahead. Large peaks were often higher than expected. The worst was on September 8, when 2.9 ft was expected and 6.0 ft came. One summer is a short test, and swell from storms that Samoa does not see is missing here.</p>
   </section>
 
   <section id="outlook">
@@ -749,8 +743,12 @@
       <li><strong>Fades</strong> means that it drops below 1 ft.</li>
       <li><strong>Still building when the forecast ends</strong> means that the real peak can be later and higher.</li>
     </ul>
-    <p>We chose the 25% on 80 forecasts for the four shores from December 18 to 27, 2026. In them, 66 new swells of 16 seconds or longer arrived, and this rule gave 64 of them their own bar. Our earlier rule looked only at the height. It found 61, and made more bars.</p>
-    <p><strong>How good are the peaks?</strong> We took one forecast a day from May 1 to December 30, 2026, and found the peaks in the forecasts and in the buoy readings with this same rule. The buoys had 142 peaks of 2 ft or more: 74 on the East Side, 40 on the North Shore, 23 on the South Shore and 5 on the West Side, where we had readings only from December 11.</p>
+    <details>
+      <summary>How we chose the 25%</summary>
+      <p>We chose the 25% on 80 forecasts for the four shores from December 18 to 27, 2026. In them, 66 new swells of 16 seconds or longer arrived, and this rule gave 64 of them their own bar. Our earlier rule looked only at the height. It found 61, and made more bars.</p>
+    </details>
+    <h3 id="peaks">How good are the peaks?</h3>
+    <p>We took one forecast a day from May 1 to December 30, 2026, and found the peaks in the forecasts and in the buoy readings with this same rule. The buoys had 142 peaks of 2 ft or more: 74 on the East Side, 40 on the North Shore, 23 on the South Shore and 5 on the West Side, where we had readings only from December 11.</p>
     <div class="scroll">
       <table>
         <thead><tr><th>Days ahead</th><th>Buoy peaks with a forecast peak within a day</th><th>By chance alone</th><th>Typical time error of those</th></tr></thead>
@@ -761,17 +759,198 @@
         </tbody>
       </table>
     </div>
-    <p>"By chance alone" compares the buoy with forecasts from other weeks. It is high because peaks often come every few days. One in five of the forecast peaks in the table was more than about 12 hours off. The forecasts missed 3 to 4 in 10 of the peaks. Up to 2 days ahead, they missed fewer of the larger ones: about 1 in 6 of those of 4 ft or more. The other way around, about 9 in 10 forecast peaks came within a day on the East Side, 8 or 9 in 10 on the North Shore, and only about half to two thirds on the South Shore.</p>
+    <details>
+      <summary>More about this test</summary>
+      <p>"By chance alone" compares the buoy with forecasts from other weeks. It is high because peaks often come every few days. One in five of the forecast peaks in the table was more than about 12 hours off. The forecasts missed 3 to 4 in 10 of the peaks. Up to 2 days ahead, they missed fewer of the larger ones: about 1 in 6 of those of 4 ft or more. The other way around, about 9 in 10 forecast peaks came within a day on the East Side, 8 or 9 in 10 on the North Shore, and only about half to two thirds on the South Shore.</p>
+      <p><strong>Heights are less certain.</strong> The buoy peaks were typically 0.9 ft higher than the forecast on the North Shore, and about 1.5 ft higher on the West Side, from 5 peaks. On the South Shore and the East Side there was no steady difference, but 1 in 5 peaks was more than about 1 to 2 ft off. An earlier version of this page gave other numbers, from a test of only 9 days.</p>
+    </details>
     <p>To be careful, the text gives a part of the day only for the next 2 days, and after that it says "around" a day. The time errors did not grow much over the week, but a peak can still be missed or half a day off at any time.</p>
-    <p><strong>Heights are less certain.</strong> The buoy peaks were typically 0.9 ft higher than the forecast on the North Shore, and about 1.5 ft higher on the West Side, from 5 peaks. On the South Shore and the East Side there was no steady difference, but 1 in 5 peaks was more than about 1 to 2 ft off. An earlier version of this page gave other numbers, from a test of only 9 days.</p>
   </section>
 
-  <section id="check">
-    <h2>How we check the forecast</h2>
-    <p>NOAA keeps its earlier forecasts online. Each shore page loads the ones from 1, 3 and 5 days ago and draws them next to the wave height that the buoy measured. We leave out the groundswell that Oahu blocks, and lower the trade wind swell at the south shore, as we do for the current forecast.</p>
-    <p>Both sides are the significant wave height of all waves together, which is about the average of the highest third of the waves. CDIP calculates it from the energy that the buoy measures, and NOAA from the energy in its model. We compare them hour by hour, with the buoy reading nearest to each hour.</p>
-    <p>One difference remains. NOAA's model is too coarse to see Oahu, so it does not know that the island shelters a buoy from the trade wind waves. For the South Shore we lower those waves by a fixed part, which is right on average but not on every day. So that forecast can miss even when NOAA's forecast for the open ocean is good.</p>
-    <p>The table above the chart compares averages for the last 24 hours, because all three forecasts cover that time. "Too low" means that the forecast average was under the buoy average. An average can hide misses in both directions, so look at the chart too. One day is a small sample, so a good or bad day does not tell you how good NOAA's forecast usually is.</p>
+  <section id="offshore">
+    <h2>Swells on their way</h2>
+    <p>Two NOAA buoys float about 300 miles from Oahu, northwest of Kauai. A northwest swell passes them hours before it reaches the North Shore, the West Side and the East Side, so they show what is really coming, not what a model expects. We use buoy 51101, and buoy 51001 when 51101 has no reading from the last 3 hours.</p>
+    <svg class="diagram" viewBox="0 0 360 273" role="img" aria-label="Map from buoy 51101, northwest of Kauai, to Oahu. A northwest swell travels about 300 miles from the buoy to the North Shore. Part of it bends around Oahu: 30 to 70 percent of its height reaches the East Side buoy and 25 to 50 percent the West Side buoy.">
+      <rect width="360" height="273" rx="8" fill="var(--sea)"/>
+      <path d="M300.7 219.1L303.9 222.6L303.9 226.0L306.5 228.1L307.1 231.5L309.7 232.9L311.6 238.5L319.9 237.1L320.5 236.4L321.8 237.1L321.8 238.5L325.6 237.8L330.7 241.9L336.4 239.8L337.1 241.2L337.7 241.2L340.9 238.5L340.9 237.8L338.3 236.4L337.1 232.9L335.2 230.9L336.4 227.4L333.2 227.4L332.6 228.8L333.9 229.5L332.6 230.9L330.7 229.5L330.1 228.1L328.8 227.4L328.1 224.6L328.8 223.9L328.8 222.6L328.1 221.2L326.2 220.5L326.2 219.8L323.7 215.6L324.3 214.3L320.5 210.1L316.7 211.5L310.9 219.1L300.7 219.1ZM204.5 188.0L206.4 191.5L212.2 193.5L216.6 197.7L217.3 197.0L226.8 199.1L232.6 194.2L231.9 193.5L232.6 192.8L233.8 192.8L233.2 186.6L235.8 182.5L236.4 180.4L233.2 175.6L229.4 174.2L227.5 174.9L223.6 174.2L222.4 176.2L219.8 174.2L217.9 174.9L212.8 178.3L209.0 179.7L207.1 183.2L205.2 185.2L204.5 188.0ZM175.2 200.4L176.5 204.6L178.4 205.3L181.0 199.7L186.7 197.7L186.1 194.9L188.0 190.8L185.4 189.4L184.1 190.8L182.9 193.5L179.0 194.9L177.1 197.7L175.2 200.4Z" fill="var(--isle)" stroke="var(--isle-shade)" stroke-width="0.75"/>
+      <path d="M60.0 29.7L311.1 212.8" stroke="var(--ink-2)" stroke-dasharray="2 5" fill="none"/>
+      <path d="M0 -26Q9 0 0 26" transform="translate(95.2 55.3) rotate(36.1)" fill="none" stroke="var(--main)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M0 -26Q9 0 0 26" transform="translate(110.2 66.3) rotate(36.1)" fill="none" stroke="var(--main)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M0 -26Q9 0 0 26" transform="translate(125.3 77.3) rotate(36.1)" fill="none" stroke="var(--main)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M314.1 203.8Q340.9 202.8 341.9 223.5M299.1 208.8Q289.1 222.9 303.1 233.9" fill="none" stroke="var(--main)" stroke-width="2"/>
+      <circle cx="60.0" cy="29.7" r="4.5" fill="var(--wind)" stroke="var(--surface)" stroke-width="1.5"/>
+      <circle cx="45.9" cy="90.2" r="4.5" fill="var(--wind)" stroke="var(--surface)" stroke-width="1.5"/>
+      <circle cx="311.1" cy="212.8" r="4.5" fill="var(--wind)" stroke="var(--surface)" stroke-width="1.5"/>
+      <circle cx="309.1" cy="236.9" r="4.5" fill="var(--wind)" stroke="var(--surface)" stroke-width="1.5"/>
+      <circle cx="338.9" cy="230.5" r="4.5" fill="var(--wind)" stroke="var(--surface)" stroke-width="1.5"/>
+      <text x="52.0212" y="19.6514" class="ink" font-weight="600">Buoy 51101</text>
+      <text x="45.9398" y="108.198" text-anchor="middle">51001</text>
+      <text x="221.097" y="169.338" class="ink" text-anchor="middle">Kauai</text>
+      <text x="197.543" y="113.232">About 300 miles,</text>
+      <text x="197.543" y="128.232">9 hours at 15 s</text>
+      <text x="309.065" y="180.813" class="ink" text-anchor="middle">North: full height</text>
+      <text x="295.09" y="242.865" class="ink" text-anchor="end">West: 25 to 50%</text>
+      <text x="356" y="266.507" class="ink" text-anchor="end">East: 30 to 70%</text>
+    </svg>
+    <ol>
+      <li><strong>Average.</strong> One reading of a small, new swell is noisy, so we average the readings from the last 2 hours.</li>
+      <li><strong>Split.</strong> We split the average into swells in the same way as at the buoys near Oahu, but without the last step for two swells with the same period. We keep groundswell of 1 ft or more.</li>
+      <li><strong>Leave out swells that miss.</strong> A swell stays only when it travels less than 60° away from the line to the buoy near the shore, and when Oahu does not block it.</li>
+      <li><strong>Work out the time.</strong> A group of swell waves travels at 1.75 mph for each second of its period, so a 20 second swell travels at 35 mph. The front of a swell is a long line. When it comes at an angle to the line between the buoys, it has less distance to cover. The list shows the day and the nearest hour.</li>
+      <li><strong>Mark new swells.</strong> A swell of 14 seconds or longer and 1.5 ft or more at the offshore buoy is new when the buoy near the shore has less than half of the height that we expect there. For this, we count only its bands with at least 85% of the period of the swell.</li>
+    </ol>
+    <details>
+      <summary>How we tested this: all 7 new swells arrived</summary>
+      <p>We tested this on 45 days of readings up to December 27, 2026. For groundswell of 15 seconds or longer, the heights at buoy 51101 and 9 hours later at Waimea Bay rise and fall together (a correlation of 0.97, where 1 is a perfect match). The report would have marked 7 new swells for Waimea Bay, and all 7 arrived. The first waves came 3 to 6 hours after the mark, up to 5 hours before the calculated time, because a swell builds slowly from its front.</p>
+    </details>
+    <p>The small map shows the way from the offshore buoy to the shore, and about where each swell is now. A curved blue line is the front of the swell, and it bends toward the way it travels. The place comes from the time when the swell passed the buoy and the time when we expect it here.</p>
+    <p>These buoys are only hours away and we show what they measure now, so the lines stay near the buoy. Swell from American Samoa takes days, so its lines can be anywhere on the way. Swells that are close together on the map share a label.</p>
+    <p>A real swell is hundreds of miles wide, and the line shows only a small part of it. The faint lines that move show the way ahead, not where a swell is now. They are much faster than the real swells, but a longer period moves faster there too, as it does in deep water.</p>
+    <p>For the North Shore, the heights are for the open ocean at the offshore buoy. At Waimea Bay they are about the same on average. For the West Side and the East Side, they are the heights that we expect at the buoy near the shore. The energy of each swell follows from the height and the period in its row.</p>
+    <h3 id="wrap">The East Side, around the end of Oahu</h3>
+    <p>A northwest swell reaches the East Side only by bending around the north end of Oahu. It loses height on the way, and comes to the Mokapu Point buoy from about 350°. So the page for the East Side shows the height that we expect at that buoy, not the height at 51101, and leaves out swells under 1 ft there. The part that arrives depends on the direction at 51101:</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Direction at 51101</th><th>290°</th><th>310°</th><th>330°</th><th>350°</th><th>10°</th><th>20° or more</th></tr></thead>
+        <tbody><tr><td>Part of the height</td><td>30%</td><td>35%</td><td>45%</td><td>55%</td><td>65%</td><td>70%</td></tr></tbody>
+      </table>
+    </div>
+    <details>
+      <summary>How we tested this: an average miss of 0.6 ft</summary>
+      <p>We chose these numbers on hourly readings from January 2023 to May 2024, for swells of 12 seconds or longer and 2 ft or more, and checked them on 4,167 hours from May 2024 to September 2025. The average miss was 0.6 ft, where the mean height was 2.3 ft. The rule that half of the height arrives missed by 1.0 ft. About half of the estimates were within 25% of the measured height, so use them as a guide. Beaches that face east can get less than the buoy.</p>
+    </details>
+    <details>
+      <summary>Why we show no swell from the east</summary>
+      <p>We found no buoy that gives reliable notice of swell from the east. We tested 51000 northeast of Oahu, 51004 southeast of it, and the CDIP buoys at Pauwela on Maui and at Hilo, on readings from 2023 to 2025. The best, 51000, showed less than half of the clear rises 12 hours ahead. Trade winds make waves over the whole area at once, so there is often no front to see.</p>
+    </details>
+    <h3 id="wrap-west">The West Side, in the shelter of Oahu and Kauai</h3>
+    <p>The West Side gets about half of a northwest swell. A swell from the north has to turn further around Kaena Point, so less of it arrives. The swells come to the Barbers Point buoy from about 300°. The page shows the height that we expect at that buoy, and leaves out swells under 1 ft there:</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Direction at 51101</th><th>290°</th><th>310°</th><th>330°</th><th>350°</th><th>10°</th><th>20° or more</th></tr></thead>
+        <tbody><tr><td>Part of the height</td><td>50%</td><td>50%</td><td>45%</td><td>40%</td><td>30%</td><td>25%</td></tr></tbody>
+      </table>
+    </div>
+    <details>
+      <summary>How we tested this: an average miss of 0.6 ft</summary>
+      <p>We chose and checked these numbers in the same way, on 5,854 hours from May 2024 to December 2025. The average miss was 0.6 ft, where the mean height was 2.5 ft. A bit more than half of the estimates were within 25% of the measured height. Swells of 15 seconds or longer keep more of their height, so the estimates for them were about 0.5 ft too low on average, and 0.8 ft too low from 18 seconds. The buoy is at the south end of this coast, so a beach near Kaena Point can get more.</p>
+    </details>
+    <h3 id="samoa">South swells, from American Samoa</h3>
+    <p>South swells come from storms near New Zealand and Antarctica. Many of them pass a buoy in American Samoa (CDIP 189), 2,600 miles from Oahu, 3 to 4 days before they reach the South Shore. The report for the South Shore uses the buoy's readings from the last 5 days, because all of that swell can still be on its way. It shows nothing when the buoy has no reading from the last 12 hours.</p>
+    <ol>
+      <li><strong>Keep the swell that aims at Oahu.</strong> We take each band of the spectrum with a period of 13 to 26 seconds, when its waves travel less than 40° away from the line to the Pearl Harbor buoy.</li>
+      <li><strong>Move each band ahead in time.</strong> Long periods travel faster. A 20 second swell needs 3 days, and a 14 second swell needs more than 4.</li>
+      <li><strong>Add up the bands</strong> that are due at the same hour. On average, about half of the height at Samoa reaches the Pearl Harbor buoy, so we show half.</li>
+      <li><strong>Find the peaks.</strong> The report lists peaks of 1 ft or more in the next 3 days. A peak is higher than all of the 12 hours before it, and no hour in the 12 hours after it is higher. The report marks a new swell in the same way as above.</li>
+    </ol>
+    <details>
+      <summary>How we tested this: 13 of 14 peaks within a day</summary>
+      <p>We chose this on readings from May 9 to July 19, 2026, and checked it on readings from July 20 to September 30. In the check, the expected and the measured heights rise and fall together (a correlation of 0.80), and the average error is 0.26 ft.</p>
+      <p>We also replayed the whole summer as the report would have shown it. The Pearl Harbor buoy had 14 peaks of 2 ft or more, and the report showed a peak for 13 of them within a day of the right time, most of them about 3 days ahead. Large peaks were often higher than expected. The worst was on September 8, when 2.9 ft was expected and 6.0 ft came. One summer is a short test, and swell from storms that Samoa does not see is missing here.</p>
+    </details>
+  </section>
+
+  <section id="maps">
+    <h2>Waves on the maps of Oahu</h2>
+    <p>The buoys float miles offshore, and the island blocks and bends the waves on their way to the beach. PacIOOS runs a wave model that calculates this. It has a point about every third of a mile around Oahu, and we use every second point and every third hour.</p>
+    <svg class="diagram" viewBox="0 0 360 158" role="img" aria-label="Distance from the beach. Up to 0.7 miles, the model is not reliable. From 0.7 to 1.4 miles, we average its points for the number at a spot. The model ends 2.5 to 4.5 miles from the island. Past that, the map repeats the outermost points.">
+      <path d="M0 40L14 58V84H0Z" fill="var(--isle)"/>
+      <rect x="14" y="58" width="46.2" height="26" fill="var(--main)" fill-opacity="0.12"/>
+      <rect x="60.2" y="58" width="46.2" height="26" fill="var(--main)" fill-opacity="0.75"/>
+      <rect x="106.4" y="58" width="72.6" height="26" fill="var(--main)" fill-opacity="0.35"/>
+      <rect x="179" y="58" width="132" height="26" fill="url(#model-end)"/>
+      <defs><linearGradient id="model-end"><stop stop-color="var(--main)" stop-opacity="0.35"/><stop offset="1" stop-color="var(--main)" stop-opacity="0.04"/></linearGradient></defs>
+      <path d="M14 58q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0q3 -5 6 0t6 0" fill="none" stroke="var(--main)" stroke-width="1.5"/>
+      <text x="0" y="34" class="ink">Beach</text>
+      <text x="83.3" y="34" class="ink" text-anchor="middle" font-weight="600">The number</text>
+      <text x="83.3" y="48" class="ink" text-anchor="middle" font-weight="600">at a spot</text>
+      <text x="245" y="34" class="ink" text-anchor="middle">The model ends here,</text>
+      <text x="245" y="48" text-anchor="middle">different on each side</text>
+      <path d="M14 84v6" stroke="var(--axis)"/>
+      <text x="14" y="103" text-anchor="middle">0</text>
+      <path d="M60.2 84v6" stroke="var(--axis)"/>
+      <text x="60.2" y="103" text-anchor="middle">0.7</text>
+      <path d="M106.4 84v6" stroke="var(--axis)"/>
+      <text x="106.4" y="103" text-anchor="middle">1.4</text>
+      <path d="M179 84v6" stroke="var(--axis)"/>
+      <text x="179" y="103" text-anchor="middle">2.5</text>
+      <path d="M311 84v6" stroke="var(--axis)"/>
+      <text x="311" y="103" text-anchor="middle">4.5</text>
+      <text x="327" y="118" text-anchor="end">miles</text>
+      <path d="M37.1 80V124" stroke="var(--ink-2)"/>
+      <text x="33.1" y="137">Not reliable this close to the beach</text>
+    </svg>
+    <ul>
+      <li><strong>Moving lines on the height, the period and the power.</strong> The white curved lines travel the way the strongest waves travel at each place. They all move at the same speed, which is not the speed of the waves. The model gives one direction for each point, so the lines cannot show a second swell. The model covers the sea out to about 2.5 to 4.5 miles from the island. Past that edge, the lines repeat its outermost points. The swell compasses on each shore page show up to five swells at once.</li>
+      <li><strong>Heights at the spots.</strong> Each one is the average of the model points 0.7 to 1.4 miles from the spot, because the model is not reliable right at the shore. This is the height in open water, not the size of the breaking waves. For breaking waves, use the surf height from the National Weather Service. The period next to it is the middle one of the periods at the same points. The height view and the period view both show the two numbers.</li>
+      <li><strong>Colors for the wave heights.</strong> Each color is a 2 ft step of wave height, or 0.6 m with metric units. The colors close to the beach come from the points that are not reliable, so trust the heights at the spots more. Where the map reaches past the model, the colors repeat its outermost points. On the shore pages, this covers the widest area on the East Side.</li>
+      <li><strong>Colors for the period.</strong> The model gives the period of the strongest waves at each point. The first color is under 8 seconds, each of the next ones is a 2 second step, and the last is 20 seconds or more. The model knows only certain periods, such as 14.7, 16.1 and 17.7 seconds, so the period moves in steps. It can also jump, for example from 18 to 6 seconds, where or when wind waves become stronger than a swell. The swell is still there, and the compass on the shore page shows both.</li>
+    </ul>
+    <p>The model reaches about 6 days ahead, and the slider on each shore page goes further. After the model ends, the map shows a message in place of the colors, lines and heights.</p>
+    <h3 id="map-heights">How close the heights are</h3>
+    <p>We compared the heights with the buoy readings on 49 days in 2026: 20 in July, 9 in October and 20 in December. That is 1,334 readings, one every 3 hours. This is how far off the model was on average, and which way it leaned:</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Buoy</th><th>Average miss</th><th>July</th><th>December</th><th>Leans</th></tr></thead>
+        <tbody>
+          <tr><td>North</td><td>0.7 ft</td><td>0.4 ft</td><td>1.1 ft</td><td>0.1 ft too low</td></tr>
+          <tr><td>South</td><td>0.6 ft</td><td>0.5 ft</td><td>0.9 ft</td><td>0.5 ft too low</td></tr>
+          <tr><td>West</td><td>0.6 ft</td><td>No readings</td><td>0.6 ft</td><td>0.5 ft too low</td></tr>
+          <tr><td>East</td><td>0.7 ft</td><td>0.7 ft</td><td>0.8 ft</td><td>0.5 ft too low</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>We left out some days in October, because the model had almost no waves on them. We did not test the periods on the map, or how much the error grows for the days ahead.</p>
+  </section>
+
+  <section id="map-wind">
+    <h2>Wind on the maps of Oahu</h2>
+    <p><strong>The wind view</strong> uses two wind forecasts that the University of Hawaii makes with the Weather Research and Forecasting model (WRF), and that PacIOOS publishes. The one for Oahu has a point about every mile, and we use every second point.</p>
+    <p>It ends after 2 to 4 days. After that, the map uses the one for all the main Hawaiian islands, which has a point about every 4 miles, so the wind near the mountains is less exact. It ends after about 6 days. For each time we use the forecast with the nearest step, and the one for Oahu when both are equally near. The steps are 3 hours apart. The wind is for 33 feet (10 meters) above the ground.</p>
+    <p>The colors of the wind are 5 mph steps, or 10 km/h with metric units. The arrows move the way the wind blows, and faster where it is stronger. The text at each spot shows the wind speed and where the wind comes from. This is a forecast, also at "Now", and we do not correct it. A gust, or the wind at a station, can be very different. The wind in "Right now", in the charts and on the compass comes from the stations and the National Weather Service, so it can differ from this map.</p>
+    <p>We did not compare this wind with the stations, so we do not know how large its error is.</p>
+  </section>
+
+  <section id="pacific">
+    <h2>The Pacific map</h2>
+    <p><strong>The Pacific map</strong> uses WaveWatch III, an open source wave model that NOAA develops. A team at the University of Hawaii runs it for the whole world once a day, and PacIOOS publishes the result. The model takes the winds from NOAA's weather model, the Global Forecast System (GFS). From those winds, it calculates how waves grow, travel and fade across the ocean.</p>
+    <p>NOAA's own wave forecast, which we use for the 7-day forecast at the buoys, also uses WaveWatch III and GFS winds. But it is a separate run, so the two can differ a little.</p>
+    <p>The PacIOOS run has a point every half degree, about 35 miles, and we use every second point and a step every 12 hours. The colors are 5 ft steps, or 1.5 m with metric units. They show the height of all waves together, not the swell that will reach Hawaii. When you choose the period, the colors are the same as on the maps of Oahu. The height view and the period view both show the height and the period at the two highest places, and the power view shows their power.</p>
+    <p>The curved lines show the way the strongest waves at that point travel. They glide that way and bend toward it. All of them glide at the same speed, which is not the speed of the waves. Each area of high waves, 15 ft or more, gets a line close to its highest point, where there is room. Where two swells cross, the weaker one has no line. Arrows on the Pacific map always show wind.</p>
+    <p>Small islands and the coastlines are approximate. The land outline is from <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
+    <h3>Wind and pressure</h3>
+    <p>The wind and the pressure show the storms that make the swell. The wind is 33 feet above the sea, and the pressure is at sea level. Both come from NOAA's GFS weather model, which also drives the wave model on the same map. The two can come from different runs of GFS, so a storm and its waves may not match exactly. The report uses a point every 2 degrees, about 140 miles, and a step every 12 hours.</p>
+    <p>The colors are 10 mph steps, or 15 km/h with metric units. The lines join places with the same pressure, 4 millibars apart, or 8 on a phone. Where the lines are close together, the wind is strong. The arrows glide the way the wind blows, and faster in stronger wind. They stand still when your device asks for less motion.</p>
+    <p>For the North Pacific and for the South Pacific, the report marks up to three lows below 1,000 millibars and the strongest high above 1,020, where there is room.</p>
+    <p>The highest and lowest values fall between our points, so the real center of a storm can be deeper and windier than the map shows. A small storm, such as a hurricane, can look much weaker than it is. Do not use this map for safety.</p>
+    <h3 id="arrival">When a swell could reach Oahu</h3>
+    <p>Choose a place on the Pacific map, and the report draws the shortest way to Oahu. In deep water, a group of swell waves travels at 1.75 mph for each second of its period. A 15 second swell travels at 26 mph. From a storm 2,800 miles away, it needs 4.4 days. The report uses the period that the model gives for the storm waves that aim best at Oahu.</p>
+    <svg class="diagram" viewBox="0 0 360 172" role="img" aria-label="Days that a swell needs for 2,800 miles: 3.3 days at 20 seconds, 3.7 days at 18 seconds, 4.2 days at 16 seconds, 4.8 days at 14 seconds, 5.6 days at 12 seconds.">
+      <text x="0" y="12">Days for 2,800 miles, by period</text>
+      <text x="0" y="39" class="ink">20 s</text>
+      <rect x="36" y="26" width="140.3" height="18" rx="3" fill="var(--main)"/>
+      <text x="183.298" y="39" class="ink">3.3 days</text>
+      <text x="0" y="65" class="ink">18 s</text>
+      <rect x="36" y="52" width="155.9" height="18" rx="3" fill="var(--main)"/>
+      <text x="198.887" y="65" class="ink">3.7 days</text>
+      <text x="0" y="91" class="ink">16 s</text>
+      <rect x="36" y="78" width="175.4" height="18" rx="3" fill="var(--main)"/>
+      <text x="218.373" y="91" class="ink">4.2 days</text>
+      <text x="0" y="117" class="ink">14 s</text>
+      <rect x="36" y="104" width="200.4" height="18" rx="3" fill="var(--main)"/>
+      <text x="243.426" y="117" class="ink">4.8 days</text>
+      <text x="0" y="143" class="ink">12 s</text>
+      <rect x="36" y="130" width="233.8" height="18" rx="3" fill="var(--main)"/>
+      <text x="276.831" y="143" class="ink">5.6 days</text>
+      <path d="M36 22V158" stroke="var(--axis)"/>
+    </svg>
+    <p>A storm makes a mix of periods, and the longer ones arrive earlier. The time starts at the moment that the slider shows when you choose the place. A real storm moves and sends waves for days, so use the time as a guide.</p>
+    <p>The report also checks which way the waves travel. Near the center of a storm they turn in every direction, so it looks at the high waves within 500 miles and uses the ones that aim best at Oahu. High means at least 60% of the height at the place you chose.</p>
+    <p>Up to 30° off the line, it says that they head almost straight for Oahu. Up to 60° off, it says that they head to one side. Beyond 60°, or with land in the way, it gives no arrival time. It says when a continent or a large island is in the way, but it does not see small islands.</p>
+    <details>
+      <summary>How we tested this: 69% of the highest waves came within a day</summary>
+      <p>We checked this in the same wave model, from December 2025 to the middle of March 2026. It had 78 maps with waves of 25 ft or more in the North Pacific that aimed at Oahu, and many of them show the same storm. At the calculated time, the period near Oahu was typically within 0.8 seconds of the period at the storm. The highest waves typically came 17 hours from the calculated time, and more often before it than after it. In 69% of the maps, they came within a day of it. We did not check the South Pacific.</p>
+    </details>
   </section>
 
   <section id="normal">
@@ -792,8 +971,66 @@
     <p>The South and West buoys have less than 10 years of readings, so one unusual season counts for more there. The lists do not update by themselves. The script that makes them is <a href="https://github.com/mmorey/mdm-surf-forecast/blob/main/tools/normals.mjs">in the code</a>.</p>
     <h3>Big waves an hour</h3>
     <p>This is an estimate of how many single waves at the buoy are higher than a fixed height, from trough to crest. The North Shore counts waves over 6 ft, the West Side over 4 ft and the South Shore over 3 ft, all with periods of 10 seconds or longer. The East Side counts waves over 6 ft from 6 seconds, because its surf is mostly wind swell.</p>
-    <p>Single waves in open water follow a known pattern, the Rayleigh distribution. The number is the waves in an hour × e<sup>−2 × (fixed height ÷ significant height)²</sup>. We compared it with waves that we counted in the raw motion of each buoy, for 45 to 120 days. On average the estimate was 4% to 9% too high.</p>
-    <p><strong>What energy says about consistency.</strong> In the raw motion of the Waimea Bay buoy from November 2023 through February 2024, waves over 6 ft came much more often when the energy was high. But the wait for a set wave, meaning one that is big for that day, did not change: the longest wait in 2 hours was usually about 12 minutes, with little energy or a lot. So the report counts big waves and does not call a day consistent or inconsistent. The buoy is in open water, and the reef and the swell direction change what breaks at the beach.</p>
+    <p>Single waves in open water follow a known pattern, the <a href="https://en.wikipedia.org/wiki/Rayleigh_distribution">Rayleigh distribution</a>. The number is the waves in an hour × e<sup>−2 × (fixed height ÷ significant height)²</sup>. We compared it with waves that we counted in the raw motion of each buoy, for 45 to 120 days. On average the estimate was 4% to 9% too high.</p>
+    <details>
+      <summary>Why we do not call a day consistent</summary>
+      <p>In the raw motion of the Waimea Bay buoy from November 2023 through February 2024, waves over 6 ft came much more often when the energy was high. But the wait for a set wave, meaning one that is big for that day, did not change: the longest wait in 2 hours was usually about 12 minutes, with little energy or a lot. So the report counts big waves and does not call a day consistent or inconsistent. The buoy is in open water, and the reef and the swell direction change what breaks at the beach.</p>
+    </details>
+  </section>
+
+  <section id="tide">
+    <h2>How we show the tide</h2>
+    <p>NOAA predicts the time and height of each high and low tide at the tide station for each shore. We draw a smooth curve between them, so the heights in between are estimates.</p>
+    <svg class="diagram" viewBox="0 0 360 142" role="img" aria-label="NOAA gives the time and height of each high and low tide, shown as dots. A smooth curve joins them.">
+      <line x1="8" x2="352" y1="104" y2="104" stroke="var(--axis)"/>
+      <path d="M20 98L23.8 97.8L27.5 97.1L31.3 96.1L35 94.6L38.8 92.7L42.5 90.5L46.3 88L50 85.3L53.8 82.3L57.5 79.1L61.3 75.8L65 72.5L68.8 69.2L72.5 65.9L76.3 62.7L80 59.8L83.8 57L87.5 54.5L91.3 52.3L95 50.4L98.8 48.9L102.5 47.9L106.3 47.2L110 47L110 47L114 47.2L117.9 47.7L121.9 48.6L125.8 49.8L129.8 51.3L133.8 53.2L137.7 55.2L141.7 57.5L145.6 60L149.6 62.6L153.5 65.3L157.5 68L161.5 70.7L165.4 73.4L169.4 76L173.3 78.5L177.3 80.8L181.3 82.8L185.2 84.7L189.2 86.2L193.1 87.4L197.1 88.3L201 88.8L205 89L205 89L210.2 88.8L215.4 88.1L220.6 86.9L225.8 85.4L231 83.4L236.3 81.1L241.5 78.4L246.7 75.5L251.9 72.3L257.1 69L262.3 65.5L267.5 62L272.7 58.5L277.9 55L283.1 51.7L288.3 48.5L293.5 45.6L298.8 42.9L304 40.6L309.2 38.6L314.4 37.1L319.6 35.9L324.8 35.2L330 35" fill="none" stroke="var(--tide)" stroke-width="2"/>
+      <circle cx="20" cy="98" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="20" y="86" text-anchor="middle" class="ink" font-weight="600">Low</text>
+      <circle cx="110" cy="47" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="110" y="35" text-anchor="middle" class="ink" font-weight="600">High</text>
+      <circle cx="205" cy="89" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="205" y="77" text-anchor="middle" class="ink" font-weight="600">Low</text>
+      <circle cx="330" cy="35" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="330" y="23" text-anchor="middle" class="ink" font-weight="600">High</text>
+      <text x="8" y="120">Dots: predicted by NOAA. Line: our estimate.</text>
+      <text x="8" y="136">Zero: average of the lower daily low tides.</text>
+    </svg>
+    <p>Heights are in feet above the average of the lower daily low tides, which is the zero point on NOAA tide tables. A negative height is lower than that average.</p>
+    <p>These are predictions, not measurements. They leave out large surf and wind, which can raise the water at the beach.</p>
+  </section>
+
+  <section id="sun">
+    <h2>How we calculate sunrise and sunset</h2>
+    <p>Sunrise and sunset do not come from a data source. Your browser calculates them with the standard <a href="https://en.wikipedia.org/wiki/Sunrise_equation">sunrise equation</a>, which needs only the date and the location of the beach. This example is Waimea Bay on December 23, 2026.</p>
+    <svg class="diagram" viewBox="0 0 360 176" role="img" aria-label="The sun's path over Waimea Bay. It rises at 7:07 AM, is highest at 12:31 PM and sets at 5:55 PM. Sunrise and sunset are each 5 hours 24 minutes from the middle.">
+      <path d="M50 120Q180 -40 310 120" fill="none" stroke="var(--wind)" stroke-width="2.5"/>
+      <line x1="10" x2="350" y1="120" y2="120" stroke="var(--ink-2)"/>
+      <line x1="180" x2="180" y1="40" y2="120" stroke="var(--axis)" stroke-dasharray="3 4"/>
+      <circle cx="50" cy="120" r="7" fill="var(--wind)"/>
+      <circle cx="180" cy="40" r="7" fill="var(--wind)"/>
+      <circle cx="310" cy="120" r="7" fill="var(--wind)"/>
+      <text x="180" y="24" text-anchor="middle" class="ink" font-weight="600">Highest, 12:31 PM</text>
+      <text x="124" y="112" text-anchor="middle">5 h 24 min</text>
+      <text x="236" y="112" text-anchor="middle">5 h 24 min</text>
+      <text x="50" y="146" text-anchor="middle" class="ink" font-weight="600">Sunrise</text>
+      <text x="50" y="162" text-anchor="middle" class="ink">7:07 AM</text>
+      <text x="310" y="146" text-anchor="middle" class="ink" font-weight="600">Sunset</text>
+      <text x="310" y="162" text-anchor="middle" class="ink">5:55 PM</text>
+      <text x="180" y="140" text-anchor="middle">Horizon</text>
+    </svg>
+    <details>
+      <summary>Follow the four steps</summary>
+      <ol>
+        <li><strong>Find when the sun is highest.</strong> Hawaii's clocks are set for 150° west, but Waimea Bay is at 158.07° west. The sun takes 4 minutes to cross each degree, so it is highest about 32 minutes after noon. Earth's tilt and orbit shift that by up to about 16 minutes during the year. On this day they make it 1 minute earlier. The result is 12:31 PM.</li>
+        <li><strong>Find how far north or south the sun is.</strong> The date gives this. On December 23 the sun is over 23.4° south, close to its farthest point.</li>
+        <li><strong>Find how long the sun takes to reach the horizon.</strong> From the beach at 21.64° north, the sun turns through 81.1° between its highest point and the horizon. It turns 15° each hour, so that takes 5 hours 24 minutes.</li>
+        <li><strong>Count back and forward from the highest point.</strong> This gives sunrise at 7:07 AM and sunset at 5:55 PM.</li>
+      </ol>
+    </details>
+    <p>Sunrise is when the top edge of the sun appears, not its center. We count the sun as up until its center is 0.833° below a flat horizon. That allows for the size of the sun and for air that bends its light.</p>
+    <p><strong>First light and last light</strong> are the limits of civil twilight, when the center of the sun is 6° below the horizon. Between those times and the sun, a clear sky gives enough light to see without a lamp. In Hawaii, this lasts about 22 to 25 minutes. Clouds and hills can make it darker. The day pictures show it as a purple band.</p>
+    <p>We compared 96 times with the <a href="https://aa.usno.navy.mil/data/RS_OneDay">US Naval Observatory</a>: one day in each month of 2026, at all four beaches. The largest difference was 1.3 minutes. Hills are not included, so the sun can appear later or disappear earlier behind a ridge.</p>
+    <p>The bands in the charts run from sunrise to sunset.</p>
   </section>
 
   <section id="noaa">
@@ -852,208 +1089,63 @@
         </tbody>
       </table>
     </div>
-    <h3>The same hour, both ways</h3>
-    <p>This is Waimea Bay at 1:00 PM HST on December 23, 2026, the same time as the <a href="#example">worked example</a>. NOAA's numbers are from the forecast run that started at 8:00 AM.</p>
+    <details>
+      <summary>The same hour, both ways</summary>
+      <p>This is Waimea Bay at 1:00 PM HST on December 23, 2026, the same time as the <a href="#example">worked example</a>. NOAA's numbers are from the forecast run that started at 8:00 AM.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th></th><th>NOAA's forecast</th><th>Our split of the buoy reading</th></tr></thead>
+          <tbody>
+            <tr><td>Groundswell</td><td>6.3 ft at 15.7 s from 320°</td><td>7.7 ft at 16.7 s from 317°</td></tr>
+            <tr><td>Wind swell</td><td>2.9 ft at 8.7 s from 60°, and 2.6 ft at 9.1 s from 5°</td><td>3.6 ft at 9.1 s from 32°</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>NOAA's two wind swells combine to 3.8 ft from about 36°, which is close to our single one. Ours may be two swells blended together. The forecast is a prediction, so it does not prove that.</p>
+      <p>We cannot use NOAA's method on the buoy directly, because the buoy does not measure the full map. The map can be estimated, but an estimate can add false swells or blur real ones. The details here come from NOAA's <a href="https://github.com/NOAA-EMC/WW3/blob/develop/model/src/w3partmd.F90">published model code</a>.</p>
+    </details>
+  </section>
+
+  <p class="chapter">Accuracy and limits</p>
+
+  <section id="accuracy">
+    <h2>How accurate is it?</h2>
+    <p>These are the errors that we measured. Many of the tests cover one season or one year, so another year can be better or worse. Each name links to its section.</p>
     <div class="scroll">
-      <table>
-        <thead><tr><th></th><th>NOAA's forecast</th><th>Our split of the buoy reading</th></tr></thead>
+      <table class="facts">
+        <thead><tr><th>What</th><th>How close</th><th>Tested on</th></tr></thead>
         <tbody>
-          <tr><td>Groundswell</td><td>6.3 ft at 15.7 s from 320°</td><td>7.7 ft at 16.7 s from 317°</td></tr>
-          <tr><td>Wind swell</td><td>2.9 ft at 8.7 s from 60°, and 2.6 ft at 9.1 s from 5°</td><td>3.6 ft at 9.1 s from 32°</td></tr>
+          <tr><td><a href="#peaks">Swell peaks in the next 7 days</a></td><td>About 7 in 10 peaks at the buoy had a forecast peak within a day. Typically 6 hours off</td><td>142 peaks, May to December 2026</td></tr>
+          <tr><td><a href="#shores">South Shore wave height in the forecast</a></td><td>0.5 ft off on average, after our correction</td><td>117 forecasts, May to December 2026</td></tr>
+          <tr><td><a href="#map-heights">Heights on the maps of Oahu</a></td><td>0.6 to 0.7 ft off on average, mostly too low</td><td>1,334 readings in July, October and December 2026</td></tr>
+          <tr><td><a href="#power">Power on the maps of Oahu</a></td><td>Typically 0.9 times the power at the buoy, and 0.6 times on the South Shore</td><td>The same readings</td></tr>
+          <tr><td><a href="#power">Power on the Pacific map</a></td><td>Typically 1.1 times the power at the buoy</td><td>514 readings, December 2026</td></tr>
+          <tr><td><a href="#offshore">"On its way", North Shore</a></td><td>All 7 swells that it would have marked as new arrived</td><td>45 days to December 27, 2026</td></tr>
+          <tr><td><a href="#wrap">"On its way", East and West Sides</a></td><td>0.6 ft off on average</td><td>East 4,167 hours, West 5,854 hours, 2024 to 2025</td></tr>
+          <tr><td><a href="#samoa">"On its way", South Shore</a></td><td>13 of 14 peaks within a day, and 0.26 ft off on average</td><td>Summer 2026</td></tr>
+          <tr><td><a href="#arrival">Arrival time from the Pacific map</a></td><td>The highest waves came within a day in 69% of the maps</td><td>78 maps, winter 2025 to 2026, against the model and not a buoy</td></tr>
+          <tr><td><a href="#normal">Big waves an hour</a></td><td>4% to 9% too high on average</td><td>45 to 120 days at each buoy</td></tr>
+          <tr><td><a href="#sun">Sunrise and sunset</a></td><td>At most 1.3 minutes off</td><td>96 times in 2026</td></tr>
         </tbody>
       </table>
     </div>
-    <p>NOAA's two wind swells combine to 3.8 ft from about 36°, which is close to our single one. Ours may be two swells blended together. The forecast is a prediction, so it does not prove that.</p>
-    <p>We cannot use NOAA's method on the buoy directly, because the buoy does not measure the full map. The map can be estimated, but an estimate can add false swells or blur real ones. The details here come from NOAA's <a href="https://github.com/NOAA-EMC/WW3/blob/develop/model/src/w3partmd.F90">published model code</a>.</p>
+    <h3>What we did not test</h3>
+    <ul>
+      <li>The wind: on the maps, and in the forecast for the beach.</li>
+      <li>The surf heights of the National Weather Service.</li>
+      <li>The tide against a gauge. We show NOAA's predictions.</li>
+      <li>The periods on the maps of Oahu.</li>
+      <li>The South Pacific part of the Pacific map: its arrival times and its power.</li>
+      <li>The West Side in summer and fall, for the maps and the forecast peaks. We had buoy readings only from December 11.</li>
+    </ul>
   </section>
 
-  <section id="wind">
-    <h2>Offshore and onshore wind</h2>
-    <p>We compare the wind with the direction that the beach faces. Waimea Bay faces northwest, so there:</p>
-    <svg class="diagram" viewBox="0 0 360 262" role="img" aria-label="Compass for Waimea Bay, which faces northwest. Wind from the northwest is onshore, wind from the southeast is offshore, and the directions between are cross-shore.">
-      <path d="M180 128L83.9 88.2A104 104 0 0 1 140.2 31.9Z" fill="var(--wind)" fill-opacity="0.45" stroke="var(--surface)" stroke-width="2"/>
-      <text x="131.5" y="83.5" text-anchor="middle" class="ink" font-weight="600">Onshore</text>
-      <path d="M180 128L140.2 31.9A104 104 0 0 1 219.8 31.9Z" fill="var(--wind)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
-      <text x="180" y="57.4" text-anchor="middle" class="ink">Cross-</text>
-      <text x="180" y="72.4" text-anchor="middle" class="ink">onshore</text>
-      <path d="M180 128L83.9 167.8A104 104 0 0 1 83.9 88.2Z" fill="var(--wind)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
-      <text x="111.4" y="126" text-anchor="middle" class="ink">Cross-</text>
-      <text x="111.4" y="141" text-anchor="middle" class="ink">onshore</text>
-      <path d="M180 128L219.8 31.9A104 104 0 0 1 276.1 88.2Z" fill="var(--ink-2)" fill-opacity="0.15" stroke="var(--surface)" stroke-width="2"/>
-      <text x="228.5" y="77.5" text-anchor="middle" class="ink">Cross-</text>
-      <text x="228.5" y="92.5" text-anchor="middle" class="ink">shore</text>
-      <path d="M180 128L140.2 224.1A104 104 0 0 1 83.9 167.8Z" fill="var(--ink-2)" fill-opacity="0.15" stroke="var(--surface)" stroke-width="2"/>
-      <text x="131.5" y="174.5" text-anchor="middle" class="ink">Cross-</text>
-      <text x="131.5" y="189.5" text-anchor="middle" class="ink">shore</text>
-      <path d="M180 128L276.1 88.2A104 104 0 0 1 276.1 167.8Z" fill="var(--tide)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
-      <text x="248.6" y="126" text-anchor="middle" class="ink">Cross-</text>
-      <text x="248.6" y="141" text-anchor="middle" class="ink">offshore</text>
-      <path d="M180 128L219.8 224.1A104 104 0 0 1 140.2 224.1Z" fill="var(--tide)" fill-opacity="0.2" stroke="var(--surface)" stroke-width="2"/>
-      <text x="180" y="194.6" text-anchor="middle" class="ink">Cross-</text>
-      <text x="180" y="209.6" text-anchor="middle" class="ink">offshore</text>
-      <path d="M180 128L276.1 167.8A104 104 0 0 1 219.8 224.1Z" fill="var(--tide)" fill-opacity="0.45" stroke="var(--surface)" stroke-width="2"/>
-      <text x="228.5" y="180.5" text-anchor="middle" class="ink" font-weight="600">Offshore</text>
-      <text x="180" y="15.5" text-anchor="middle">N</text>
-      <text x="297" y="132.5" text-anchor="middle">E</text>
-      <text x="180" y="249.5" text-anchor="middle">S</text>
-      <text x="63" y="132.5" text-anchor="middle">W</text>
-      <text x="60" y="24" text-anchor="middle" class="ink">Sea</text>
-      <text x="306" y="240" text-anchor="middle" class="ink">Land</text>
-    </svg>
-    <ul>
-      <li><strong>Offshore:</strong> from the southeast. It blows from the land to the sea and usually makes waves cleaner.</li>
-      <li><strong>Cross-offshore:</strong> from the east or south.</li>
-      <li><strong>Cross-shore:</strong> from the northeast or southwest.</li>
-      <li><strong>Cross-onshore:</strong> from the north or west.</li>
-      <li><strong>Onshore:</strong> from the northwest. It blows from the sea to the land and usually makes waves messy.</li>
-    </ul>
-    <p>The other shores turn these directions to match their own beach. A beach on the same shore can face another way.</p>
-    <p>Each compass direction here covers 45°. The labels for the live wind use the direction at each station and the way the beach in the table faces. The wind at the beach can differ.</p>
-  </section>
-
-  <section id="sun">
-    <h2>How we calculate sunrise and sunset</h2>
-    <p>Sunrise and sunset do not come from a data source. Your browser calculates them with the standard <a href="https://en.wikipedia.org/wiki/Sunrise_equation">sunrise equation</a>, which needs only the date and the location of the beach. This example is Waimea Bay on December 23, 2026.</p>
-    <svg class="diagram" viewBox="0 0 360 176" role="img" aria-label="The sun's path over Waimea Bay. It rises at 7:07 AM, is highest at 12:31 PM and sets at 5:55 PM. Sunrise and sunset are each 5 hours 24 minutes from the middle.">
-      <path d="M50 120Q180 -40 310 120" fill="none" stroke="var(--wind)" stroke-width="2.5"/>
-      <line x1="10" x2="350" y1="120" y2="120" stroke="var(--ink-2)"/>
-      <line x1="180" x2="180" y1="40" y2="120" stroke="var(--axis)" stroke-dasharray="3 4"/>
-      <circle cx="50" cy="120" r="7" fill="var(--wind)"/>
-      <circle cx="180" cy="40" r="7" fill="var(--wind)"/>
-      <circle cx="310" cy="120" r="7" fill="var(--wind)"/>
-      <text x="180" y="24" text-anchor="middle" class="ink" font-weight="600">Highest, 12:31 PM</text>
-      <text x="124" y="112" text-anchor="middle">5 h 24 min</text>
-      <text x="236" y="112" text-anchor="middle">5 h 24 min</text>
-      <text x="50" y="146" text-anchor="middle" class="ink" font-weight="600">Sunrise</text>
-      <text x="50" y="162" text-anchor="middle" class="ink">7:07 AM</text>
-      <text x="310" y="146" text-anchor="middle" class="ink" font-weight="600">Sunset</text>
-      <text x="310" y="162" text-anchor="middle" class="ink">5:55 PM</text>
-      <text x="180" y="140" text-anchor="middle">Horizon</text>
-    </svg>
-    <ol>
-      <li><strong>Find when the sun is highest.</strong> Hawaii's clocks are set for 150° west, but Waimea Bay is at 158.07° west. The sun takes 4 minutes to cross each degree, so it is highest about 32 minutes after noon. Earth's tilt and orbit shift that by up to about 16 minutes during the year. On this day they make it 1 minute earlier. The result is 12:31 PM.</li>
-      <li><strong>Find how far north or south the sun is.</strong> The date gives this. On December 23 the sun is over 23.4° south, close to its farthest point.</li>
-      <li><strong>Find how long the sun takes to reach the horizon.</strong> From the beach at 21.64° north, the sun turns through 81.1° between its highest point and the horizon. It turns 15° each hour, so that takes 5 hours 24 minutes.</li>
-      <li><strong>Count back and forward from the highest point.</strong> This gives sunrise at 7:07 AM and sunset at 5:55 PM.</li>
-    </ol>
-    <p>Sunrise is when the top edge of the sun appears, not its center. We count the sun as up until its center is 0.833° below a flat horizon. That allows for the size of the sun and for air that bends its light.</p>
-    <p><strong>First light and last light</strong> are the limits of civil twilight, when the center of the sun is 6° below the horizon. Between those times and the sun, a clear sky gives enough light to see without a lamp. In Hawaii, this lasts about 22 to 25 minutes. Clouds and hills can make it darker. The day pictures show it as a purple band.</p>
-    <p>We compared 96 times with the <a href="https://aa.usno.navy.mil/data/RS_OneDay">US Naval Observatory</a>: one day in each month of 2026, at all four beaches. The largest difference was 1.3 minutes. Hills are not included, so the sun can appear later or disappear earlier behind a ridge.</p>
-    <p>The bands in the charts run from sunrise to sunset.</p>
-  </section>
-
-  <section id="tide">
-    <h2>How we show the tide</h2>
-    <p>NOAA predicts the time and height of each high and low tide at the tide station for each shore. We draw a smooth curve between them, so the heights in between are estimates.</p>
-    <svg class="diagram" viewBox="0 0 360 142" role="img" aria-label="NOAA gives the time and height of each high and low tide, shown as dots. A smooth curve joins them.">
-      <line x1="8" x2="352" y1="104" y2="104" stroke="var(--axis)"/>
-      <path d="M20 98L23.8 97.8L27.5 97.1L31.3 96.1L35 94.6L38.8 92.7L42.5 90.5L46.3 88L50 85.3L53.8 82.3L57.5 79.1L61.3 75.8L65 72.5L68.8 69.2L72.5 65.9L76.3 62.7L80 59.8L83.8 57L87.5 54.5L91.3 52.3L95 50.4L98.8 48.9L102.5 47.9L106.3 47.2L110 47L110 47L114 47.2L117.9 47.7L121.9 48.6L125.8 49.8L129.8 51.3L133.8 53.2L137.7 55.2L141.7 57.5L145.6 60L149.6 62.6L153.5 65.3L157.5 68L161.5 70.7L165.4 73.4L169.4 76L173.3 78.5L177.3 80.8L181.3 82.8L185.2 84.7L189.2 86.2L193.1 87.4L197.1 88.3L201 88.8L205 89L205 89L210.2 88.8L215.4 88.1L220.6 86.9L225.8 85.4L231 83.4L236.3 81.1L241.5 78.4L246.7 75.5L251.9 72.3L257.1 69L262.3 65.5L267.5 62L272.7 58.5L277.9 55L283.1 51.7L288.3 48.5L293.5 45.6L298.8 42.9L304 40.6L309.2 38.6L314.4 37.1L319.6 35.9L324.8 35.2L330 35" fill="none" stroke="var(--tide)" stroke-width="2"/>
-      <circle cx="20" cy="98" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
-      <text x="20" y="86" text-anchor="middle" class="ink" font-weight="600">Low</text>
-      <circle cx="110" cy="47" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
-      <text x="110" y="35" text-anchor="middle" class="ink" font-weight="600">High</text>
-      <circle cx="205" cy="89" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
-      <text x="205" y="77" text-anchor="middle" class="ink" font-weight="600">Low</text>
-      <circle cx="330" cy="35" r="5" fill="var(--tide)" stroke="var(--surface)" stroke-width="2"/>
-      <text x="330" y="23" text-anchor="middle" class="ink" font-weight="600">High</text>
-      <text x="8" y="120">Dots: predicted by NOAA. Line: our estimate.</text>
-      <text x="8" y="136">Zero: average of the lower daily low tides.</text>
-    </svg>
-    <p>Heights are in feet above the average of the lower daily low tides, which is the zero point on NOAA tide tables. A negative height is lower than that average.</p>
-    <p>These are predictions, not measurements. They leave out large surf and wind, which can raise the water at the beach.</p>
-  </section>
-
-  <section id="surf">
-    <h2>Surf height and warnings</h2>
-    <p>Swell height and surf height are different numbers. Swell height is for open water at the buoy. Surf height is the face of a breaking wave, from trough to crest, and it is often much larger.</p>
-    <p>Forecasters at the National Weather Service in Honolulu write the surf height forecast. There is one range for all the north-facing shores of Oahu, and one each for south, west and east, so a single beach can be smaller or larger. They say that waves larger than the range arrive from time to time. We show their numbers without any change.</p>
-    <p>The warnings at the top of the report include every active alert for the land around the beach in the table, so some can be about floods or wind.</p>
-    <p>Brown water advisories come from the Hawaii Department of Health. Rain washes dirt, sewage and other pollution into the sea, and the department posts an advisory for the places it affects. Its server does not let other websites read the advisories, so our helper on Cloudflare reads them every 30 minutes and passes them on. When that server is down, the report shows the last advisories for up to 24 hours, and says since when it has had no answer. When our helper does not answer, we get them from <a href="https://safetoswimhawaii.com/">Safe to Swim Hawaii</a>, an independent site. We sort them by shore from the place names. An advisory for a place that we do not know shows on every shore. No advisory does not mean that the water was tested. We do not show sewage spills or high bacteria counts.</p>
-  </section>
-
-  <section id="formulas">
-    <h2>The formulas in one place</h2>
-    <p>These are the formulas behind the numbers that we calculate. Each group links to the section that explains it.</p>
-    <h3>Fixed numbers</h3>
-    <div class="scroll">
-      <table>
-        <tbody>
-          <tr><td>Gravity</td><td>9.81 m/s²</td></tr>
-          <tr><td>Density of seawater</td><td>1,025 kg/m³</td></tr>
-          <tr><td>Radius of Earth</td><td>3,958.8 miles</td></tr>
-          <tr><td>1 metre</td><td>3.28084 ft</td></tr>
-          <tr><td>1 metre per second</td><td>2.23694 mph</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <h3>Swells at the buoy</h3>
-    <p>See <a href="#swells">How we find each swell</a>. The buoy gives a density and four direction numbers for each band, called a1, b1, a2 and b2.</p>
-    <ul>
-      <li><strong>Width of a band</strong> = from halfway to the band before it, to halfway to the band after it.</li>
-      <li><strong>Energy of a band</strong> = density × width. On the south and west buoys, each narrow band first gives its energy to the standard bands that it overlaps, in proportion to the overlap.</li>
-      <li><strong>Direction of a band</strong> = the angle whose cosine and sine are in proportion to a1 and b1.</li>
-      <li><strong>Direction of a swell</strong> = the angle of the point (sum of energy × cos(direction), sum of energy × sin(direction)).</li>
-      <li><strong>Height</strong> = 4 × √(sum of the energy of its bands).</li>
-      <li><strong>Wavelength</strong> = gravity × period² ÷ 2π, which is 1.56 × period² in metres.</li>
-      <li><strong>Energy in one wave</strong> = ⅛ × density of seawater × gravity × height² × wavelength.</li>
-      <li><strong>Several heights together</strong> = √(sum of height²).</li>
-      <li><strong>How strongly the waves agree on a direction</strong> = √(a1² + b1²), after we average a1 and b1 over the bands, weighted by energy.</li>
-    </ul>
-    <p>To separate two directions at the same period, we try every pair of directions in steps of 10° that are at least 70° apart. For each pair, we also try six values of the focus r, from 0.80 to 0.99. A swell from direction d should give a1 = r × cos(d), b1 = r × sin(d), a2 = r<sup>4</sup> × cos(2d) and b2 = r<sup>4</sup> × sin(2d). For each pair, we calculate the split of the energy that comes closest to the four measured numbers. We keep the pair with the smallest sum of squared differences. Then we split each band between the two directions with its own a1 and b1.</p>
-    <h3>Comparison with normal and big waves</h3>
-    <p>See <a href="#normal">How we compare with normal</a>.</p>
-    <ul>
-      <li><strong>Energy of all waves</strong> = the sum over all bands of the energy in one wave, each with its own height and period.</li>
-      <li><strong>Waves in an hour</strong> = 3,600 × √(sum of (band height ÷ band period)² ÷ sum of band height²), over the bands that count at that shore.</li>
-      <li><strong>Big waves in an hour</strong> = waves in an hour × e<sup>−2 × (fixed height)² ÷ (sum of band height²)</sup>. From 10 waves up, we round to the nearest 5.</li>
-    </ul>
-    <h3>Forecast</h3>
-    <p>See <a href="#shores">What we correct for each shore</a> and <a href="#outlook">How we find the swells in the next 7 days</a>.</p>
-    <ul>
-      <li><strong>Direction</strong> = the direction in NOAA's file + 180°.</li>
-      <li><strong>Corrected height</strong> = height × the part for its direction. Between two directions in a table, the part changes in a straight line.</li>
-      <li><strong>Corrected total</strong> = √(old total² − the sum of (old height² − new height²)).</li>
-      <li><strong>Strength for the swells in the next 7 days</strong> = √(sum of (height × period)²).</li>
-      <li><strong>Miss in the forecast check</strong> = average forecast height − average buoy height, over the hours of the last 24 that all of them have.</li>
-    </ul>
-    <h3>Travel time</h3>
-    <p>See <a href="#offshore">Swells on their way</a> and <a href="#maps">Waves and wind on the maps</a>.</p>
-    <ul>
-      <li><strong>Speed of a swell</strong> = gravity × period ÷ 4π, which is 1.75 mph × period. This is the speed of a group of waves in deep water.</li>
-      <li><strong>Distance between two places</strong> = 2 × radius of Earth × arcsin(√(sin²(Δlat ÷ 2) + cos(lat1) × cos(lat2) × sin²(Δlon ÷ 2))). This is the shortest way over a round Earth.</li>
-      <li><strong>Direction to a place</strong> = the angle whose sine and cosine are in proportion to sin(Δlon) × cos(lat2) and cos(lat1) × sin(lat2) − sin(lat1) × cos(lat2) × cos(Δlon).</li>
-      <li><strong>Arrival from the buoys northwest of Kauai</strong> = time of the reading + distance × cos(angle between the swell and the line to the shore) ÷ speed.</li>
-      <li><strong>Arrival from American Samoa or a storm</strong> = start + distance ÷ speed.</li>
-      <li><strong>Height from American Samoa at one hour</strong> = 50% × 4 × √(sum of the energy of the bands due then). For each band, we average the readings that are due within 3 hours of that hour.</li>
-      <li><strong>Land in the way</strong> on the Pacific map: we check the shortest way every 0.5°, except the 4° at each end. Two checks in a row on land mean that land is in the way.</li>
-    </ul>
-    <h3>Maps</h3>
-    <p>See <a href="#maps">Waves and wind on the maps</a> and <a href="#power">What wave power means</a>.</p>
-    <ul>
-      <li><strong>Power on the Pacific map</strong> = water density × gravity² × height² × 0.9 × period at the peak ÷ 64π, for the swell and for the wind waves, added together. In kilowatts per metre, that is 0.44 × height² × period, with the height in metres. A swell of 2 m at 15 seconds carries 26.5 kW/m.</li>
-      <li><strong>Power on the maps of Oahu</strong> = water density × gravity² × height² × 1.2 × average period ÷ 64π. In kilowatts per metre, that is 0.59 × height² × average period. Waves of 2 m with an average period of 10 seconds carry 23.5 kW/m.</li>
-      <li><strong>Wind speed on the maps of Oahu</strong> = √(east² + north²) × 2.236936, from meters a second to mph. East and north are the two parts of the wind in the model.</li>
-      <li><strong>Where the wind comes from</strong> = the angle whose sine and cosine are in proportion to −east and −north.</li>
-      <li><strong>Height and wind speed between the model's points</strong> = the average of the four points around the place, where a closer point counts more. Points on land do not count.</li>
-      <li><strong>Direction and period</strong> = the value at the nearest point. An average of two swells would belong to neither.</li>
-      <li><strong>Pressure lines</strong>: between two points, we take the pressure to change in a straight line.</li>
-      <li><strong>Marks</strong>: a second low must be more than 10° away from a deeper one. A second area of high waves must be more than 8° away from a higher one.</li>
-    </ul>
-    <h3>Wind, tide and sun</h3>
-    <p>See <a href="#wind">Offshore and onshore wind</a>, <a href="#tide">How we show the tide</a> and <a href="#sun">How we calculate sunrise and sunset</a>.</p>
-    <ul>
-      <li><strong>Side of the wind</strong> = the angle between the direction that the wind comes from and the direction that the beach faces, to the nearest 45°: 0° is onshore, 45° is cross-onshore, 90° is cross-shore, 135° is cross-offshore and 180° is offshore.</li>
-      <li><strong>Tide between a high and a low</strong> = first height + (second height − first height) × (1 − cos(180° × share of the time that has passed)) ÷ 2. For example, from a low of 0.0 ft at 4:00 PM to a high of 1.4 ft at 11:30 PM, the tide at 6:00 PM is 0.2 ft.</li>
-      <li><strong>Angle from the highest sun to sunrise or sunset</strong> = arccos((sin(h) − sin(latitude) × sin(d)) ÷ (cos(latitude) × cos(d))). Here d is how far north the sun is, and h is −0.833° for sunrise and sunset, or −6° for first and last light. Each 15° is one hour.</li>
-      <li><strong>How far north the sun is</strong>, with n as the days since noon UTC on January 1, 2000, corrected for the longitude: M = 357.5291° + 0.98560028° × n. C = 1.9148° × sin(M) + 0.02° × sin(2M) + 0.0003° × sin(3M). L = M + C + 282.9372°. Then d = arcsin(sin(L) × sin(23.44°)).</li>
-      <li><strong>Time of the highest sun</strong> = n + 0.0053 × sin(M) − 0.0069 × sin(2L), in days.</li>
-    </ul>
-    <h3>Which value we show for a time</h3>
-    <ul>
-      <li><strong>Maps</strong>: the nearest step of the model, for the waves and for the wind, at most 3 hours away on the maps of Oahu. We use the steps at 2, 5, 8 and 11 o'clock, in the morning and in the afternoon, so that every map shows the same hour.</li>
-      <li><strong>Swell on the Oahu page</strong>, when you move the slider: the nearest reading or forecast hour, at most 3 hours away.</li>
-      <li><strong>Wind</strong>, when you move the slider: the nearest station reading, at most 1.5 hours away. After that, the forecast.</li>
-    </ul>
+  <section id="check">
+    <h2>How we check the forecast</h2>
+    <p>NOAA keeps its earlier forecasts online. Each shore page loads the ones from 1, 3 and 5 days ago and draws them next to the wave height that the buoy measured. We leave out the groundswell that Oahu blocks, and lower the trade wind swell at the south shore, as we do for the current forecast.</p>
+    <p>Both sides are the significant wave height of all waves together, which is about the average of the highest third of the waves. CDIP calculates it from the energy that the buoy measures, and NOAA from the energy in its model. We compare them hour by hour, with the buoy reading nearest to each hour.</p>
+    <p>One difference remains. NOAA's model is too coarse to see Oahu, so it does not know that the island shelters a buoy from the trade wind waves. For the South Shore we lower those waves by a fixed part, which is right on average but not on every day. So that forecast can miss even when NOAA's forecast for the open ocean is good.</p>
+    <p>The table above the chart compares averages for the last 24 hours, because all three forecasts cover that time. "Too low" means that the forecast average was under the buoy average. An average can hide misses in both directions, so look at the chart too. One day is a small sample, so a good or bad day does not tell you how good NOAA's forecast usually is.</p>
   </section>
 
   <section id="surfline">
@@ -1086,6 +1178,199 @@
       <li>A small change in energy can split or join swells from one hour to the next.</li>
       <li>The report can miss a warning if a source does not load. Check the <a href="https://www.weather.gov/hfo/">National Weather Service in Honolulu</a> for surf warnings and the <a href="https://eha-cloud.doh.hawaii.gov/cwb/">Department of Health</a> for brown water before you go out.</li>
     </ul>
+  </section>
+
+  <p class="chapter">Reference</p>
+
+  <section id="sources">
+    <h2>Where the data comes from</h2>
+    <svg class="diagram" viewBox="0 0 360 270" role="img" aria-label="The five main data sources feed your browser, which finds the swells and draws the report.">
+      <rect x="1" y="2" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
+      <text x="12" y="22" class="ink" font-weight="600">CDIP buoy</text>
+      <text x="12" y="39">Wave energy</text>
+      <line x1="147" x2="187" y1="25" y2="84" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M187 84L179.7 79.6L185.7 75.6Z" fill="var(--ink-2)"/>
+      <rect x="1" y="56" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
+      <text x="12" y="76" class="ink" font-weight="600">NOAA wave model</text>
+      <text x="12" y="93">Swell forecast</text>
+      <line x1="147" x2="187" y1="79" y2="98" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M187 98L178.5 97.9L181.6 91.4Z" fill="var(--ink-2)"/>
+      <rect x="1" y="110" width="142" height="46" rx="8" fill="var(--air)" fill-opacity="0.12" stroke="var(--air)"/>
+      <text x="12" y="130" class="ink" font-weight="600">Weather Service</text>
+      <text x="12" y="147">Wind, surf, warnings</text>
+      <line x1="147" x2="187" y1="133" y2="116" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M187 116L181.3 122.3L178.5 115.7Z" fill="var(--ink-2)"/>
+      <rect x="1" y="164" width="142" height="46" rx="8" fill="var(--tide)" fill-opacity="0.12" stroke="var(--tide)"/>
+      <text x="12" y="184" class="ink" font-weight="600">NOAA tides</text>
+      <text x="12" y="201">High and low times</text>
+      <line x1="147" x2="187" y1="187" y2="130" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M187 130L185.5 138.4L179.6 134.2Z" fill="var(--ink-2)"/>
+      <rect x="1" y="218" width="142" height="46" rx="8" fill="var(--main)" fill-opacity="0.12" stroke="var(--main)"/>
+      <text x="12" y="238" class="ink" font-weight="600">PacIOOS model</text>
+      <text x="12" y="255">Waves near shore</text>
+      <line x1="147" x2="189" y1="241" y2="146" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M189 146L189.2 154.5L182.6 151.6Z" fill="var(--ink-2)"/>
+      <rect x="192" y="62" width="92" height="90" rx="8" fill="none" stroke="var(--ink-2)"/>
+      <text x="238" y="92" text-anchor="middle" class="ink" font-weight="600">Your browser</text>
+      <text x="238" y="112" text-anchor="middle">finds the</text>
+      <text x="238" y="128" text-anchor="middle">swells</text>
+      <line x1="288" x2="304" y1="107" y2="107" stroke="var(--ink-2)" stroke-width="1.5"/>
+      <path d="M304 107L296.3 110.6L296.3 103.4Z" fill="var(--ink-2)"/>
+      <rect x="308" y="82" width="51" height="50" rx="8" fill="none" stroke="var(--ink-2)"/>
+      <text x="333.5" y="111" text-anchor="middle" class="ink" font-weight="600">Report</text>
+    </svg>
+    <p>Everything on the report comes from free, public data. The Coastal Data Information Program (CDIP) at Scripps supplies the readings of the buoys near Oahu and in American Samoa. NOAA supplies the forecast, wind and tide, and the readings of two buoys northwest of Kauai. The Pacific Islands Ocean Observing System (PacIOOS) at the University of Hawaii supplies the waves and the wind on the maps, and USGS supplies the coastline photos. The Hawaii Department of Health posts the brown water advisories.</p>
+    <div class="scroll">
+      <table class="facts">
+        <thead><tr><th>What</th><th>Source</th><th>Updates</th></tr></thead>
+        <tbody>
+          <tr><td>Wave energy at each period</td><td>The CDIP buoy for each shore, from <a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/realtime/catalog.html">CDIP's live files</a></td><td>Every 30 minutes</td></tr>
+          <tr><td>Wave direction at each period</td><td>Same buoy and file</td><td>Every 30 minutes</td></tr>
+          <tr><td>Water temperature</td><td>Same buoy and file, near the surface</td><td>Every 30 minutes</td></tr>
+          <tr><td>Past wave heights and energy, for the comparison with normal</td><td><a href="https://thredds.cdip.ucsd.edu/thredds/catalog/cdip/archive/catalog.html">CDIP's archive</a> for each buoy</td><td>We saved these in December 2026</td></tr>
+          <tr><td>Swells on their way</td><td>NOAA buoys <a href="https://www.ndbc.noaa.gov/station_page.php?station=51101">51101</a> and <a href="https://www.ndbc.noaa.gov/station_page.php?station=51001">51001</a>, northwest of Kauai, and <a href="https://cdip.ucsd.edu/m/products/?stn=189p1">CDIP 189</a> in American Samoa. See <a href="#offshore">how</a></td><td>About every 30 minutes</td></tr>
+          <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
+          <tr><td>Moving waves, heights, periods and power on the maps of Oahu</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
+          <tr><td>Wind on the maps of Oahu</td><td>WRF wind forecasts of the University of Hawaii, through PacIOOS: <a href="https://www.pacioos.hawaii.edu/weather/model-wind-oahu/">Oahu</a>, then <a href="https://www.pacioos.hawaii.edu/weather/model-wind-hawaii/">Hawaii</a></td><td>Once a day</td></tr>
+          <tr><td>Wave heights, periods and power on the Pacific map</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-global/">PacIOOS global wave model</a> (WaveWatch III)</td><td>Once a day, at about 1:30 PM</td></tr>
+          <tr><td>Wind and pressure on the Pacific map</td><td>NOAA's weather model, the Global Forecast System (GFS), through <a href="https://pae-paha.pacioos.hawaii.edu/erddap/info/ncep_global/index.html">PacIOOS</a></td><td>Several times a day</td></tr>
+          <tr><td>Wind now</td><td>Two weather stations on land for each shore, from the National Weather Service</td><td>Every 6 minutes to every hour</td></tr>
+          <tr><td>Wind forecast, sky, air temperature and chance of rain</td><td>National Weather Service forecast for the map square at each beach</td><td>Several times a day</td></tr>
+          <tr><td>Surf height at the beach</td><td>National Weather Service <a href="https://api.weather.gov/products/types/SRF/locations/HFO/latest">Surf Zone Forecast for Hawaii</a></td><td>Two or three times a day</td></tr>
+          <tr><td>Warnings</td><td>National Weather Service active alerts for the land at each beach</td><td>When they change</td></tr>
+          <tr><td>Brown water advisories</td><td><a href="https://eha-cloud.doh.hawaii.gov/cwb/">Hawaii Department of Health</a></td><td>When they change</td></tr>
+          <tr><td>Tide</td><td>NOAA tide predictions for the nearest station on each shore</td><td>Calculated ahead of time</td></tr>
+          <tr><td>Sunrise and sunset</td><td>Calculated on this page from the date and the location of each beach. See <a href="#sun">how</a></td><td>Every time the page checks for new data</td></tr>
+          <tr><td>Coastline photos</td><td><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS The National Map</a> aerial photos, stored with these pages. The shore photos are cut out along the U.S. Census Bureau coastline, which also draws the Hawaiian islands on the map of "On its way" and Oahu on the swell compasses</td><td>Rarely</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details>
+      <summary>How the data reaches your browser, and how old it can be</summary>
+      <p>Your browser does the calculations itself. It loads the wind, tide, surf heights and surf warnings straight from these sources. For the buoys, the swell forecast, the maps and the brown water advisories, a small helper of ours on Cloudflare keeps a recent copy of the data, with the same values, so that the page opens faster.</p>
+      <p>A new buoy reading can show up to 10 minutes later that way, a new forecast or brown water advisory up to an hour later, and a new map a few hours later. When the helper does not answer, your browser asks the source itself.</p>
+      <p>NOAA does not let other websites read the files of the two buoys northwest of Kauai, so those come only through the helper.</p>
+      <p>The page checks for new data every 10 minutes, and when you pull down to refresh. The browser keeps the maps for 2 hours. When you open a page again within an hour, it shows the values from your last visit until the new ones arrive. Surf warnings always load fresh.</p>
+      <p>The Oahu page also loads the data for the four shores, so that they open faster. That is about 0.9 MB, at most every 30 minutes. It does not do this when your browser tells us that you want to save data. Safari and other browsers on an iPhone do not tell us.</p>
+      <p>After your first visit, the site also opens without a connection. It then shows the last report that your browser saved for that page, up to 24 hours old, and says when it is from. It never shows saved warnings.</p>
+    </details>
+    <h3 id="stations">Stations for each shore</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Shore</th><th>Buoy</th><th>Beach we compare with</th><th>Wind now</th><th>Tide</th></tr></thead>
+        <tbody>
+          <tr><td>North</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=106p1">CDIP 106</a>, NOAA 51201, off Waimea Bay</td><td>Waimea Bay, faces northwest</td><td><a href="https://api.weather.gov/stations/KFWH1/observations?limit=5">Kii</a>, 8 miles northeast, and <a href="https://api.weather.gov/stations/039HE/observations?limit=5">Mokuleia</a>, 12 miles west</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612668">Haleiwa</a>, 4 miles away</td></tr>
+          <tr><td>South</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=233p1">CDIP 233</a>, NOAA 51211, off the Pearl Harbor entrance</td><td>Waikiki, faces south-southwest</td><td><a href="https://api.weather.gov/stations/OOUH1/observations?limit=5">Honolulu Harbor</a>, 3 miles northwest, and <a href="https://api.weather.gov/stations/070HE/observations?limit=5">Portlock</a>, 7 miles east</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612340">Honolulu Harbor</a>, 3 miles away</td></tr>
+          <tr><td>West</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=238p1">CDIP 238</a>, NOAA 51212, off Barbers Point</td><td>Makaha, faces west-southwest</td><td><a href="https://api.weather.gov/stations/017HE/observations?limit=5">Waianae</a>, 3 miles southeast, and <a href="https://api.weather.gov/stations/MKRH1/observations?limit=5">Makua</a>, 4 miles north</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612482">Waianae</a>, 3 miles away</td></tr>
+          <tr><td>East</td><td><a href="https://cdip.ucsd.edu/m/products/?stn=098p1">CDIP 098</a>, NOAA 51202, off Mokapu Point</td><td>Kailua, faces east-northeast</td><td><a href="https://api.weather.gov/stations/BELH1/observations?limit=5">Bellows</a>, 2 miles southeast, and <a href="https://api.weather.gov/stations/065HE/observations?limit=5">Makapuu</a>, 8 miles southeast</td><td><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=1612376">Waimanalo</a>, 5 miles away</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The buoy for the west side floats off Barbers Point, at the south end of that coast, about 12 miles from Makaha. It also picks up swells from the south that can miss Makaha.</p>
+    <p>The buoys have no wind sensor, so the live wind comes from stations on land. Wind at the beach can be different, because the land shelters some spots more than others.</p>
+    <p>The swell compasses and the wind chart use the first wind station in the table. For the current time, the compasses show the wind at that station, and use the forecast for the beach only when the reading is missing or more than 3 hours old. In the wind chart, the line can jump where the measured wind ends and the forecast begins.</p>
+    <p class="muted">Data provided by PacIOOS (<a href="https://www.pacioos.org">www.pacioos.org</a>), which is a part of the U.S. Integrated Ocean Observing System (IOOS®), funded in part by NOAA Awards #NA21NOS0120091 and #NA26NOSX012C0015.</p>
+  </section>
+
+  <section id="formulas">
+    <h2>The formulas in one place</h2>
+    <p>These are the formulas behind the numbers that we calculate. Open a group to see its formulas. Each group links to the section that explains it.</p>
+    <details>
+      <summary>Fixed numbers</summary>
+      <div class="scroll">
+        <table>
+          <tbody>
+            <tr><td>Gravity</td><td>9.81 m/s²</td></tr>
+            <tr><td>Density of seawater</td><td>1,025 kg/m³</td></tr>
+            <tr><td>Radius of Earth</td><td>3,958.8 miles</td></tr>
+            <tr><td>1 meter</td><td>3.28084 ft</td></tr>
+            <tr><td>1 meter per second</td><td>2.23694 mph</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <details>
+      <summary>Swells at the buoy</summary>
+      <p>See <a href="#swells">How we find each swell</a>. The buoy gives a density and four direction numbers for each band, called a1, b1, a2 and b2.</p>
+      <ul>
+        <li><strong>Width of a band</strong> = from halfway to the band before it, to halfway to the band after it.</li>
+        <li><strong>Energy of a band</strong> = density × width. On the south and west buoys, each narrow band first gives its energy to the standard bands that it overlaps, in proportion to the overlap.</li>
+        <li><strong>Direction of a band</strong> = the angle whose cosine and sine are in proportion to a1 and b1.</li>
+        <li><strong>Direction of a swell</strong> = the angle of the point (sum of energy × cos(direction), sum of energy × sin(direction)).</li>
+        <li><strong>Height</strong> = 4 × √(sum of the energy of its bands).</li>
+        <li><strong>Wavelength</strong> = gravity × period² ÷ 2π, which is 1.56 × period² in meters.</li>
+        <li><strong>Energy in one wave</strong> = ⅛ × density of seawater × gravity × height² × wavelength.</li>
+        <li><strong>Several heights together</strong> = √(sum of height²).</li>
+        <li><strong>How strongly the waves agree on a direction</strong> = √(a1² + b1²), after we average a1 and b1 over the bands, weighted by energy.</li>
+      </ul>
+      <p>To separate two directions at the same period, we try every pair of directions in steps of 10° that are at least 70° apart. For each pair, we also try six values of the focus r, from 0.80 to 0.99. A swell from direction d should give a1 = r × cos(d), b1 = r × sin(d), a2 = r<sup>4</sup> × cos(2d) and b2 = r<sup>4</sup> × sin(2d). For each pair, we calculate the split of the energy that comes closest to the four measured numbers. We keep the pair with the smallest sum of squared differences. Then we split each band between the two directions with its own a1 and b1.</p>
+    </details>
+    <details>
+      <summary>Comparison with normal and big waves</summary>
+      <p>See <a href="#normal">How we compare with normal</a>.</p>
+      <ul>
+        <li><strong>Energy of all waves</strong> = the sum over all bands of the energy in one wave, each with its own height and period.</li>
+        <li><strong>Waves in an hour</strong> = 3,600 × √(sum of (band height ÷ band period)² ÷ sum of band height²), over the bands that count at that shore.</li>
+        <li><strong>Big waves in an hour</strong> = waves in an hour × e<sup>−2 × (fixed height)² ÷ (sum of band height²)</sup>. From 10 waves up, we round to the nearest 5.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Forecast</summary>
+      <p>See <a href="#shores">What we correct for each shore</a> and <a href="#outlook">How we find the swells in the next 7 days</a>.</p>
+      <ul>
+        <li><strong>Direction</strong> = the direction in NOAA's file + 180°.</li>
+        <li><strong>Corrected height</strong> = height × the part for its direction. Between two directions in a table, the part changes in a straight line.</li>
+        <li><strong>Corrected total</strong> = √(old total² − the sum of (old height² − new height²)).</li>
+        <li><strong>Strength for the swells in the next 7 days</strong> = √(sum of (height × period)²).</li>
+        <li><strong>Miss in the forecast check</strong> = average forecast height − average buoy height, over the hours of the last 24 that all of them have.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Travel time</summary>
+      <p>See <a href="#offshore">Swells on their way</a> and <a href="#arrival">When a swell could reach Oahu</a>.</p>
+      <ul>
+        <li><strong>Speed of a swell</strong> = gravity × period ÷ 4π, which is 1.75 mph × period. This is the speed of a group of waves in deep water.</li>
+        <li><strong>Distance between two places</strong> = 2 × radius of Earth × arcsin(√(sin²(Δlat ÷ 2) + cos(lat1) × cos(lat2) × sin²(Δlon ÷ 2))). This is the shortest way over a round Earth.</li>
+        <li><strong>Direction to a place</strong> = the angle whose sine and cosine are in proportion to sin(Δlon) × cos(lat2) and cos(lat1) × sin(lat2) − sin(lat1) × cos(lat2) × cos(Δlon).</li>
+        <li><strong>Arrival from the buoys northwest of Kauai</strong> = time of the reading + distance × cos(angle between the swell and the line to the shore) ÷ speed.</li>
+        <li><strong>Arrival from American Samoa or a storm</strong> = start + distance ÷ speed.</li>
+        <li><strong>Height from American Samoa at one hour</strong> = 50% × 4 × √(sum of the energy of the bands due then). For each band, we average the readings that are due within 3 hours of that hour.</li>
+        <li><strong>Land in the way</strong> on the Pacific map: we check the shortest way every 0.5°, except the 4° at each end. Two checks in a row on land mean that land is in the way.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Maps</summary>
+      <p>See <a href="#maps">Waves on the maps of Oahu</a>, <a href="#map-wind">Wind on the maps of Oahu</a>, <a href="#pacific">The Pacific map</a> and <a href="#power">What wave power means</a>.</p>
+      <ul>
+        <li><strong>Power on the Pacific map</strong> = water density × gravity² × height² × 0.9 × period at the peak ÷ 64π, for the swell and for the wind waves, added together. In kilowatts per meter, that is 0.44 × height² × period, with the height in meters. A swell of 2 m at 15 seconds carries 26.5 kW/m.</li>
+        <li><strong>Power on the maps of Oahu</strong> = water density × gravity² × height² × 1.2 × average period ÷ 64π. In kilowatts per meter, that is 0.59 × height² × average period. Waves of 2 m with an average period of 10 seconds carry 23.5 kW/m.</li>
+        <li><strong>Wind speed on the maps of Oahu</strong> = √(east² + north²) × 2.236936, from meters a second to mph. East and north are the two parts of the wind in the model.</li>
+        <li><strong>Where the wind comes from</strong> = the angle whose sine and cosine are in proportion to −east and −north.</li>
+        <li><strong>Height and wind speed between the model's points</strong> = the average of the four points around the place, where a closer point counts more. Points on land do not count.</li>
+        <li><strong>Direction and period</strong> = the value at the nearest point. An average of two swells would belong to neither.</li>
+        <li><strong>Pressure lines</strong>: between two points, we take the pressure to change in a straight line.</li>
+        <li><strong>Marks</strong>: a second low must be more than 10° away from a deeper one. A second area of high waves must be more than 8° away from a higher one.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Wind, tide and sun</summary>
+      <p>See <a href="#wind">Offshore and onshore wind</a>, <a href="#tide">How we show the tide</a> and <a href="#sun">How we calculate sunrise and sunset</a>.</p>
+      <ul>
+        <li><strong>Side of the wind</strong> = the angle between the direction that the wind comes from and the direction that the beach faces, to the nearest 45°: 0° is onshore, 45° is cross-onshore, 90° is cross-shore, 135° is cross-offshore and 180° is offshore.</li>
+        <li><strong>Tide between a high and a low</strong> = first height + (second height − first height) × (1 − cos(180° × share of the time that has passed)) ÷ 2. For example, from a low of 0.0 ft at 4:00 PM to a high of 1.4 ft at 11:30 PM, the tide at 6:00 PM is 0.2 ft.</li>
+        <li><strong>Angle from the highest sun to sunrise or sunset</strong> = arccos((sin(h) − sin(latitude) × sin(d)) ÷ (cos(latitude) × cos(d))). Here d is how far north the sun is, and h is −0.833° for sunrise and sunset, or −6° for first and last light. Each 15° is one hour.</li>
+        <li><strong>How far north the sun is</strong>, with n as the days since noon UTC on January 1, 2000, corrected for the longitude: M = 357.5291° + 0.98560028° × n. C = 1.9148° × sin(M) + 0.02° × sin(2M) + 0.0003° × sin(3M). L = M + C + 282.9372°. Then d = arcsin(sin(L) × sin(23.44°)).</li>
+        <li><strong>Time of the highest sun</strong> = n + 0.0053 × sin(M) − 0.0069 × sin(2L), in days.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Which value we show for a time</summary>
+      <ul>
+        <li><strong>Maps</strong>: the nearest step of the model, for the waves and for the wind, at most 3 hours away on the maps of Oahu. We use the steps at 2, 5, 8 and 11 o'clock, in the morning and in the afternoon, so that every map shows the same hour.</li>
+        <li><strong>Swell on the Oahu page</strong>, when you move the slider: the nearest reading or forecast hour, at most 3 hours away.</li>
+        <li><strong>Wind</strong>, when you move the slider: the nearest station reading, at most 1.5 hours away. After that, the forecast.</li>
+      </ul>
+    </details>
   </section>
   <footer class="muted">
     <p><a href="https://oahuswell.com/">Oahu Swell</a> was created by <a href="https://matthewmorey.com/">Matthew Morey</a> and is <a href="https://github.com/mmorey/mdm-surf-forecast">open source</a>.</p>

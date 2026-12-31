@@ -63,7 +63,7 @@
     </div>
   <div class="coasts" id="coasts"></div>
   <section>
-    <h2 id="ocean-title">Waves across the Pacific</h2>
+    <div class="titled"><h2 id="ocean-title">Waves across the Pacific</h2><a class="how" href="method.html#pacific" aria-label="How this works: the Pacific map" title="How this works">?</a></div>
     <div class="map-frame">
       <div class="map ocean" id="ocean"></div>
     </div>
@@ -75,7 +75,7 @@
     <p class="muted" id="ocean-label"></p>
     <p class="muted" id="ocean-note">The curved lines move and bend the way the strongest waves travel. The white dots mark the highest waves.</p>
     <div id="ocean-track" hidden>
-      <h3>When could a swell reach Oahu?</h3>
+      <div class="titled"><h3>When could a swell reach Oahu?</h3><a class="how" href="method.html#arrival" aria-label="How this works: When could a swell reach Oahu?" title="How this works">?</a></div>
       <p class="muted">Tap the map, or choose the highest waves. Then move the slider to follow the swell.</p>
       <div class="picks"><span id="track-picks"></span><button type="button" id="track-clear" hidden>Clear</button></div>
       <div id="track" role="status" hidden>
@@ -197,7 +197,7 @@ function showView() {
   SMALL.mark(view);
   labels.setAttribute("aria-label", `${name} around the island, with the ${model === "wind" ? "wind" : "waves"} at each spot`);
   $("map-note").textContent = `${note()} Select a spot to open its shore.`;
-  $("map-more").replaceChildren(...moreOn(view));
+  $("map-more").replaceChildren(...moreOn(view, view === "wind" ? "map-wind" : "maps"));
 }
 
 let data, picked = null;

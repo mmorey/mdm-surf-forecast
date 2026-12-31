@@ -235,7 +235,7 @@ function drawStorms(step, t) {
 function showOceanView() {
   const { title, scale, note } = VIEWS[view];
   $("ocean-title").textContent = title;
-  $("ocean-note").replaceChildren(note(), ...moreOn(view));
+  $("ocean-note").replaceChildren(note(), ...(view === "power" ? moreOn(view) : []));
   SMALL.mark(view);
   showScale($("ocean-scale"), scale);
 }

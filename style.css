@@ -122,11 +122,29 @@ nav.contents { padding: 20px 20px 12px; margin-bottom: 16px; border-radius: 12px
 @media (min-width: 1100px) {
   .prose:has(> .contents) { display: grid; grid-template-columns: 230px minmax(0, 1fr); column-gap: 32px; max-width: 1022px; }
   .prose:has(> .contents) > * { grid-column: 2; }
-  .prose > nav.contents { grid-column: 1; grid-row: 1 / span 30; align-self: start; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; margin: 0; padding: 0; background: none; font-size: 14px; }
+  .prose > nav.contents { grid-column: 1; grid-row: 1 / span 60; align-self: start; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; margin: 0; padding: 0; background: none; font-size: 14px; }
   nav.contents a { min-height: 32px; color: var(--ink-2); }
   nav.contents a:is([aria-current], :hover) { color: var(--ink); }
   #contents-button { display: none; }
 }
+.titled { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.how { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--axis); border-radius: 50%; color: var(--ink-2); font-size: 13px; font-weight: 600; line-height: 1; text-decoration: none; }
+/* A finger needs more room than the circle shows. */
+.how::after { content: ""; position: absolute; inset: -11px; }
+.how:hover { color: var(--ink); border-color: var(--ink-2); }
+.prose > .chapter { margin: 28px 0 12px; font-size: 22px; font-weight: 600; line-height: 1.2; }
+.contents .chapter { padding: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.prose h3[id] { scroll-margin-top: 16px; }
+.prose details { border-block: 1px solid var(--grid); }
+.prose section > details + details { margin-top: -1px; }
+.prose summary { padding: 10px 0; font-size: 15px; font-weight: 600; }
+.prose details[open] { padding-bottom: 14px; }
+.prose details > :nth-child(2) { margin-top: 0; }
+.facts th:first-child { width: 30%; }
+.words dt { font-weight: 600; }
+.words dd { margin: 0 0 10px; }
+@media (min-width: 600px) { .words { display: grid; grid-template-columns: 110px 1fr; gap: 10px 16px; } .words dd { margin: 0; } }
+@media (max-width: 480px) { .prose td, .prose th { padding-right: 8px; } #sources td { hyphens: auto; } .diagram .small { font-size: 11px; } }
 .powers td { text-align: center; padding: 8px 4px; border: 2px solid var(--surface); border-radius: 6px; }
 .powers th:not(:first-child) { text-align: center; padding-right: 0; }
 .tight .total td { font-weight: 600; }
@@ -218,16 +236,16 @@ details .readings p { margin-top: 0; }
 .readings > #energy { grid-area: 2 / 1 / auto / span 2; max-width: none; margin-top: 12px; }
 .readings .row { grid-template-columns: 18px 56px 40px 88px minmax(0, 1fr); min-height: 28px; }
 .readings .arrow { width: 18px; height: 18px; }
-#wind { display: grid; grid-template-columns: auto 18px auto 1fr; align-content: start; column-gap: 10px; }
-#wind > * { grid-column: 1 / -1; }
-#wind .row { grid-template-columns: subgrid; align-content: start; row-gap: 0; min-height: 48px; }
-#wind .row > p { grid-column: 1 / -1; font-size: 13px; }
-#wind .row > .arrow ~ :not(p) { white-space: nowrap; }
-#offshore { display: grid; align-content: start; gap: 8px; min-height: 108px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+div#wind { display: grid; grid-template-columns: auto 18px auto 1fr; align-content: start; column-gap: 10px; }
+div#wind > * { grid-column: 1 / -1; }
+div#wind .row { grid-template-columns: subgrid; align-content: start; row-gap: 0; min-height: 48px; }
+div#wind .row > p { grid-column: 1 / -1; font-size: 13px; }
+div#wind .row > .arrow ~ :not(p) { white-space: nowrap; }
+div#offshore { display: grid; align-content: start; gap: 8px; min-height: 108px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .ahead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 12px 24px; align-items: start; margin-top: 8px; }
-.ahead > #offshore { order: -1; }
+.ahead > div#offshore { order: -1; }
 #route { display: block; width: 100%; aspect-ratio: 360 / 200; border-radius: 8px; background: var(--sea); }
-@media (max-width: 960px) { .ahead { grid-template-columns: minmax(0, 1fr); } .ahead > #offshore { order: 0; } }
+@media (max-width: 960px) { .ahead { grid-template-columns: minmax(0, 1fr); } .ahead > div#offshore { order: 0; } }
 #route .land { fill: color-mix(in srgb, var(--land), var(--ink) 18%); stroke: var(--axis); stroke-width: 0.5px; }
 #route .way { fill: none; stroke: var(--ink-2); stroke-width: 1.5px; stroke-dasharray: 3 4; }
 #route .equator { stroke: var(--axis); }
@@ -243,8 +261,8 @@ details .readings p { margin-top: 0; }
 .rows-ahead .arrow { width: 18px; height: 18px; }
 .rows-ahead .row > :nth-child(5):last-child { grid-column: 5 / -1; }
 .rows-ahead .row > :last-child { font-weight: 600; }
-#swells .readout { min-height: 0; margin-top: 4px; font-size: 14px; }
-#swells b { color: var(--ink); font-weight: 600; }
+div#swells .readout { min-height: 0; margin-top: 4px; font-size: 14px; }
+div#swells b { color: var(--ink); font-weight: 600; }
 .map { position: relative; color-scheme: dark; border-radius: 8px; overflow: hidden; background: var(--ocean); }
 .map text { fill: #fff; stroke: #0b1a30; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; font-size: 13px; }
 .map > * { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -402,4 +420,4 @@ details p { margin-top: 10px; font-size: 15px; }
     #contents-box { margin-bottom: 28px; }
   }
 }
-@media (max-width: 359px) { h1 { font-size: 21px; } .now { grid-template-columns: auto minmax(0, 1fr); } .now strong { font-size: 21px; } .tide-curve { width: 36px; height: 21px; } #swells .row, .rows .row { grid-template-columns: 18px 52px 34px 76px minmax(0, 1fr); gap: 4px; } .rows-ahead { column-gap: 5px; font-size: 13px; } .rows-ahead .arrow { display: none; } .coast .swell .muted { white-space: normal; } }
+@media (max-width: 359px) { h1 { font-size: 21px; } .now { grid-template-columns: auto minmax(0, 1fr); } .now strong { font-size: 21px; } .tide-curve { width: 36px; height: 21px; } div#swells .row, .rows .row { grid-template-columns: 18px 52px 34px 76px minmax(0, 1fr); gap: 4px; } .rows-ahead { column-gap: 5px; font-size: 13px; } .rows-ahead .arrow { display: none; } .coast .swell .muted { white-space: normal; } }

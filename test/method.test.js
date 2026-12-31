@@ -49,3 +49,10 @@ test("the table of wave power matches the code and the colors of the maps", () =
     assert.equal(color, colorOf(Math.log2(kw), COAST_POWER), `${feet} ft at ${periods[i]} s`);
   }
 });
+
+test("the report pages link to sections of the method page that exist", () => {
+  const read = name => readFileSync(new URL(`../${name}`, import.meta.url), "utf8"), page = read("method.html");
+  const wanted = ["index.html", "shore.html", "js/views.js", "method.html"].flatMap(name => [...read(name).matchAll(name === "method.html" ? /href="#([\w-]+)"/g : /method\.html[^"`#\s]*#([\w-]+)/g)].map(m => m[1]));
+  assert.ok(wanted.length > 40);
+  for (const id of wanted) assert.ok(page.includes(`id="${id}"`), id);
+});

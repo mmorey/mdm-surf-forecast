@@ -51,7 +51,7 @@
     <div id="warnings"></div>
   </details>
   <section>
-    <h2>Right now</h2>
+    <div class="titled"><h2>Right now</h2><a class="how" href="method.html#swells" aria-label="How this works: Right now" title="How this works">?</a></div>
     <div class="now">
       <div id="now-surf"></div>
       <div id="now-tide"></div>
@@ -77,14 +77,14 @@
     </details>
   </section>
   <section id="on-its-way">
-    <h2>On its way</h2>
+    <div class="titled"><h2>On its way</h2><a class="how" href="method.html#offshore" aria-label="How this works: On its way" title="How this works">?</a></div>
     <div class="ahead">
       <svg id="route" viewBox="0 0 360 200" role="img"></svg>
       <div id="offshore"></div>
     </div>
   </section>
   <section>
-    <h2>Next 7 days</h2>
+    <div class="titled"><h2>Next 7 days</h2><a class="how" href="method.html#outlook" aria-label="How this works: Next 7 days" title="How this works">?</a></div>
     <p class="muted" id="cycle"></p>
     <div class="days" id="days"></div>
     <div class="events" id="events"></div>
@@ -92,7 +92,7 @@
     <details id="surf-outlook" hidden><summary>Human forecaster's outlook</summary><div></div></details>
   </section>
   <section>
-    <h2>Map and charts</h2>
+    <div class="titled"><h2>Map and charts</h2><a class="how" href="method.html#read" aria-label="How this works: Map and charts" title="How this works">?</a></div>
     <p class="muted">The last 2 days and the next 7. Move the slider or drag across a chart. The map, the compass and the charts follow. The bands show daylight.</p>
     <div class="time stick" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
@@ -109,7 +109,7 @@
     <p class="muted">Tap the map to see its values.<span id="map-more"></span></p>
     <p class="muted" id="map-note"></p>
     <div class="linked">
-      <h3>Swell compass</h3>
+      <div class="titled"><h3>Swell compass</h3><a class="how" href="method.html#compasses" aria-label="How this works: Swell compass" title="How this works">?</a></div>
       <p class="muted">The lines roll in from where each swell comes from. Longer rows and thicker lines have more energy, and wider gaps are longer periods. The purple arrow points the way the wind blows. Swells are at the buoy.</p>
       <div class="compass">
         <svg class="dial" id="compass" viewBox="-160 -162 320 324" role="img"></svg>
@@ -136,7 +136,7 @@
     </div>
   </section>
   <section>
-    <h2>How good was the forecast?</h2>
+    <div class="titled"><h2>How good was the forecast?</h2><a class="how" href="method.html#check" aria-label="How this works: How good was the forecast?" title="How this works">?</a></div>
     <p class="muted">Significant wave height at the buoy, and what NOAA's earlier forecasts said for the same hours. It is about the average of the highest third of the waves. One day is a small sample.</p>
     <table class="check" id="check-table" hidden>
       <thead><tr><th>Mean of the last 24 hours</th><th>Significant height</th><th>Forecast was</th></tr></thead>
@@ -915,7 +915,7 @@ function showView() {
   showScale($("scale"), VIEWS[view].scale);
   SMALL.mark(view);
   $("map-note").textContent = `${photoProblem}${VIEWS[view].note()} The model reaches about 6 days ahead.`;
-  $("map-more").replaceChildren(...moreOn(view));
+  $("map-more").replaceChildren(...moreOn(view, view === "wind" ? "map-wind" : "maps"));
 }
 
 function lineKey({ color, dash }) {
@@ -989,7 +989,7 @@ if (!shore.offshore_share && !shore.samoa_share) $("on-its-way").remove();
 holdWarnings();
 placeTimeline();
 showView();
-for (const link of $("method").children) link.search = location.search;
+for (const link of document.querySelectorAll('a[href^="method.html"]')) link.search = location.search;
 $("wind-note").textContent = `Measured at ${shore.winds[0].name}, then the forecast for ${shore.beach.name}`;
 $("tide-note").textContent = `Predicted height at ${shore.tide.name}.`;
 addEventListener("unitschange", () => {

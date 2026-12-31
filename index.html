@@ -100,14 +100,14 @@
 </main>
 <script type="module">
 import { $, arrow, capital, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, placeTimeline, point, problemsOf, sec, shoreWind, showDays, showWarnings, svg, swellName } from "./js/page.js";
-import { paintBands, showScale } from "./js/bands.js";
+import { coastPowerColor, paintBands, showScale } from "./js/bands.js";
 import { moveMarks } from "./js/crests.js";
 import { pacificTimes, refreshPacific, showPacificAt, startPacific } from "./js/pacific.js";
 import { SHORES } from "./js/shores.js";
 import "./js/settings.js";
 import { ISLAND } from "./js/origins.js";
 import { joinWarnings, loadAll, overviewSources, preloadShores, timeSources } from "./js/sources.js";
-import { heightRange, heightText, isMetric, speedText } from "./js/units.js";
+import { heightRange, heightText, isMetric, powerText, speedText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
 import { keepView, keptView, layerAt, moreOn, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
 import { surfAt } from "./js/days.js";
@@ -260,9 +260,9 @@ function surfNow({ periods }) {
 }
 
 const SWELL_WITHIN = 3 * 36e5;
-function swellsAt(key, t) {
+function buoyAt(key, t) {
   const moment = nearest(moments({ buoy: times?.[`${key}_buoy`], forecast: times?.[`${key}_forecast`] }), t);
-  return moment && Math.abs(moment.t - t) <= SWELL_WITHIN ? moment.swells : null;
+  return moment && Math.abs(moment.t - t) <= SWELL_WITHIN ? moment : null;
 }
 
 function showCoasts() {
@@ -285,13 +285,23 @@ function showCoasts() {
     const { low, high, day, half } = period;
     return cell("Surf", "", [heightRange(low, high), halfDay(day, half)], [heightRange(low, high, "–"), ""]);
   };
+  const wavesOf = key => picked == null ? data[`${key}_buoy`]?.history.at(-1) : buoyAt(key, picked);
+  const noWaves = (label, key) => none(label, `${key}_buoy`, ...(picked == null ? [] : [`${key}_forecast`]));
   const swellCell = key => {
-    const swells = picked == null ? data[`${key}_buoy`]?.swells : swellsAt(key, picked);
-    if (!swells) return none("Swell", `${key}_buoy`, ...(picked == null ? [] : [`${key}_forecast`]));
+    const swells = wavesOf(key)?.swells;
+    if (!swells) return noWaves("Swell", key);
     const swell = swells.filter(s => s.kind !== "chop").reduce((a, b) => !a || b.energy > a.energy ? b : a, null);
     if (!swell) return cell("Swell", "", ["Flat", "No swell, only chop"], ["Flat", ""]);
     return cell("Swell", arrow(swell.direction, swell.kind), [`${heightText(swell.height)} at ${sec(swell.period)}`, swellName(swell)],
       [heightText(swell.height), `${sec(swell.period)}${swell.direction == null ? "" : ` ${point(swell.direction)}`}`]);
+  };
+  const powerCell = key => {
+    const kw = wavesOf(key)?.power;
+    if (kw == null) return noWaves("Power", key);
+    const dot = svg("svg", { class: "power-dot", viewBox: "0 0 26 26", "aria-hidden": "true" });
+    dot.append(svg("circle", { cx: 13, cy: 13, r: 8, fill: coastPowerColor(kw) }));
+    const [value, unit] = powerText(kw).split("\u00a0");
+    return cell("Power", dot, [powerText(kw), "All waves at the buoy"], [value, unit]);
   };
   const windNow = ({ key, winds }) => {
     const wind = data[`${key}_wind`];
@@ -304,10 +314,10 @@ function showCoasts() {
     const side = breeze.direction == null ? "" : shoreWind(breeze.direction, beach.faces);
     return cell("Wind", arrow(breeze.direction, "air"), [speedText(breeze.speed), `${side && `${point(breeze.direction)}, ${side}, `}${breeze.source}`], [speedText(breeze.speed), capital(side)]);
   };
-  const head = el("div", { class: "coast-head muted", "aria-hidden": "true" }, ...["", "Surf", "Swell", "Wind"].map(label => el("span", {}, label)));
+  const head = el("div", { class: "coast-head muted", "aria-hidden": "true" }, ...["Surf", "Swell", "Power", "Wind"].map(label => el("span", {}, label)));
   $("coasts").replaceChildren(head, ...SHORE_LIST.map(shore => el("a", { class: "coast", href: `shore.html?shore=${shore.key}` },
     el("h2", {}, el("span", { class: "full" }, shore.name.replace(", Oahu", "")), el("span", { class: "brief" }, shore.facing)),
-    surfCell(shore.key), swellCell(shore.key), windCell(shore))));
+    surfCell(shore.key), swellCell(shore.key), powerCell(shore.key), windCell(shore))));
 }
 
 function show(latest) {

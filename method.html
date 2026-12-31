@@ -140,6 +140,7 @@
     <p>The last line of each part of the day is the weather at the beach: the sky, the air temperature and the chance of rain. It comes from the same National Weather Service forecast as the wind. The sky is "Sunny" with up to 25% clouds, "Mostly sunny" up to 50%, "Partly sunny" up to 69%, "Mostly cloudy" up to 87%, and "Cloudy" above that. "Rain 20%" means a 20% chance of rain. It is for a period of 6 or 12 hours around that time, to the nearest 5%.</p>
     <h3>The Oahu page</h3>
     <p>The page for all of Oahu shows the swell with the most energy at each buoy, the surf height for the present half of the day and the wind at the first station for each shore.</p>
+    <p>It also shows the power of all waves at the buoy, not only of that swell. When several swells arrive together, the power shows it and the one swell does not. The dot has the color of this power on the Power map. Read <a href="#power">what wave power means</a>.</p>
   </section>
 
   <section id="words">
@@ -390,6 +391,13 @@
     <h3>What it says about the surf</h3>
     <p>For waves that break on a straight, even beach, a common formula (<a href="https://doi.org/10.9753/icce.v13.20">Komar and Gaughan, 1972</a>) uses the same mix: height² × period. In that formula, twice the power makes the breaking waves about 1.3 times as high, not twice as high. The real surf also depends on the reef, the direction of the swell and the wind. So use the power to compare days and places, and the surf height from the National Weather Service for the size of the waves.</p>
     <details>
+      <summary>How we calculate the power for each shore on the Oahu page</summary>
+      <p>Up to now, the power comes from the buoy. The buoy measures the energy in each band of periods, so we calculate the power of each band with its own period and add them all. This includes the chop. For later times, we calculate the power of each swell in NOAA's forecast and add them, after we remove the swells that Oahu blocks.</p>
+      <p>This is not the power on the map. The map uses a model about a mile offshore, and the buoy is at another place. A lot of power is also not always good surf: on the East Side, much of it is trade wind swell and chop.</p>
+      <h3>How we tested this: the forecast is mostly lower than the buoy</h3>
+      <p>We compared about 240 forecasts for each buoy, May to December 2026, with the readings. The forecast power was typically 0.75 times the power at the buoy on the North Shore, 0.7 times on the West Side, 0.8 times on the East Side and 1.15 times on the South Shore. It was between half and twice the power at the buoy for 90% of the hours or more, and 81% on the West Side. We had West Side readings only from December 11. The difference comes from the heights in the forecast, and we do not correct it. So the number can drop when you move the slider past the present time, without a change in the waves.</p>
+    </details>
+    <details>
       <summary>How we calculate the power on the maps of Oahu</summary>
       <p>The nearshore model does not give the power, so the report calculates it from the height and the average period of all waves together. That average counts many short waves, so it is shorter than the average period of the energy. We multiply it by 1.2. The first color is under 2 kW/m, and each color is twice the one before, up to about 130 kW/m or more. The colors on the Pacific map are the same, but there they start at 10 kW/m and end at 640. The number at each spot is the average of the model points 0.7 to 1.4 miles from it. For the average period, we use a point about every 1.4 miles, because it changes little from place to place.</p>
       <h3>How we tested this: about 0.9 times the power at the buoys, but 0.6 on the South Shore</h3>
@@ -405,7 +413,7 @@
       <h3>How we tested this: about 1.1 times the power at the buoys</h3>
       <p>We compared the power with 514 readings from 20 days in December 2026, at five buoys around Hawaii, one in the Gulf of Alaska and one west of California. The result was typically 1.1 times the power at the buoy, and in 80% of the readings between 0.7 and 1.6 times. At most it was 3.1 times. With one period for all waves together, it was typically 1.4 times. We did not check the South Pacific or the summer.</p>
     </details>
-    <p>The two formulas, each with an example, are in <a href="#formulas">The formulas in one place</a>.</p>
+    <p>The formulas, each with an example, are in <a href="#formulas">The formulas in one place</a>.</p>
   </section>
 
   <section id="wind">
@@ -1265,6 +1273,7 @@
           <tr><td><a href="#shores">South Shore wave height in the forecast</a></td><td>0.5 ft off on average, after our correction</td><td>117 forecasts, May to December 2026</td></tr>
           <tr><td><a href="#map-heights">Heights on the maps of Oahu</a></td><td>0.6 to 0.7 ft off on average, mostly too low</td><td>1,334 readings in July, October and December 2026</td></tr>
           <tr><td><a href="#power">Power on the maps of Oahu</a></td><td>Typically 0.9 times the power at the buoy, and 0.6 times on the South Shore</td><td>The same readings</td></tr>
+          <tr><td><a href="#power">Power for each shore in the forecast</a></td><td>Typically 0.75 times the power at the buoy on the North Shore, 0.7 West, 0.8 East and 1.15 South</td><td>About 240 forecasts for each buoy, May to December 2026</td></tr>
           <tr><td><a href="#power">Power on the Pacific map</a></td><td>Typically 1.1 times the power at the buoy</td><td>514 readings, December 2026</td></tr>
           <tr><td><a href="#offshore">"On its way", North Shore</a></td><td>All 7 swells that it would have marked as new arrived</td><td>45 days to December 27, 2026</td></tr>
           <tr><td><a href="#wrap">"On its way", East and West Sides</a></td><td>0.6 ft off on average</td><td>East 4,167 hours, West 5,854 hours, 2024 to 2025</td></tr>
@@ -1488,6 +1497,7 @@
       <summary>Maps</summary>
       <p>See <a href="#maps">Waves on the maps of Oahu</a>, <a href="#map-wind">Wind on the maps of Oahu</a>, <a href="#pacific">The Pacific map</a> and <a href="#power">What wave power means</a>.</p>
       <ul>
+        <li><strong>Power at a buoy</strong> = water density × gravity² × height² × period ÷ 64π, for each band, all added together. In kilowatts per meter, that is 0.49 × height² × period, with the height of the band in meters. For the forecast, the formula is the next one, for each swell.</li>
         <li><strong>Power on the Pacific map</strong> = water density × gravity² × height² × 0.9 × period at the peak ÷ 64π, for the swell and for the wind waves, added together. In kilowatts per meter, that is 0.44 × height² × period, with the height in meters. A swell of 2 m at 15 seconds carries 26.5 kW/m.</li>
         <li><strong>Power on the maps of Oahu</strong> = water density × gravity² × height² × 1.2 × average period ÷ 64π. In kilowatts per meter, that is 0.59 × height² × average period. Waves of 2 m with an average period of 10 seconds carry 23.5 kW/m.</li>
         <li><strong>Wind speed on the maps of Oahu</strong> = √(east² + north²) × 2.236936, from meters a second to mph. East and north are the two parts of the wind in the model.</li>

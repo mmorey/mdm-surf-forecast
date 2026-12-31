@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ISLAND } from "../js/origins.js";
-import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWavePower, loadWaves, preloadShores, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWavePower, loadWaves, preloadShores, readBuoy, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { readHealthDepartment, readSafeToSwim, shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { shareFrom } from "../js/offshore.js";
@@ -134,6 +134,19 @@ test("model swells that would cross the island are left out", () => {
   assert.deepEqual(north.swells.map(s => s.direction), [320]);
   const chop = readForecast({ cycle: "", hours: [{ time: "", metres: 1, swells: [swell(1, 320, 5)] }] }, SHORES.south.buoy).hours[0];
   assert.equal(chop.swells.length, 1);
+});
+
+test("the power of the forecast adds the swells that reach the shore", () => {
+  const hours = [{ time: "", metres: 5, swells: [{ metres: 3, period: 15, direction: 190 }, { metres: 4, period: 15, direction: 320 }] }];
+  const power = shore => readForecast({ cycle: "", hours }, SHORES[shore].buoy).hours[0].power;
+  assert.ok(Math.abs(power("south") - powerKw(3, 15)) < 1e-9 && Math.abs(power("north") - powerKw(4, 15)) < 1e-9);
+});
+
+test("the power at a buoy counts each band with its own period", () => {
+  const records = [{ time: "2026-12-22T22:00Z", freqs: [0.05, 0.1], density: [1, 1], directions: [320, 320] }];
+  const [{ power }] = readBuoy({ records }).history;
+  // Each band is 0.05 Hz wide, and 1 m² / Hz × 0.05 Hz is a height of 4 × √0.05 m.
+  assert.ok(Math.abs(power - 16 * 0.05 * (powerKw(1, 20, 1) + powerKw(1, 10, 1))) < 1e-9);
 });
 
 test("trade wind swell is lower at the south shore, and south swell keeps its height", () => {

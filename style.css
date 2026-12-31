@@ -378,6 +378,8 @@ details p { margin-top: 10px; font-size: 15px; }
 .coast .full strong { display: block; line-height: 24px; }
 .coast .empty .full { padding-bottom: 24px; }
 .coast .swell:last-child .full > :last-child { min-height: 2lh; }
+.power-dot { width: 26px; height: 26px; }
+.power-dot circle { stroke: var(--axis); }
 .coast .swell:not(:has(svg)) { grid-template-columns: 1fr; }
 .coast:focus-visible { outline: 2px solid var(--main); }
 /* A touch screen keeps the hover style on the last link that was tapped. */
@@ -391,10 +393,16 @@ details p { margin-top: 10px; font-size: 15px; }
   .full { display: none; }
   .brief { display: block; }
   .coasts { display: block; background: var(--surface); border-radius: 12px; padding: 8px 12px; }
-  .coast-head, .coast { display: grid; grid-template-columns: 44px 74px 78px minmax(0, 1fr); align-items: center; gap: 4px; }
+  .coast-head, .coast { display: grid; grid-template-columns: 72px 76px 36px minmax(0, 1fr); align-items: center; column-gap: 6px; }
   .coast-head { font-size: 13px; }
-  .coast { position: relative; background: none; border-radius: 0; border-top: 1px solid var(--grid); padding: 5px 0; min-height: 44px; }
-  .coast h2 { font-size: 15px; }
+  .coast-head :nth-child(2), .coast-head :last-child { padding-left: 22px; }
+  .coast { position: relative; background: none; border-radius: 0; border-top: 1px solid var(--grid); padding: 5px 0; min-height: 54px; }
+  .coast h2 { font-size: 15px; line-height: 1.3; align-self: end; }
+  .coast > :nth-child(2) { align-self: start; }
+  .coast > :nth-child(n + 3) { grid-row: 1 / 3; }
+  .coast > :nth-child(3) { grid-column: 2; }
+  .coast > :nth-child(4) { grid-column: 3; }
+  .coast > :nth-child(5) { grid-column: 4; }
   .coast h2::after { content: none; }
   .coast::after { content: "\203A"; color: var(--ink-2); font-size: 20px; line-height: 1; position: absolute; right: -6px; top: calc(50% - 0.55em); }
   .coast .swell { padding: 0; border: 0; gap: 4px; grid-template-columns: 18px minmax(0, 1fr); }
@@ -417,6 +425,8 @@ details p { margin-top: 10px; font-size: 15px; }
   .overview footer { padding: 0 12px; }
   .overview footer .muted, .overview footer p { font-size: 12px; }
   .coast .arrow { width: 18px; height: 18px; }
+  .power-dot { display: none; }
+  .coast .swell:has(.power-dot) { grid-template-columns: 1fr; }
 }
 /* An installed iPhone app reaches the edge of the screen, where a swipe up goes to the Home Screen. */
 @media (max-width: 560px) and (display-mode: standalone) {
@@ -426,4 +436,4 @@ details p { margin-top: 10px; font-size: 15px; }
     #contents-box { margin-bottom: 28px; }
   }
 }
-@media (max-width: 359px) { h1 { font-size: 21px; } .now { grid-template-columns: auto minmax(0, 1fr); } .now strong { font-size: 21px; } .tide-curve { width: 36px; height: 21px; } div#swells .row, .rows .row { grid-template-columns: 18px 52px 34px 76px minmax(0, 1fr); gap: 4px; } .rows-ahead { column-gap: 5px; font-size: 13px; } .rows-ahead .arrow { display: none; } .coast .swell .muted { white-space: normal; } }
+@media (max-width: 359px) { h1 { font-size: 21px; } .now { grid-template-columns: auto minmax(0, 1fr); } .now strong { font-size: 21px; } .tide-curve { width: 36px; height: 21px; } div#swells .row, .rows .row { grid-template-columns: 18px 52px 34px 76px minmax(0, 1fr); gap: 4px; } .rows-ahead { column-gap: 5px; font-size: 13px; } .rows-ahead .arrow { display: none; } .coast .swell .muted { white-space: normal; } .coast-head, .coast { grid-template-columns: 70px 54px 36px minmax(0, 1fr); } .coast > :nth-child(3) { grid-template-columns: 1fr; } .coast > :nth-child(3) .arrow { display: none; } .coast-head :nth-child(2) { padding-left: 0; } }

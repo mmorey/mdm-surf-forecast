@@ -26,6 +26,8 @@ export const COAST_POWER = powerScale(1);
 const bandIndex = (value, { size, band, colors, from = 0 }) => Math.min(colors.length - 1, Math.max(0, Math.floor((value - from) / band(size))));
 export const colorOf = (value, scale = COAST) => scale.colors[bandIndex(value, scale)];
 
+export const coastPowerColor = kw => colorOf(Math.log2(kw), COAST_POWER);
+
 export function showScale(host = $("scale"), { size, colors, label } = COAST) {
   host.replaceChildren(label(0, size), el("div", {}, ...colors.map(color => el("i", { style: `background:${color}` }))), `${label(colors.length - 1, size)} or more`);
 }

@@ -36,6 +36,7 @@ test("the method page gives the corrections and limits of every shore", () => {
   assert.ok(page.includes(`<tr><td>Part of the height</td>${lee}</tr>`));
   assert.ok(page.includes(`${swellMph(1).toFixed(2)} mph × period`) && page.includes(`in the next ${SAMOA_DAYS_AHEAD} days`));
   assert.ok(page.includes(`× ${ENERGY_PERIOD_SHARE} × period at the peak`) && page.includes(`${powerKw(1, 1).toFixed(2)} × height² × period`) && page.includes(`2 m at 15 seconds carries ${powerKw(2, 15).toFixed(1)} kW/m`));
+  assert.ok(page.includes(`${powerKw(1, 1, 1).toFixed(2)} × height² × period, with the height of the band`));
   assert.ok(page.includes(`× ${ENERGY_TO_AVERAGE} × average period`) && page.includes(`${powerKw(1, 1, ENERGY_TO_AVERAGE).toFixed(2)} × height² × average period`) && page.includes(`average period of 10 seconds carry ${powerKw(2, 10, ENERGY_TO_AVERAGE).toFixed(1)} kW/m`));
 });
 

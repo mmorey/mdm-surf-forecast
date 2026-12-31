@@ -1,4 +1,4 @@
-import { FEET } from "./swells.js";
+import { FEET, GRAVITY, SEAWATER_DENSITY } from "./swells.js";
 
 const HOUR = 36e5;
 const STEP_HOURS = 3;
@@ -33,7 +33,13 @@ export function heightAt(grid, step, lon, lat) {
   const found = valueAt(grid, grid.heights, step, lon, lat);
   return found && { ft: found.value * FEET, sea: found.sea };
 }
+export const powerAt = (grid, step, lon, lat) => valueAt(grid, grid.powers, step, lon, lat)?.value ?? null;
 export const windSpeedAt = (grid, step, lon, lat) => valueAt(grid, grid.speeds, step, lon, lat)?.value ?? null;
+
+// The power depends on the average period of the energy, which is about 0.9 of the period at the peak.
+export const ENERGY_PERIOD_SHARE = 0.9;
+/** The power in kilowatts that waves in deep water carry past each metre of their crest. */
+export const powerKw = (metres, peakPeriod) => SEAWATER_DENSITY * GRAVITY ** 2 / (64 * Math.PI) * metres ** 2 * ENERGY_PERIOD_SHARE * peakPeriod / 1000;
 
 /** The place itself, or for a place outside the model, the nearest one inside it. */
 export function insideModel({ lats, lons }, lon, lat) {

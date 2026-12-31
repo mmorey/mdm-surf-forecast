@@ -264,7 +264,8 @@ details .readings p { margin-top: 0; }
 .views [aria-pressed=true] { border-color: var(--main); }
 .views [aria-pressed=true] b { background: #fff; color: #0b1a30; font-weight: 700; }
 .views button:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
-@media (max-width: 600px) { .views { flex: 1 0 100%; } }
+.views.ocean { grid-template-columns: repeat(4, 1fr); flex-basis: 600px; }
+@media (max-width: 600px) { .views, .views.ocean { flex: 1 0 100%; } .views.ocean { grid-template-columns: repeat(2, 1fr); } }
 .map .big { font-size: 17px; font-weight: 600; }
 :is(.map, .map-key) + p { margin-top: 8px; }
 .map .period { font-weight: 600; font-size: 14px; }

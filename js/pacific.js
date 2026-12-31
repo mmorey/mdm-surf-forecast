@@ -1,12 +1,12 @@
-import { OCEAN, paintBands, PERIOD, showScale, WIND } from "./bands.js";
+import { OCEAN, paintBands, PERIOD, POWER, showScale, WIND } from "./bands.js";
 import { $, compass, dayAndTime, el, local, nearest, sec, svg, whenNear } from "./page.js";
 import { PACIFIC } from "./origins.js";
-import { pacificDirections, pacificPeriods, pacificStorms, pacificWaves } from "./sources.js";
+import { pacificDirections, pacificPeriods, pacificPower, pacificStorms, pacificWaves } from "./sources.js";
 import { centersIn, isobars } from "./storms.js";
 import { bearing, bestAimed, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
-import { distanceText, isMetric, roughHeight, speedText } from "./units.js";
+import { distanceText, isMetric, powerText, roughHeight, speedText } from "./units.js";
 import { placeBox, viewBoxes } from "./views.js";
-import { directionAt, heightAt, highestIn, nearestValue, peaksIn, periodAt, windSpeedAt } from "./waves.js";
+import { directionAt, heightAt, highestIn, nearestValue, peaksIn, periodAt, powerAt, windSpeedAt } from "./waves.js";
 
 const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
 // West, south, east, north. The areas leave out the Atlantic, the Arctic and the seas behind Asia.
@@ -30,11 +30,18 @@ const LINES_NOTE = "The curved lines move and bend the way the strongest waves t
 const VIEWS = {
   height: { label: "Height", title: "Waves across the Pacific", scale: OCEAN, note: () => LINES_NOTE },
   period: { label: "Period", title: "Waves across the Pacific", scale: PERIOD, note: () => `The colors show the period of the strongest waves. Long periods run ahead of a storm. ${LINES_NOTE}` },
+  power: { label: "Power", title: "Waves across the Pacific", scale: POWER, note: () => `The colors show the power of the waves, from their height and period together. It is the energy that arrives each second along each meter of a wave. Each color is twice the one before. ${LINES_NOTE}` },
   storms: { label: "Wind & pressure", title: "Wind and pressure over the Pacific", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
 };
 
-let view = "height", storms = null, stormsFailed = false;
-let waves = null, directions = null, periods = null, periodsFailed = false, failed = false, picked = null, shown = null, width = 0, height = 0;
+let view = "height", storms = null, power = null;
+let waves = null, directions = null, periods = null, failed = false, picked = null, shown = null, width = 0, height = 0;
+const LAYERS = {
+  storms: async () => { storms ??= await pacificStorms(waves); },
+  period: async () => { periods ??= await pacificPeriods(waves); },
+  power: async () => { power ??= await pacificPower(waves); },
+};
+const layersFailed = new Set();
 // The place that the reader chose, and the time when its waves leave.
 let track = null, highest = [];
 const host = $("ocean"), labels = svg("svg", { role: "img" });
@@ -44,14 +51,14 @@ host.append(labels);
 const toMap = (lon, lat, w = width, h = height) => [(lon - WEST) / (EAST - WEST) * w, (NORTH - lat) / (NORTH - SOUTH) * h];
 const toLonLat = (x, y, w = width, h = height) => [WEST + x / w * (EAST - WEST), NORTH - y / h * (NORTH - SOUTH)];
 
-/** One picture of the Pacific. The page has four: the map and a small one for each view. */
+/** One picture of the Pacific. The page has five: the map and a small one for each view. */
 function oceanPicture(host) {
   const colors = el("canvas", { "aria-hidden": "true" }), lines = svg("svg", { "aria-hidden": "true" });
   host.append(colors, lines, el("img", { src: "photos/pacific-land.svg", alt: "" }));
   let painted = null;
   return {
     show(shownView, t, w, h, every) {
-      const colored = { height: waves, period: periods, storms }[shownView], step = shownView === "storms" ? stormStep(t) : colored && waves.times.indexOf(t);
+      const colored = { height: waves, period: periods, power, storms }[shownView], step = shownView === "storms" ? stormStep(t) : colored && waves.times.indexOf(t);
       const key = [shownView, t, waves.times[0], step, w, isMetric()].join();
       if (key === painted) return;
       painted = key;
@@ -66,6 +73,8 @@ function oceanPicture(host) {
 const tapped = placeBox(host, (lon, lat) => toMap(lon, lat), (lon, lat) => {
   const step = waves.times.indexOf(shown), air = stormStep(shown), rows = [["Height", roughHeight(heightAt(waves, step, lon, lat).ft)]];
   if (periods) rows.push(["Period", sec(periodAt(periods, step, lon, lat))]);
+  const kw = power && powerAt(power, step, lon, lat);
+  if (kw != null) rows.push(["Power", powerText(kw)]);
   if (directions) rows.push(["Waves from", compass(directionAt(directions, step, lon, lat))]);
   if (air != null) rows.push(["Wind", speedText(windSpeedAt(storms, air, lon, lat))], ["Wind from", compass(directionAt(storms, air, lon, lat))], ["Pressure", `${Math.round(nearestValue(storms, storms.pressures, air, lon, lat))} mb`]);
   return rows;
@@ -196,8 +205,13 @@ function stormStep(t) {
 }
 
 function stormProblem(step) {
-  if (!storms) return stormsFailed ? "The wind and pressure could not be loaded." : "Loading…";
+  if (!storms) return layersFailed.has("storms") ? "The wind and pressure could not be loaded." : "Loading…";
   return step == null ? "The wind and pressure forecast does not reach this time." : "";
+}
+
+function waveProblem() {
+  if (view === "period" ? periods : view !== "power" || power) return "";
+  return layersFailed.has(view) ? `The wave ${view} could not be loaded.` : "Loading…";
 }
 
 const overSea = ({ lon, lat }) => heightAt(waves, 0, lon, lat)?.sea >= 0.5;
@@ -226,7 +240,13 @@ function showOceanView() {
   showScale($("ocean-scale"), scale);
 }
 
-const peakText = ({ lon, lat, feet }, step) => periods ? `${roughHeight(feet)} ${sec(periodAt(periods, step, lon, lat))}` : roughHeight(feet);
+function peakText({ lon, lat, feet }, step) {
+  if (view === "power") {
+    const kw = power && powerAt(power, step, lon, lat);
+    return kw == null ? roughHeight(feet) : powerText(kw);
+  }
+  return periods ? `${roughHeight(feet)} ${sec(periodAt(periods, step, lon, lat))}` : roughHeight(feet);
+}
 
 function draw() {
   drawMap();
@@ -249,7 +269,7 @@ function drawMap() {
   }
   const { t } = nearest(moments(), picked ?? Date.now()), step = waves.times.indexOf(t);
   const air = stormStep(t);
-  $("ocean-status").textContent = view === "storms" ? stormProblem(air) : view === "period" && !periods ? periodsFailed ? "The wave periods could not be loaded." : "Loading…" : "";
+  $("ocean-status").textContent = view === "storms" ? stormProblem(air) : waveProblem();
   MAIN.show(view, t, width, height, linesEvery());
   for (const box of SMALL.boxes) box.picture.show(box.view, t, ...small, SMALL_LINES_EVERY);
   highest = OCEANS.map(({ name, area }) => ({ name, ...highestIn(waves, step, area) })).filter(p => p.feet);
@@ -263,7 +283,7 @@ function drawMap() {
   if (view === "storms") return drawStorms(air, t);
   labels.replaceChildren(...(track ? trackLine(t) : []), ...named.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, peakText(p, step), "peak")), ...label(...OAHU, "Oahu", "home"));
   if (directions) labels.prepend(...marks(directions, step));
-  labels.setAttribute("aria-label", `${view === "period" ? "Wave periods" : "Wave heights"} across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${peakText(p, step)}`).join(". ")}.`);
+  labels.setAttribute("aria-label", `${{ height: "Wave heights", period: "Wave periods", power: "Wave power" }[view]} across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${peakText(p, step)}`).join(". ")}.`);
 }
 
 export const pacificTimes = () => waves?.times ?? null;
@@ -274,31 +294,20 @@ export function showPacificAt(t) {
   if (waves && nearest(moments(), t ?? Date.now()).t !== shown) draw();
 }
 
-async function loadStorms() {
-  if (!waves || storms) return;
+async function loadLayer(name) {
+  if (!waves) return;
   try {
-    storms = await pacificStorms(waves);
-    stormsFailed = false;
+    await LAYERS[name]();
+    layersFailed.delete(name);
   } catch (error) {
-    console.warn("storms", error);
-    stormsFailed = true;
-  }
-}
-
-async function loadPeriods() {
-  if (!waves || periods) return;
-  try {
-    periods = await pacificPeriods(waves);
-    periodsFailed = false;
-  } catch (error) {
-    console.warn("periods", error);
-    periodsFailed = true;
+    console.warn(name, error);
+    layersFailed.add(name);
   }
 }
 
 function showOcean(picked) {
   view = picked;
-  stormsFailed = periodsFailed = false;
+  layersFailed.clear();
   showOceanView();
   draw();
   refreshPacific();
@@ -314,6 +323,7 @@ export async function refreshPacific() {
     if (latest !== waves) directions = null;
     if (storms && storms.from !== latest.times[0]) storms = null;
     if (periods && periods.from !== latest.times[0]) periods = null;
+    if (power && power.from !== latest.times[0]) power = null;
     waves = latest;
     if (track && !waves.times.includes(track.leave)) track = null;
     failed = false;
@@ -325,8 +335,8 @@ export async function refreshPacific() {
   }
   draw();
   loaded();
-  for (const load of view === "period" ? [loadPeriods, loadStorms] : [loadStorms, loadPeriods]) {
-    await load();
+  for (const name of Object.keys(LAYERS).sort((a, b) => (b === view) - (a === view))) {
+    await loadLayer(name);
     draw();
   }
   loading = false;

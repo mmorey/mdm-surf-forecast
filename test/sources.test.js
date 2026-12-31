@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ISLAND } from "../js/origins.js";
-import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadStorms, loadWaves, preloadShores, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWaves, preloadShores, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { readHealthDepartment, readSafeToSwim, shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { shareFrom } from "../js/offshore.js";
 import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";
-import { directionAt, heightAt, highestIn, insideModel, nearestValue, peaksIn, periodAt, spotFeet, spotPeriod, stepAt, windSpeedAt } from "../js/waves.js";
+import { directionAt, heightAt, highestIn, insideModel, nearestValue, peaksIn, periodAt, powerKw, spotFeet, spotPeriod, stepAt, windSpeedAt } from "../js/waves.js";
 
 const SPECTRA = `Dataset {
     Int32 waveTime[waveTime = 3];
@@ -419,6 +419,17 @@ test("the Pacific directions start at the same time as the heights", async () =>
   assert.equal(directionAt(directions, 1, 182, 2), 301);
   assert.equal(directionAt(directions, 1, 178, 2), null);
   assert.equal(directionAt(directions, 2, 182, 2), null);
+});
+
+test("the Pacific power adds the swell and the wind waves, and works with only one of them", async () => {
+  const values = { shgt: [2, 2, NaN, NaN], sper: [15, 15, NaN, NaN], whgt: [1, NaN, 1, NaN], wper: [6, NaN, 6, NaN] };
+  const power = await loadPacificPower({ times: [START] }, async url => {
+    assert.match(url, /\?shgt\[\(2026-12-24T00:00:00Z\):12:\(last\)\]\[\(0\.0\)\]\[\(-58\):4:\(60\)\].*,sper\[.*,whgt\[.*,wper\[/);
+    return toArrayBuffer(gridReply(["shgt", "sper", "whgt", "wper"], [START], [0, 2], [180, 182], (name, t, y, x) => values[name][2 * y + x]));
+  });
+  const swell = powerKw(2, 15), wind = powerKw(1, 6);
+  assert.ok(Math.abs(swell - 26.5) < 0.1);
+  assert.deepEqual(power.powers, [swell + wind, swell, wind, NaN]);
 });
 
 test("the wind and pressure turn north up and start at the same time as the heights", async () => {

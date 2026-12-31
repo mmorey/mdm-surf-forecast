@@ -87,9 +87,9 @@ export function windUrl(model, now) {
 /** The first time on the Pacific map. Readers in the same 3 hours ask for the same times, so one kept reply serves them all. The steps from here include a time at most 3 hours before `now`. */
 export const oceanStart = stepsFrom;
 
-/** The ocean model has a point every half degree and every hour. We take every second point for the heights, and one every 4 degrees for the directions. The detailed periods are only for the colors.
+/** The ocean model has a point every half degree and every hour. We take every second point for the heights, and one every 4 degrees for the directions. The detailed periods are only for the colors. The power needs the height and period of the swell and of the wind waves, so it has fewer points.
  * The server cannot thin out one field more than another in the same request. */
-export const OCEAN_FIELDS = { heights: { names: ["Thgt"], every: 2 }, directions: { names: ["Tdir", "Tper"], every: 8 }, periods: { names: ["Tper"], every: 2 }, storms: { names: ["ugrd10m", "vgrd10m", "prmslmsl"], every: 4 } };
+export const OCEAN_FIELDS = { heights: { names: ["Thgt"], every: 2 }, directions: { names: ["Tdir", "Tper"], every: 8 }, periods: { names: ["Tper"], every: 2 }, power: { names: ["shgt", "sper", "whgt", "wper"], every: 4 }, storms: { names: ["ugrd10m", "vgrd10m", "prmslmsl"], every: 4 } };
 const WEATHER_STEP_HOURS = 3;
 export function oceanUrl(fields, start) {
   const { names, every } = OCEAN_FIELDS[fields], [west, south, east, north] = PACIFIC;

@@ -1,6 +1,6 @@
 export const FEET = 3.28084;
-const GRAVITY = 9.81;
-const SEAWATER_DENSITY = 1025;
+export const GRAVITY = 9.81;
+export const SEAWATER_DENSITY = 1025;
 export const CHOP_BELOW_S = 6;
 export const MAIN_FROM_S = 10;
 

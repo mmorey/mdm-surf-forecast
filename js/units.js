@@ -31,6 +31,8 @@ export const heightRange = (low, high, between = " to ") => {
 /** Tides in Hawaii differ by less than a meter, so meters need a second digit where there is room. */
 export const tideNumber = (feet, narrow = false) => fixed(chartHeight(feet), metric && !narrow ? 2 : 1);
 export const tideText = feet => `${tideNumber(feet)}${lengthUnit()}`;
+/** Power has the same unit in both systems. Two digits, because the model does not know it better. */
+export const powerText = kw => `${Number(kw.toPrecision(2)).toLocaleString("en-US", { maximumFractionDigits: 0 })}\u00a0kW/m`;
 export const speedText = mph => `${Math.round(chartSpeed(mph))}\u00a0${speedUnit()}`;
 export const distanceText = miles => metric ? `${Math.round(miles * KM_PER_MILE).toLocaleString("en-US")} km` : `${miles.toLocaleString("en-US")} miles`;
 /** A distance that only needs to be about right. */

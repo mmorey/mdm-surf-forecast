@@ -10,6 +10,6 @@ enabled = true
 binding = "KEPT"
 id = "fe85f187ce004f3487ef94bb614a8bcf"
 
-# The forecasts and the brown water advisories every 30 minutes, and the maps every 2 hours: about 375 of the 1,000 free writes a day.
+# The forecasts and the brown water advisories every 30 minutes, and the maps every 2 hours: about 425 of the 1,000 free writes a day.
 [triggers]
 crons = ["*/30 * * * *", "10 */2 * * *"]

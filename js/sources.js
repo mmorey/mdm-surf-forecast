@@ -1,5 +1,6 @@
 import { DAYS_BEFORE } from "./check.js";
 import { expectedFromSamoa, OFFSHORE_BUOYS, OLDEST_HOURS, SAMOA, SAMOA_OLDEST_HOURS, shareFrom, swellsOnTheirWay } from "./offshore.js";
+import { powerKw } from "./waves.js";
 import { buoyText, bulletinText, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl, WIND_MODELS, windUrl } from "./origins.js";
 import { parseBulletin, parseBuoy, parseGrids, parseHeights, parseSpectra, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import { cached, recall, recallEntry, remember } from "./store.js";
@@ -131,6 +132,17 @@ const alongside = (key, fields, read) => async waves => {
 export const pacificDirections = alongside("pacific directions", "directions", readPacificDirections);
 /** The period of the strongest waves, at every point of the heights. */
 export const pacificPeriods = alongside("pacific periods", "periods", ({ Tper }) => ({ lats: Tper.latitude, lons: Tper.longitude, periods: Tper.values }));
+/** The power of the swell and of the wind waves together, because each has its own period. A point can have only one of them. */
+export const loadPacificPower = async ({ times }, read = fetchBytes) => readPacificPower(parseGrids(await read(oceanUrl("power", times[0]))));
+function readPacificPower({ shgt, sper, whgt, wper }) {
+  const part = (heights, periods, k) => heights.values[k] >= 0 && periods.values[k] > 0 ? powerKw(heights.values[k], periods.values[k]) : null;
+  const powers = shgt.values.map((_, k) => {
+    const swell = part(shgt, sper, k), wind = part(whgt, wper, k);
+    return swell == null && wind == null ? NaN : swell + wind;
+  });
+  return { lats: shgt.latitude, lons: shgt.longitude, powers };
+}
+export const pacificPower = alongside("pacific power", "power", readPacificPower);
 export const pacificStorms = alongside("pacific storms", "storms", readStorms);
 
 /** What the buoy measured in the last 5 days, and the forecasts from 1, 3 and 5 days ago. */

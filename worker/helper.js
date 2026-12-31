@@ -46,7 +46,7 @@ const maps = new Map([...areas.map(area => [helperPath.waves(area), mapOf(now =>
 
 /** The Pacific paths hold a start time. Only the current one and its neighbors exist, so that nobody can ask for any other. */
 function oceanRoute(path) {
-  const [, fields, hours] = path.match(/^\/pacific\/(heights|directions|periods|storms)\/(\d+)$/) ?? [];
+  const [, fields, hours] = path.match(/^\/pacific\/(heights|directions|periods|power|storms)\/(\d+)$/) ?? [];
   if (!fields || Math.abs(hours * HOUR_MS - oceanStart(Date.now())) > 6 * HOUR_MS || hours % 3) return;
   return { keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(oceanUrl(fields, hours * HOUR_MS)) };
 }

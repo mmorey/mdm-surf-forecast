@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { SAMOA_DAYS_AHEAD, shareFrom } from "../js/offshore.js";
 import { SHORES } from "../js/shores.js";
 import { swellMph } from "../js/travel.js";
+import { ENERGY_PERIOD_SHARE, powerKw } from "../js/waves.js";
 
 test("the contents of the method page list every section in order", () => {
   const page = readFileSync(new URL("../method.html", import.meta.url), "utf8");
@@ -28,4 +29,5 @@ test("the method page gives the corrections and limits of every shore", () => {
   const lee = [150, 295, 60, 80, 90].map(direction => `<td>${Math.round(shareFrom(SHORES.south.buoy.lee_share, direction) * 100)}%</td>`).join("");
   assert.ok(page.includes(`<tr><td>Part of the height</td>${lee}</tr>`));
   assert.ok(page.includes(`${swellMph(1).toFixed(2)} mph × period`) && page.includes(`in the next ${SAMOA_DAYS_AHEAD} days`));
+  assert.ok(page.includes(`× ${ENERGY_PERIOD_SHARE} × period at the peak`) && page.includes(`${powerKw(1, 1).toFixed(2)} × height² × period`) && page.includes(`2 m at 15 seconds carries ${powerKw(2, 15).toFixed(1)} kW/m`));
 });

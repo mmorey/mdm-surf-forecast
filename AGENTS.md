@@ -65,6 +65,7 @@ The site must work without the Worker, so a new source must allow requests from 
 - `sw.js` keeps a copy of the site files, so that the site opens without a connection. It never handles weather data. It takes each page and its files from one copy. After a visit it compares the copy with the site, so a reader gets a new version on the next page or when they return to the app, not at once.
 - **Add each new file to `FILES` in `sw.js`, and each new or changed photo with its size in bytes to `PHOTOS`.** A changed photo is downloaded again only when its size there changes. `test/copy.test.js` checks both lists.
 - It is off at `localhost`, so that you always see your changes. To try it, open http://127.0.0.1:8051 instead. The built-in browser of the Claude app does not run it, so use Chrome.
+- A browser that does not run `sw.js` keeps each file for up to 10 minutes, so after a deploy it can join a new page with old modules. Then a value that you just added to the page data is missing, so a page must not stop on that.
 - Safari deletes the storage of a site that the reader has never tapped, so tap the page before you test there.
 
 ### Swells

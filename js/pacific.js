@@ -5,7 +5,7 @@ import { pacificDirections, pacificPeriods, pacificPower, pacificStorms, pacific
 import { centersIn, isobars } from "./storms.js";
 import { bearing, bestAimed, crossesLand, milesBetween, placeAlong, travelMs } from "./travel.js";
 import { distanceText, isMetric, powerText, roughHeight, speedText } from "./units.js";
-import { moreOn, placeBox, viewBoxes } from "./views.js";
+import { keepView, keptView, placeBox, viewBoxes } from "./views.js";
 import { directionAt, heightAt, highestIn, nearestValue, peaksIn, periodAt, powerAt, windSpeedAt } from "./waves.js";
 
 const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
@@ -31,13 +31,13 @@ const VIEWS = {
   height: { label: "Height", title: "Waves across the Pacific", scale: OCEAN, note: () => LINES_NOTE },
   period: { label: "Period", title: "Waves across the Pacific", scale: PERIOD, note: () => `The colors show the period of the strongest waves. Long periods run ahead of a storm. ${LINES_NOTE}` },
   power: { label: "Power", title: "Waves across the Pacific", scale: POWER, note: () => `The colors show the power of the waves, from their height and period together. It is the energy that arrives each second along each meter of a wave. Each color is twice the one before. ${LINES_NOTE}` },
-  storms: { label: "Wind & pressure", title: "Wind and pressure over the Pacific", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
+  wind: { label: "Wind & pressure", title: "Wind and pressure over the Pacific", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
 };
 
-let view = "height", storms = null, power = null;
+let view = keptView(), storms = null, power = null;
 let waves = null, directions = null, periods = null, failed = false, picked = null, shown = null, width = 0, height = 0;
 const LAYERS = {
-  storms: async () => { storms ??= await pacificStorms(waves); },
+  wind: async () => { storms ??= await pacificStorms(waves); },
   period: async () => { periods ??= await pacificPeriods(waves); },
   power: async () => { power ??= await pacificPower(waves); },
 };
@@ -45,7 +45,7 @@ const layersFailed = new Set();
 // The place that the reader chose, and the time when its waves leave.
 let track = null, highest = [];
 const host = $("ocean"), labels = svg("svg", { role: "img" });
-const MAIN = oceanPicture(host), SMALL = viewBoxes($("ocean-views"), VIEWS, oceanPicture, showOcean);
+const MAIN = oceanPicture(host), SMALL = viewBoxes($("ocean-views"), VIEWS, oceanPicture, chooseView);
 host.append(labels);
 
 const toMap = (lon, lat, w = width, h = height) => [(lon - WEST) / (EAST - WEST) * w, (NORTH - lat) / (NORTH - SOUTH) * h];
@@ -58,14 +58,14 @@ function oceanPicture(host) {
   let painted = null;
   return {
     show(shownView, t, w, h, every) {
-      const colored = { height: waves, period: periods, power, storms }[shownView], step = shownView === "storms" ? stormStep(t) : colored && waves.times.indexOf(t);
+      const colored = { height: waves, period: periods, power, wind: storms }[shownView], step = shownView === "wind" ? stormStep(t) : colored && waves.times.indexOf(t);
       const key = [shownView, t, waves.times[0], step, w, isMetric()].join();
       if (key === painted) return;
       painted = key;
       paintBands(colors, colored, step, w, h, (x, y) => toLonLat(x, y, w, h), VIEWS[shownView].scale);
       lines.setAttribute("viewBox", `0 0 ${w} ${h}`);
       const dot = (lon, lat) => toMap(lon, lat, w, h).map(v => v.toFixed(1)).join(" ");
-      lines.replaceChildren(...shownView === "storms" && step != null
+      lines.replaceChildren(...shownView === "wind" && step != null
         ? [svg("path", { class: "isobars", d: isobars(storms, step, every).map(([a, b, c, d]) => `M${dot(a, b)}L${dot(c, d)}`).join("") })] : []);
     },
   };
@@ -148,7 +148,7 @@ function startTrack(lon, lat) {
 function pickPlace(event) {
   if (!waves) return;
   const box = host.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
-  const peak = view !== "storms" && highest.find(p => { const [px, py] = toMap(p.lon, p.lat); return Math.hypot(px - x, py - y) < SNAP_PX; });
+  const peak = view !== "wind" && highest.find(p => { const [px, py] = toMap(p.lon, p.lat); return Math.hypot(px - x, py - y) < SNAP_PX; });
   const [lon, lat] = peak ? [peak.lon, peak.lat] : toLonLat(x, y);
   if (!overSea({ lon, lat })) return;
   tapped.open(lon, lat);
@@ -205,7 +205,7 @@ function stormStep(t) {
 }
 
 function stormProblem(step) {
-  if (!storms) return layersFailed.has("storms") ? "The wind and pressure could not be loaded." : "Loading…";
+  if (!storms) return layersFailed.has("wind") ? "The wind and pressure could not be loaded." : "Loading…";
   return step == null ? "The wind and pressure forecast does not reach this time." : "";
 }
 
@@ -235,7 +235,7 @@ function drawStorms(step, t) {
 function showOceanView() {
   const { title, scale, note } = VIEWS[view];
   $("ocean-title").textContent = title;
-  $("ocean-note").replaceChildren(note(), ...(view === "power" ? moreOn(view) : []));
+  $("ocean-note").textContent = note();
   SMALL.mark(view);
   showScale($("ocean-scale"), scale);
 }
@@ -269,7 +269,7 @@ function drawMap() {
   }
   const { t } = nearest(moments(), picked ?? Date.now()), step = waves.times.indexOf(t);
   const air = stormStep(t);
-  $("ocean-status").textContent = view === "storms" ? stormProblem(air) : waveProblem();
+  $("ocean-status").textContent = view === "wind" ? stormProblem(air) : waveProblem();
   MAIN.show(view, t, width, height, linesEvery());
   for (const box of SMALL.boxes) box.picture.show(box.view, t, ...small, SMALL_LINES_EVERY);
   highest = OCEANS.map(({ name, area }) => ({ name, ...highestIn(waves, step, area) })).filter(p => p.feet);
@@ -280,7 +280,7 @@ function drawMap() {
   shown = t;
   $("ocean-label").textContent = `Shows ${dayAndTime(t)}. This map has 12-hour steps.`;
   showTrack();
-  if (view === "storms") return drawStorms(air, t);
+  if (view === "wind") return drawStorms(air, t);
   labels.replaceChildren(...(track ? trackLine(t) : []), ...named.filter(ocean => !covered(ocean)).map(nameOf), ...highest.flatMap(p => label(p.lon, p.lat, peakText(p, step), "peak")), ...label(...OAHU, "Oahu", "home"));
   if (directions) labels.prepend(...marks(directions, step));
   labels.setAttribute("aria-label", `${{ height: "Wave heights", period: "Wave periods", power: "Wave power" }[view]} across the Pacific. ${highest.map(p => `Highest in the ${p.name}: ${peakText(p, step)}`).join(". ")}.`);
@@ -311,6 +311,17 @@ function showOcean(picked) {
   showOceanView();
   draw();
   refreshPacific();
+}
+
+function chooseView(picked) {
+  const boxes = $("ocean-views"), top = boxes.getBoundingClientRect().top, page = document.documentElement;
+  // The text below the Oahu map changes too, and its length must not move the button that the reader just tapped.
+  // Some browsers correct this themselves, but not all, and both corrections together would move it again.
+  page.style.overflowAnchor = "none";
+  showOcean(picked);
+  keepView(picked);
+  scrollBy({ top: boxes.getBoundingClientRect().top - top, behavior: "instant" });
+  requestAnimationFrame(() => requestAnimationFrame(() => { page.style.overflowAnchor = ""; }));
 }
 
 let near = false, loading = false, loaded = () => {};
@@ -356,6 +367,7 @@ export function startPacific(ready, onLoad) {
     return button;
   }));
   $("track-clear").addEventListener("click", () => { track = null; draw(); $("track-picks").firstElementChild.focus(); });
+  addEventListener("viewchange", ({ detail }) => { if (detail !== view) showOcean(detail); });
   addEventListener("unitschange", () => { showOceanView(); draw(); });
   let resizing;
   addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { draw(); showOceanView(); }, 100); });

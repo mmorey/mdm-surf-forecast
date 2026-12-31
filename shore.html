@@ -106,7 +106,7 @@
       <div class="scale" id="scale" aria-hidden="true"></div>
       <div class="views" id="views" role="group" aria-label="What the map shows"></div>
     </div>
-    <p class="muted">Tap the map to see its values.<span id="map-more"></span></p>
+    <p class="muted">Tap the map to see its values.</p>
     <p class="muted" id="map-note"></p>
     <div class="linked">
       <div class="titled"><h3>Swell compass</h3><a class="how" href="method.html#compasses" aria-label="How this works: Swell compass" title="How this works">?</a></div>
@@ -160,10 +160,11 @@
 import { SHORES } from "./js/shores.js";
 import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, placeTimeline, point, problemsOf, sec, shoreWind, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
 import "./js/settings.js";
+import "./js/help.js";
 import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, offshoreMiles, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
 import { moveMarks } from "./js/crests.js";
-import { keepView, keptView, layerAt, moreOn, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
+import { keepView, keptView, layerAt, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
 import { forecastCheck, loadAll } from "./js/sources.js";
 import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
 import { energyKj, shareOf, totalEnergy, wavesPerHour } from "./js/swells.js";
@@ -915,7 +916,6 @@ function showView() {
   showScale($("scale"), VIEWS[view].scale);
   SMALL.mark(view);
   $("map-note").textContent = `${photoProblem}${VIEWS[view].note()} The model reaches about 6 days ahead.`;
-  $("map-more").replaceChildren(...moreOn(view, view === "wind" ? "map-wind" : "maps"));
 }
 
 function lineKey({ color, dash }) {

@@ -162,14 +162,16 @@ nav.contents { padding: 20px 20px 12px; margin-bottom: 16px; border-radius: 12px
 .logo { align-self: center; flex: none; margin-right: -4px; border-radius: 11px; }
 #settings { align-self: flex-start; flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: -2px -9px -20px -8px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
 #settings:hover { color: var(--ink); }
-#settings-box { width: min(380px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--grid); border-radius: 16px; background: var(--surface); color: var(--ink); }
-#settings-box::backdrop { background: #0008; }
+#settings-box, #help-box { width: min(380px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--grid); border-radius: 16px; background: var(--surface); color: var(--ink); }
+#settings-box::backdrop, #help-box::backdrop { background: #0008; }
 .settings { display: grid; gap: 20px; padding: 20px; }
 .settings-head { display: flex; justify-content: space-between; align-items: center; }
 .settings button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--grid); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .settings fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .settings legend { padding: 0; margin-bottom: 8px; }
 .settings p { margin-top: 8px; }
+.settings .help-text p { margin: 0 0 12px; }
+.settings .help-text .help-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; }
 .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--page); }
 .choice label { position: relative; cursor: pointer; }
 .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -412,8 +414,7 @@ details p { margin-top: 10px; font-size: 15px; }
   .top:has(+ .shores), .shores { margin-bottom: 10px; }
   .overview section, .overview #all-warnings { margin-bottom: 10px; }
   .overview section { padding: 10px; }
-  .overview #map-title { display: none; }
-  .overview .map-frame { margin-top: 0; }
+  .overview .map-frame { margin-top: 8px; }
   .overview #all-warnings.warning, .overview p.warning { padding-block: 8px; }
   .stick, .stick.bar { top: auto; bottom: 8px; margin: 12px 0 0; padding: 6px 12px 4px; border: 1px solid var(--axis); border-radius: 14px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); }
   .stick.bar { margin-bottom: 10px; }

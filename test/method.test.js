@@ -57,3 +57,13 @@ test("the report pages link to sections of the method page that exist", () => {
   assert.ok(wanted.length > 40);
   for (const id of wanted) assert.ok(page.includes(`id="${id}"`), id);
 });
+
+test("each \"?\" has a short explanation, and its links go to sections that exist", () => {
+  const read = name => readFileSync(new URL(`../${name}`, import.meta.url), "utf8"), help = read("js/help.js"), page = read("method.html");
+  const marks = ["index.html", "shore.html"].flatMap(name => [...read(name).matchAll(/class="how" href="method\.html#([\w-]+)"/g)].map(m => m[1]));
+  const explained = [...help.matchAll(/^  (\w+): \(\) =>/gm)].map(m => m[1]);
+  assert.deepEqual([...new Set(marks)].sort(), explained.sort());
+  const links = [...help.matchAll(/more\("([\w-]+)"/g)].map(m => m[1]);
+  assert.ok(links.length > 8);
+  for (const id of links) assert.ok(page.includes(`id="${id}"`), id);
+});

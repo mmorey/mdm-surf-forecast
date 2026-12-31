@@ -45,7 +45,7 @@
   </details>
   <div>
   <section>
-    <h2 id="map-title">Waves around the island</h2>
+    <div class="titled"><h2>Waves around the island</h2><a class="how" href="method.html#maps" aria-label="How this works: Waves around the island" title="How this works">?</a></div>
     <div class="map-frame">
       <div class="map island" id="map"></div>
     </div>
@@ -53,7 +53,7 @@
       <div class="scale" id="scale" aria-hidden="true"></div>
       <div class="views" id="views" role="group" aria-label="What the map shows"></div>
     </div>
-    <p class="muted">Tap the map to see its values.<span id="map-more"></span></p>
+    <p class="muted">Tap the map to see its values.</p>
     <p class="muted" id="map-note"></p>
   </section>
     <div class="time stick bar" id="time" hidden>
@@ -105,11 +105,12 @@ import { moveMarks } from "./js/crests.js";
 import { pacificTimes, refreshPacific, showPacificAt, startPacific } from "./js/pacific.js";
 import { SHORES } from "./js/shores.js";
 import "./js/settings.js";
+import "./js/help.js";
 import { ISLAND } from "./js/origins.js";
 import { joinWarnings, loadAll, overviewSources, preloadShores, timeSources } from "./js/sources.js";
 import { heightRange, heightText, isMetric, powerText, speedText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
-import { keepView, keptView, layerAt, moreOn, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
+import { keepView, keptView, layerAt, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
 import { surfAt } from "./js/days.js";
 import { moments, windAt } from "./js/moments.js";
 
@@ -185,11 +186,16 @@ const tapped = tapPlaces($("map"), toMap, toLonLat, (...place) => valuesAt(data,
 
 let view = keptView();
 const SMALL = viewBoxes($("views"), VIEWS, map => islandPicture(map), picked => {
+  chooseView(picked);
+  keepView(picked);
+});
+
+function chooseView(picked) {
+  if (picked === view) return;
   view = picked;
-  keepView(view);
   showView();
   if (data) showMap();
-});
+}
 
 function showView() {
   const { name, note, scale, model } = VIEWS[view];
@@ -197,7 +203,6 @@ function showView() {
   SMALL.mark(view);
   labels.setAttribute("aria-label", `${name} around the island, with the ${model === "wind" ? "wind" : "waves"} at each spot`);
   $("map-note").textContent = `${note()} Select a spot to open its shore.`;
-  $("map-more").replaceChildren(...moreOn(view, view === "wind" ? "map-wind" : "maps"));
 }
 
 let data, picked = null;
@@ -355,6 +360,7 @@ function pick(t) {
 holdWarnings();
 placeTimeline();
 showView();
+addEventListener("viewchange", ({ detail }) => chooseView(detail));
 addEventListener("unitschange", () => {
   showView();
   if (data) show(data);

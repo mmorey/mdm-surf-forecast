@@ -15,7 +15,7 @@ export const VIEWS = {
 
 /** A link to the part of the method page about a view. Power has its own, because it needs more words than fit below a map. */
 export const moreOn = (view, section) => {
-  const [id, text] = view === "power" ? ["power", "What is power?"] : [section, "How this works"];
+  const [id, text] = view === "power" ? ["power", "What is power?"] : [section, "More about the map"];
   return [" ", el("a", { href: `method.html${location.search}#${id}` }, text)];
 };
 
@@ -26,7 +26,7 @@ export function layerAt(view, { waves, wave_power, wind_map }, t) {
   return layers.reduce((best, layer) => best && away(best) <= away(layer) ? best : layer, null) ?? { grid: null, step: null };
 }
 
-// The Oahu map and the shore maps share the choice. Private browsing can block storage.
+// All maps share the choice. Private browsing can block storage.
 const VIEW_KEY = "island-view";
 export function keptView() {
   try {
@@ -34,7 +34,11 @@ export function keptView() {
     return Object.hasOwn(VIEWS, kept) ? kept : "height";
   } catch { return "height"; }
 }
-export function keepView(view) { try { localStorage.setItem(VIEW_KEY, view); } catch {} }
+/** Keep the choice for the next page, and tell the other map on this page with a `viewchange` event. */
+export function keepView(view) {
+  try { localStorage.setItem(VIEW_KEY, view); } catch {}
+  dispatchEvent(new CustomEvent("viewchange", { detail: view }));
+}
 
 /** The waves at a spot, the same for the height and the period, or their power, or its wind. */
 export function spotText(view, { grid, step }, lon, lat) {

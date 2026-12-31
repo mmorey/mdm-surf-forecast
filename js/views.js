@@ -13,8 +13,8 @@ export const VIEWS = {
   wind: { label: "Wind", name: "Wind", source: "wind_map", model: "wind", scale: BREEZE, note: () => "The colors and the arrows show the wind from a forecast model, so a weather station can measure something else. The arrows move the way the wind blows. Each spot shows its wind speed and where the wind comes from." },
 };
 
-/** What follows the note of a view: power needs more words than fit below a map. */
-export const moreOn = view => view === "power" ? [" ", el("a", { href: "method.html#power" }, "What wave power means"), "."] : [];
+/** A link for a view that needs more words than fit below a map. */
+export const moreOn = view => view === "power" ? [" ", el("a", { href: "method.html#power" }, "What is power?")] : [];
 
 /** The model values of a view and their step nearest to `t`. The step is null when there are none for that time. */
 export function layerAt(view, { waves, wave_power, wind_map }, t) {

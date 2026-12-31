@@ -106,7 +106,7 @@
       <div class="scale" id="scale" aria-hidden="true"></div>
       <div class="views" id="views" role="group" aria-label="What the map shows"></div>
     </div>
-    <p class="muted">Tap the map to see the values at that place.</p>
+    <p class="muted">Tap the map to see its values.<span id="map-more"></span></p>
     <p class="muted" id="map-note"></p>
     <div class="linked">
       <h3>Swell compass</h3>
@@ -914,7 +914,8 @@ function showCompass(swells, strongest, breeze) {
 function showView() {
   showScale($("scale"), VIEWS[view].scale);
   SMALL.mark(view);
-  $("map-note").replaceChildren(`${photoProblem}${VIEWS[view].note()} The model reaches about 6 days ahead.`, ...moreOn(view));
+  $("map-note").textContent = `${photoProblem}${VIEWS[view].note()} The model reaches about 6 days ahead.`;
+  $("map-more").replaceChildren(...moreOn(view));
 }
 
 function lineKey({ color, dash }) {

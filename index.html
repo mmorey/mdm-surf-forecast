@@ -53,7 +53,7 @@
       <div class="scale" id="scale" aria-hidden="true"></div>
       <div class="views" id="views" role="group" aria-label="What the map shows"></div>
     </div>
-    <p class="muted">Tap the map to see the values at that place.</p>
+    <p class="muted">Tap the map to see its values.<span id="map-more"></span></p>
     <p class="muted" id="map-note"></p>
   </section>
     <div class="time stick bar" id="time" hidden>
@@ -196,7 +196,8 @@ function showView() {
   showScale($("scale"), scale);
   SMALL.mark(view);
   labels.setAttribute("aria-label", `${name} around the island, with the ${model === "wind" ? "wind" : "waves"} at each spot`);
-  $("map-note").replaceChildren(`${note()} Select a spot to open its shore.`, ...moreOn(view));
+  $("map-note").textContent = `${note()} Select a spot to open its shore.`;
+  $("map-more").replaceChildren(...moreOn(view));
 }
 
 let data, picked = null;

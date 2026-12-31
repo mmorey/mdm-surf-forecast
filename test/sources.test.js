@@ -140,13 +140,17 @@ test("the power of the forecast adds the swells that reach the shore", () => {
   const hours = [{ time: "", metres: 5, swells: [{ metres: 3, period: 15, direction: 190 }, { metres: 4, period: 15, direction: 320 }] }];
   const power = shore => readForecast({ cycle: "", hours }, SHORES[shore].buoy).hours[0].power;
   assert.ok(Math.abs(power("south") - powerKw(3, 15)) < 1e-9 && Math.abs(power("north") - powerKw(4, 15)) < 1e-9);
+  const mixed = [{ time: "", metres: 2.3, swells: [{ metres: 2, period: 14, direction: 320 }, { metres: 1, period: 7, direction: 50 }] }];
+  const [hour] = readForecast({ cycle: "", hours: mixed }, SHORES.north.buoy).hours;
+  assert.ok(Math.abs(hour.main_power - powerKw(2, 14)) < 1e-9 && Math.abs(hour.power - powerKw(2, 14) - powerKw(1, 7)) < 1e-9);
 });
 
 test("the power at a buoy counts each band with its own period", () => {
-  const records = [{ time: "2026-12-22T22:00Z", freqs: [0.05, 0.1], density: [1, 1], directions: [320, 320] }];
-  const [{ power }] = readBuoy({ records }).history;
-  // Each band is 0.05 Hz wide, and 1 m² / Hz × 0.05 Hz is a height of 4 × √0.05 m.
-  assert.ok(Math.abs(power - 16 * 0.05 * (powerKw(1, 20, 1) + powerKw(1, 10, 1))) < 1e-9);
+  const records = [{ time: "2026-12-22T22:00Z", freqs: [0.05, 0.125], density: [1, 1], directions: [320, 320] }];
+  const [{ power, main_power }] = readBuoy({ records }).history;
+  // Each band is 0.075 Hz wide, and 1 m² / Hz × 0.075 Hz is a height of 4 × √0.075 m.
+  assert.ok(Math.abs(power - 16 * 0.075 * (powerKw(1, 20, 1) + powerKw(1, 8, 1))) < 1e-9);
+  assert.ok(Math.abs(main_power - 16 * 0.075 * powerKw(1, 20, 1)) < 1e-9);
 });
 
 test("trade wind swell is lower at the south shore, and south swell keeps its height", () => {

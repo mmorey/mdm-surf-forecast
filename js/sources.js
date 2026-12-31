@@ -168,9 +168,11 @@ export const forecastCheck = buoy => keep(`check ${buoy.cdip}`, async () => {
   return { measured, runs };
 });
 
-/** The power of all waves at the buoy. Each band counts with its own period, so this needs no share for the period at the peak. */
-const powerOfBands = bands => bands.reduce((total, { height, period }) => total + powerKw(height / swells.FEET, period, 1), 0);
-const powerOfSwells = found => found.reduce((total, { height, period }) => total + powerKw(height / swells.FEET, period), 0);
+/** The power of all waves together, and the part from groundswell. */
+const powersIn = (waves, share) => {
+  const total = some => some.reduce((sum, { height, period }) => sum + powerKw(height / swells.FEET, period, share), 0);
+  return { power: total(waves), main_power: total(waves.filter(({ period }) => swells.kind(period) === "main")) };
+};
 const worthShowing = found => found.filter(s => s.height >= MIN_HEIGHT_FT);
 
 export function readBuoy({ records, water = null }) {
@@ -179,7 +181,8 @@ export function readBuoy({ records, water = null }) {
   const history = spectra.map(({ time, freqs, density, directions, moments }) => {
     found = swells.split(freqs, density, directions, moments);
     return { time, height: swells.combine(found.map(s => s.height)), main: swells.longPeriodHeight(freqs, density), strongest: swells.strongestMain(found), swells: worthShowing(found),
-      power: powerOfBands(swells.bandDetails(freqs, density, directions)) };
+      // Each band counts with its own period, so this needs no share for the period at the peak.
+      ...powersIn(swells.bandDetails(freqs, density, directions), 1) };
   });
   const { time, height } = history.at(-1), { freqs, density, directions } = spectra.at(-1);
   return { time, height, swells: worthShowing(found), chop: swells.kindHeight(found, "chop"),
@@ -201,7 +204,7 @@ export function readForecast({ cycle, hours }, { open_sea = [0, 359], lee_share 
       const height = metres * swells.FEET;
       return { height, period, energy: swells.energyKj(height, period), direction, kind: swells.kind(period) };
     });
-    return { time: hour.time, height: metres * swells.FEET, swells: swells.rank(found), main: swells.kindHeight(found, "main"), strongest: swells.strongestMain(found), power: powerOfSwells(found) };
+    return { time: hour.time, height: metres * swells.FEET, swells: swells.rank(found), main: swells.kindHeight(found, "main"), strongest: swells.strongestMain(found), ...powersIn(found) };
   }) };
 }
 

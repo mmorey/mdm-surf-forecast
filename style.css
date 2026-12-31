@@ -372,6 +372,8 @@ details p { margin-top: 10px; font-size: 15px; }
 .scale[hidden] { display: none; }
 .scale div { display: flex; flex: 1; max-width: 360px; }
 .scale i { flex: 1; height: 10px; }
+.coasts-box { position: relative; }
+.coasts-box > .titled { padding: 4px 20px 8px; }
 .coasts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 @media (max-width: 1039px) { .coasts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .coast { background: var(--surface); border-radius: 12px; padding: 20px 20px 8px; color: inherit; text-decoration: none; }
@@ -397,7 +399,11 @@ details p { margin-top: 10px; font-size: 15px; }
   .brief { display: block; }
   .coasts { display: block; background: var(--surface); border-radius: 12px; padding: 8px 12px; }
   .coast-head, .coast { display: grid; grid-template-columns: 72px 76px 36px minmax(0, 1fr); align-items: center; column-gap: 6px; }
-  .coast-head { font-size: 13px; }
+  .coast-head { font-size: 13px; min-height: 26px; }
+  /* The labels of the columns are title enough here, so only the "?" shows, in their row. */
+  .coasts-box > .titled { position: absolute; top: 9px; right: 10px; z-index: 1; padding: 0; }
+  .coasts-box > .titled h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .coasts-box .how::after { bottom: -4px; }
   .coast-head :nth-child(2), .coast-head :last-child { padding-left: 22px; }
   .coast { position: relative; background: none; border-radius: 0; border-top: 1px solid var(--grid); padding: 5px 0; min-height: 54px; }
   .coast h2 { font-size: 15px; line-height: 1.3; align-self: end; }

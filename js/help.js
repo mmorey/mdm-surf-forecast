@@ -14,6 +14,8 @@ const mapText = () => [VIEWS[view].note(), "These are values from a forecast mod
   ...(view === "power" ? ["Use the power to compare days and places. The surf also depends on the reef, the direction of the swell and the wind."] : [])];
 const mapLink = () => moreOn(view, view === "wind" ? "map-wind" : "maps");
 
+const windColors = () => `Green is offshore, which usually keeps the waves clean. Red is onshore, which usually makes them messy. Purple is cross-shore or under ${speedText(LIGHT_WIND_MPH)}.`;
+
 const KAUAI = "Two NOAA buoys northwest of Kauai measure a northwest swell hours before it gets here. We calculate when it arrives from its period and direction.";
 const ON_ITS_WAY = {
   north: { text: [KAUAI, "The heights are those at the offshore buoy."], link: more("offshore") },
@@ -25,6 +27,12 @@ const ON_ITS_WAY = {
 // Each name is the part of the method page that the "?" links to, so the link also works on its own.
 const HELP = {
   maps: () => ({ text: mapText(), link: mapLink() }),
+  words: () => ({
+    text: ["Surf is the height of breaking waves, from the National Weather Service. Swell is the strongest swell in open water, at the buoy of each shore. Waves grow in shallow water before they break, so the surf can be much higher.",
+      "Power combines the height and the period of all waves at the buoy.",
+      `The wind arrow points the way the wind blows. ${windColors()}`],
+    link: [...more("words", "Words we use"), ...more("power", "What is power?")],
+  }),
   pacific: () => ({
     text: view === "wind"
       ? ["The wind and the pressure show the storms that make the swell. Both come from NOAA's weather model.",
@@ -36,9 +44,10 @@ const HELP = {
   }),
   arrival: () => ({ text: ["Choose a place, and we draw the shortest way to Oahu. A swell with a longer period travels faster: 15 seconds means about 26 mph.", "A real storm moves and sends waves for days, so use the time as a guide."], link: more("arrival") }),
   swells: () => ({
-    text: ["The buoy measures all waves together, and we split them into separate swells. On the compass, the lines roll in from where each swell comes from. A longer row with thicker lines has more energy.",
-      `The arrow at the edge points the way the wind blows. Green is offshore, which usually keeps the waves clean. Red is onshore, which usually makes them messy. Purple is cross-shore or under ${speedText(LIGHT_WIND_MPH)}.`,
-      "Surf is the height of breaking waves, from the National Weather Service. Swell heights are for open water at the buoy, so the two numbers differ."],
+    text: ["The buoy measures all waves together, and we split them into swells. A longer row with thicker lines has more energy.",
+      "Blue is groundswell, 10 seconds or longer. Orange is wind swell, 6 to 10 seconds. Chop is under 6 seconds.",
+      `The arrow at the edge is the wind. ${windColors()}`,
+      "Surf is the height of breaking waves. Swell is in open water at the buoy, so the two numbers differ."],
     link: more("swells"),
   }),
   offshore: () => ON_ITS_WAY[shore.key],

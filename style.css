@@ -195,7 +195,7 @@ nav.contents { padding: 20px 20px 12px; margin-bottom: 16px; border-radius: 12px
 .dial .reading.small { font-size: 14px; }
 #now-wind { text-align: center; }
 #now-tide { justify-self: end; }
-#compared { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 28px; margin: 12px 0; font-size: 15px; }
+#compared { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 2px 28px; margin: 12px 0; font-size: 15px; }
 #compared p { margin: 0; }
 .tide-curve { display: inline-block; width: 48px; height: 28px; margin-left: 6px; vertical-align: -2px; }
 .part .arrow { display: inline-block; width: 18px; height: 18px; margin-right: 4px; vertical-align: -4px; }
@@ -354,8 +354,8 @@ details p { margin-top: 10px; font-size: 15px; }
   #now-dial { grid-area: 2 / 1 / auto / span 2; }
   /* What is left of the screen after everything else down to the end of the closed box, and 40px for the Home Screen bar, so that the whole box shows at once. */
   .dial.dial { max-width: clamp(260px, 100svh - 530px, 340px); margin: 0 auto; }
-  #compared { display: grid; justify-content: start; margin: 8px 0; }
-  #compared p { display: grid; grid-template-columns: 96px minmax(0, 1fr); }
+  #compared { grid-template-columns: auto; justify-content: start; margin: 8px 0; font-size: 14px; }
+  #compared p { display: grid; grid-template-columns: 84px minmax(0, 1fr); }
   .wide-only { display: none; }
   .parts { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .part { display: grid; grid-template-columns: 94px minmax(0, 1fr); padding: 10px 0; border-top: 1px solid var(--grid); }

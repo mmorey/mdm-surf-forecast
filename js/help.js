@@ -47,8 +47,9 @@ const HELP = {
     text: ["The buoy measures all waves together, and we split them into swells. A longer row with thicker lines has more energy.",
       "Blue is groundswell, 10 seconds or longer. Orange is wind swell, 6 to 10 seconds. Chop is under 6 seconds.",
       `The arrow at the edge is the wind. ${windColors()}`,
-      "Surf is the height of breaking waves. Swell is in open water at the buoy, so the two numbers differ."],
-    link: more("swells"),
+      "Surf is the height of breaking waves. Swell is in open water at the buoy, so the two numbers differ.",
+      "Power combines the height and the period of all waves at the buoy."],
+    link: [...more("swells"), ...more("power", "What is power?")],
   }),
   offshore: () => ON_ITS_WAY[shore.key],
   outlook: () => ({

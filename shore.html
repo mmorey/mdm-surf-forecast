@@ -160,7 +160,7 @@ import { SHORES } from "./js/shores.js";
 import { ARROW, $, arrow, capital, clock, compass, dayAndTime, degrees, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, kj, local, monthDay, nearest, placeTimeline, point, problemsOf, sec, showDays, showWarnings, svg, swellName, timed, whenNear } from "./js/page.js";
 import "./js/settings.js";
 import "./js/help.js";
-import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, offshoreMiles, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
+import { aboutAMile, chartHeight, chartSpeed, heightGap, heightRange, heightText, heightUnitName, isMetric, offshoreMiles, powerText, roughHeight, speedText, speedUnit, temperatureText, tideNumber, tideText } from "./js/units.js";
 import { waterWarnings } from "./js/water.js";
 import { moveMarks } from "./js/crests.js";
 import { shoreWind, windColor, windSide } from "./js/breeze.js";
@@ -226,8 +226,10 @@ function showNow({ buoy, surf_heights: surf, tide }) {
 function showCompared(buoy) {
   const { cdip } = shore.buoy, { feet, from } = shore.big_wave, t = buoy ? Date.parse(buoy.time) : Date.now(), month = Number(local(t, { month: "numeric" })) - 1, monthName = local(t, { month: "long" });
   const normal = (name, value) => describeNormal(higherThan(cdip, name, month, value), monthName);
+  const { power, main_power } = buoy?.history.at(-1) ?? {};
   const facts = [
     ["Wave height", buoy && normal("height", buoy.height)],
+    ["Power", power != null && `${powerText(power)}, ${main_power < 0.5 ? "<1" : powerText(main_power).split("\u00a0")[0]} from groundswell`],
     ["Energy", buoy && normal("energy", totalEnergy(buoy.spectrum))],
     ["Big waves", buoy && `${roughCount(wavesPerHour(buoy.spectrum, feet, from))} an hour over ${roughHeight(feet)}`],
   ];

@@ -1,7 +1,7 @@
 import { DAYS_BEFORE } from "./check.js";
 import { expectedFromSamoa, OFFSHORE_BUOYS, OLDEST_HOURS, SAMOA, SAMOA_OLDEST_HOURS, shareFrom, swellsOnTheirWay } from "./offshore.js";
-import { powerKw } from "./waves.js";
-import { buoyText, bulletinText, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl, WIND_MODELS, windUrl } from "./origins.js";
+import { powerKw, powersOf } from "./waves.js";
+import { averagePeriodUrl, buoyText, bulletinText, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl, WIND_MODELS, windUrl } from "./origins.js";
 import { parseBulletin, parseBuoy, parseGrids, parseHeights, parseSpectra, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import { cached, recall, recallEntry, remember } from "./store.js";
 import * as swells from "./swells.js";
@@ -84,11 +84,26 @@ async function loadWindMap() {
   return found;
 }
 
-/** The waves and the wind of a map. The wind waits, because the server of PacIOOS gets one request at a time. */
+/** The power at the points of `waves`. Only the average periods are new, because the page has the heights. */
+export const loadWavePower = async (area, waves, read = fetchBytes, now = Date.now()) => readWavePower(parseGrids(await read(averagePeriodUrl(area, now))), waves);
+const loadWavePowerFast = (area, waves) => helped(helperPath.averagePeriod(area), "arrayBuffer", bytes => readWavePower(parseGrids(bytes), waves), () => fetchBytes(averagePeriodUrl(area, Date.now())));
+function readWavePower({ mper }, { times, lats, lons, heights }) {
+  const average = { times: mper.time.map(t => t * 1000), lats: mper.latitude, lons: mper.longitude.map(lon => lon - 360), periods: mper.values };
+  return { times, lats, lons, powers: powersOf({ times, lats, lons, heights }, average) };
+}
+
+/** The waves, their power and the wind of a map. Each waits for the one before, because the server of PacIOOS gets one request at a time. */
 function mapSources(area) {
-  let wavesDone;
-  const ready = new Promise(resolve => { wavesDone = resolve; }), waves = keptMap(`waves ${area} ${WAVE_NAMES}`, () => loadWavesFast(area)), wind = keptMap("wind map", loadWindMap);
-  return { waves: Object.assign(() => waves().finally(wavesDone), waves), wind_map: Object.assign(() => ready.then(wind), wind) };
+  let wavesDone, windDone;
+  const wavesReady = new Promise(resolve => { wavesDone = resolve; }), windReady = new Promise(resolve => { windDone = resolve; }), wavesKey = `waves ${area} ${WAVE_NAMES}`;
+  const waves = keptMap(wavesKey, () => loadWavesFast(area)), wind = keptMap("wind map", loadWindMap);
+  const power = keptMap(`wave power ${area}`, async () => {
+    const kept = await recall(wavesKey, SAVED_MS);
+    if (!kept) throw new Error("no waves to calculate the power from");
+    return loadWavePowerFast(area, kept);
+  });
+  return { waves: Object.assign(() => waves().finally(wavesDone), waves), wind_map: Object.assign(() => wavesReady.then(wind).finally(windDone), wind),
+    wave_power: Object.assign(() => windReady.then(power), power) };
 }
 
 export const loadPacific = async (read = fetchBytes, now = Date.now()) => readPacific(parseGrids(await read(oceanUrl("heights", oceanStart(now)))), now);
@@ -320,7 +335,7 @@ export function joinWarnings(byShore) {
     ({ ...warning, text: [...text], where: shores.size === byShore.length ? "for all shores" : `for the ${[...shores].join(" and ")}` }));
 }
 
-const labelOf = (name, station) => name === "waves" ? "PacIOOS nearshore wave" : name === "wind_map" ? "PacIOOS wind model" : name === "brown_water" ? "Brown water advisory" : name === "offshore" ? "NOAA offshore buoy" : name === "samoa" ? "American Samoa buoy" : `NOAA ${name === "second_wind" ? `${station.winds[1].name} wind` : name.replaceAll("_", " ")}`;
+const labelOf = (name, station) => name === "waves" ? "PacIOOS nearshore wave" : name === "wave_power" ? "PacIOOS wave power" : name === "wind_map" ? "PacIOOS wind model" : name === "brown_water" ? "Brown water advisory" : name === "offshore" ? "NOAA offshore buoy" : name === "samoa" ? "American Samoa buoy" : `NOAA ${name === "second_wind" ? `${station.winds[1].name} wind` : name.replaceAll("_", " ")}`;
 
 const RETRY_WAITS = [2000, 8000];
 /** Phones cut connections when a page goes to the background, so one failure is not worth reporting. */
@@ -341,7 +356,7 @@ const LAST_VISIT_MS = HOUR;
 // Without an answer from a source, an older value is better than nothing, when the page says how old it is.
 const SAVED_MS = 24 * HOUR, SAVED_AFTER_MS = 3000;
 // A warning must never come from an earlier visit. The maps have their own, longer limit.
-const LAST_VISIT_LEAVES_OUT = /warnings$|^brown_water$|^waves$|^wind_map$/;
+const LAST_VISIT_LEAVES_OUT = /warnings$|^brown_water$|^waves$|^wave_power$|^wind_map$/;
 const visitKey = (page, name) => LAST_VISIT_LEAVES_OUT.test(name) ? null : `${page} ${name}`;
 
 const PRELOAD_KEEP_MS = HOUR / 2;

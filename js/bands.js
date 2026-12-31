@@ -16,9 +16,12 @@ export const BREEZE = { ...WIND, size: { mph: 5, kmh: 10 } };
 export const PERIOD = { ...scaleOf(2, ["#2d1f55", "#3a3a78", "#37598a", "#2f7a8c", "#339a80", "#6bb767", "#b3cd57", "#f4e06a"],
   { band: seconds => seconds, label: (bands, size) => bands ? `${PERIOD.from + bands * size} s` : `Under ${PERIOD.from + size} s`, read: periodAt }), from: 6 };
 
-// Power goes from under 10 to over 1,000, so each color is twice the one before. Again other colors.
-export const POWER = { ...scaleOf(1, ["#2b1420", "#4d1a33", "#7a2140", "#a93242", "#d2523a", "#ec8136", "#f8b84a", "#fdeea0"],
-  { band: doublings => doublings, label: bands => bands ? powerText(POWER.least * 2 ** bands) : `Under ${powerText(POWER.least * 2)}`, read: (...place) => { const kw = powerAt(...place); return kw == null ? null : Math.log2(kw / POWER.least); } }), least: 5 };
+// Power goes from under 2 to over 1,000, so each color is twice the one before. Again other colors. `least` is half of where the second color starts.
+const powerScale = least => ({ ...scaleOf(1, ["#2b1420", "#4d1a33", "#7a2140", "#a93242", "#d2523a", "#ec8136", "#f8b84a", "#fdeea0"],
+  { band: doublings => doublings, label: bands => bands ? powerText(least * 2 ** bands) : `Under ${powerText(least * 2)}`, read: (...place) => { const kw = powerAt(...place); return kw == null ? null : Math.log2(kw / least); } }) });
+export const POWER = powerScale(5);
+/** Near Oahu there is less power than in a storm at sea. */
+export const COAST_POWER = powerScale(1);
 
 const bandIndex = (value, { size, band, colors, from = 0 }) => Math.min(colors.length - 1, Math.max(0, Math.floor((value - from) / band(size))));
 export const colorOf = (value, scale = COAST) => scale.colors[bandIndex(value, scale)];

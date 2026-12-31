@@ -40,6 +40,10 @@ test("gives the waves and the wind where the reader taps", () => {
   assert.deepEqual(Object.keys(rows), ["Height", "Period", "Waves from", "Wind", "Wind from"]);
   assert.match(rows.Height, /^6\.6\sft$/);
   assert.match(rows["Waves from"], /^NW/);
+  const wave_power = { ...waves, powers: [26.4, 26.4, 26.4, 26.4] };
+  const withPower = valuesAt({ waves, wave_power, wind_map: { oahu } }, start, -157.5, 21.5);
+  assert.deepEqual(withPower.map(([name]) => name), ["Height", "Period", "Power", "Waves from", "Wind", "Wind from"]);
+  assert.match(withPower[2][1], /^26\skW\/m$/);
   const land = { ...waves, heights: [-1, -1, -1, -1].map(() => NaN) };
   assert.deepEqual(valuesAt({ waves: land, wind_map: { oahu } }, start, -157.5, 21.5).map(([name]) => name), ["Wind", "Wind from"]);
   assert.deepEqual(valuesAt({}, start, -157.5, 21.5), [["No data", "for this time"]]);

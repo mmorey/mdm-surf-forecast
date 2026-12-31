@@ -68,12 +68,15 @@ export const WAVE_NAMES = ["shgt", "pdir", "pper"];
 const STEP_HOURS = 3;
 // Every area must have the same steps at any time of download, or two maps show different hours for the same moment.
 const stepsFrom = now => Math.floor(now / HOUR / STEP_HOURS) * STEP_HOURS * HOUR - HISTORY_HOURS * HOUR;
-/** The nearshore model has a point every 0.005 degrees, and we take every second one. */
-export function wavesUrl([west, south, east, north], names, now) {
+/** The nearshore model has a point every 0.005 degrees, and we take every second one, or fewer with a larger `every`. */
+export function wavesUrl([west, south, east, north], names, now, every = 2) {
   const from = toSecond(stepsFrom(now));
-  const rows = `[(${from}Z):${STEP_HOURS}:(last)][(0.0)][(${south}):2:(${north})][(${360 + west}):2:(${360 + east})]`;
+  const rows = `[(${from}Z):${STEP_HOURS}:(last)][(0.0)][(${south}):${every}:(${north})][(${360 + west}):${every}:(${360 + east})]`;
   return `${NEARSHORE_MODEL}?${names.map(name => name + rows)}`;
 }
+
+/** The average period of all waves, for the power. It changes little from point to point, so fewer points keep the reply small. */
+export const averagePeriodUrl = (area, now) => wavesUrl(area, ["mper"], now, 4);
 
 /** The wind forecasts of PacIOOS. The one for Oahu has more detail, but ends after 2 to 4 days. Both cover the same area, which is larger than every map. */
 export const WIND_MODELS = { oahu: { id: "wrf_oa", every: 2 }, hawaii: { id: "wrf_hi", every: 1 } };
@@ -107,6 +110,7 @@ export const helperPath = {
   buoy: (cdip, { hours, every }) => `/buoy/${cdip}/${hours}/${every}`,
   forecast: ndbc => `/forecast/${ndbc}`,
   waves: area => `/waves/${area}`,
+  averagePeriod: area => `/average-period/${area}`,
   wind: model => `/wind/${model}`,
   ocean: (fields, start) => `/pacific/${fields}/${start / HOUR}`,
   offshore: id => `/${id}`,

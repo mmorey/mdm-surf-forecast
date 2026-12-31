@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ISLAND } from "../js/origins.js";
-import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWaves, preloadShores, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWavePower, loadWaves, preloadShores, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { readHealthDepartment, readSafeToSwim, shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { shareFrom } from "../js/offshore.js";
 import { parseBulletin, parseBuoy, parseHeights } from "../js/parse.js";
-import { directionAt, heightAt, highestIn, insideModel, nearestValue, peaksIn, periodAt, powerKw, spotFeet, spotPeriod, stepAt, windSpeedAt } from "../js/waves.js";
+import { directionAt, ENERGY_TO_AVERAGE, heightAt, highestIn, insideModel, nearestValue, peaksIn, periodAt, powerAt, powerKw, spotFeet, spotPeriod, spotPower, stepAt, windSpeedAt } from "../js/waves.js";
 
 const SPECTRA = `Dataset {
     Int32 waveTime[waveTime = 3];
@@ -368,6 +368,24 @@ test("nearshore waves are read from the binary reply", async () => {
   assert.ok(heightAt(waves, 0, waves.lons.at(-1) - 1e-6, waves.lats.at(-1) - 1e-6));
 });
 
+test("the power near Oahu joins the heights with the average periods at fewer points", async () => {
+  const lats = Array.from({ length: 21 }, (_, i) => 21.4 + i * 0.01), lons = Array.from({ length: 21 }, (_, i) => -158.1 + i * 0.01);
+  const waves = { times: [START, START + 3 * HOUR, START + 6 * HOUR], lats, lons, heights: [2, 1, 2].flatMap(m => lats.flatMap(() => lons.map((_, i) => i < 3 ? NaN : m))) };
+  let asked;
+  const power = await loadWavePower([-158.1, 21.4, -157.9, 21.6], waves, async url => {
+    asked = url;
+    return toArrayBuffer(gridReply(["mper"], [START, START + 3 * HOUR], lats.filter((_, i) => i % 2 === 0), lons.filter((_, i) => i % 2 === 0).map(lon => lon + 360), (_, t, y, x) => x < 1 ? NaN : 10 + 2 * t));
+  }, START);
+  assert.match(asked, /swan_oahu\.dods\?mper\[[^,]*\[\(21\.4\):4:\(21\.6\)\]/);
+  const near = (found, expected) => assert.ok(Math.abs(found - expected) < 0.01, `${found} is not ${expected}`);
+  near(powerAt(power, 0, -158, 21.5), powerKw(2, 10, ENERGY_TO_AVERAGE));
+  near(powerAt(power, 1, -157.985, 21.505), powerKw(1, 12, ENERGY_TO_AVERAGE));
+  near(spotPower(power, 0, -158, 21.5), powerKw(2, 10, ENERGY_TO_AVERAGE));
+  near(powerAt(power, 0, -157.9001, 21.5999), powerKw(2, 10, ENERGY_TO_AVERAGE));
+  assert.equal(powerAt(power, 0, -158.095, 21.5), null);
+  assert.equal(powerAt(power, 2, -158, 21.5), null);
+});
+
 test("a period is always that of one swell, not an average of two", () => {
   const lats = Array.from({ length: 21 }, (_, i) => 21.4 + i * 0.01), lons = Array.from({ length: 21 }, (_, i) => -158.1 + i * 0.01);
   const grid = { lats, lons, periods: lats.flatMap(() => lons.map((_, i) => i < 3 ? NaN : i < 12 ? 18 : 6)) };
@@ -481,7 +499,7 @@ test("the overview loads the shore pages ahead, but never their warnings, and no
   t.mock.timers.enable({ apis: ["Date"], now: 1e12 });
   const asked = [];
   const source = (name, fails) => async () => { asked.push(name); if (fails) throw new Error("offline"); return `new ${name}`; };
-  const sourcesOf = () => ({ tide: source("tide"), wind: source("wind", true), surf_warnings: source("surf_warnings"), brown_water: source("brown_water"), waves: source("waves") });
+  const sourcesOf = () => ({ tide: source("tide"), wind: source("wind", true), surf_warnings: source("surf_warnings"), brown_water: source("brown_water"), waves: source("waves"), wave_power: source("wave_power") });
   const shores = { ahead: { key: "ahead" } };
   await preloadShores(shores, sourcesOf);
   assert.deepEqual(asked, ["tide", "wind"]);

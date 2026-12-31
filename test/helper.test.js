@@ -47,7 +47,7 @@ test("the pages ask the helper only for paths that it has, and then the source i
     return new Response("", { status: 502 });
   });
   const pages = [...Object.values(SHORES).map(sourcesFor), overviewSources(SHORES), timeSources(SHORES)];
-  for (const sources of pages) for (const [name, load] of Object.entries(sources)) if (/buoy|forecast$|waves|wind_map|offshore|samoa|brown/.test(name)) await assert.rejects(load());
+  for (const sources of pages) for (const [name, load] of Object.entries(sources)) if (/buoy|forecast$|waves|wave_power|wind_map|offshore|samoa|brown/.test(name)) await assert.rejects(load());
   assert.equal(paths.size, 2 + 4 * 3 + 1 + 4 + 5 + 2 + 1);
   for (const path of paths) assert.equal((await ask(path)).status, 502, path);
   assert.ok(["thredds.cdip.ucsd.edu", "noaa-gfs-bdp-pds.s3.amazonaws.com", "pae-paha.pacioos.hawaii.edu"].every(host => direct.has(host)));
@@ -61,7 +61,7 @@ test("the timers store the maps and the forecasts, and a source that fails keeps
   assert.deepEqual([...kept.keys()], [...Object.values(SHORES).map(s => `/forecast/${s.buoy.ndbc}`), "/brown-water"]);
   await worker.scheduled({ cron: mapsTimer }, env);
   const start = oceanStart(Date.now()) / HOUR;
-  for (const path of ["/waves/-158.35,21.2,-157.605,21.75", "/wind/oahu", "/wind/hawaii", `/pacific/heights/${start}`, `/pacific/directions/${start}`, `/pacific/periods/${start}`, `/pacific/power/${start}`, `/pacific/storms/${start}`]) assert.ok(kept.has(path), path);
+  for (const path of ["/waves/-158.35,21.2,-157.605,21.75", "/average-period/-158.35,21.2,-157.605,21.75", "/wind/oahu", "/wind/hawaii", `/pacific/heights/${start}`, `/pacific/directions/${start}`, `/pacific/periods/${start}`, `/pacific/power/${start}`, `/pacific/storms/${start}`]) assert.ok(kept.has(path), path);
   source.mock.mockImplementation(async () => new Response("", { status: 503 }));
   await worker.scheduled({ cron: forecastTimer }, env);
   const reply = await ask("/forecast/51201");

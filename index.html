@@ -69,7 +69,7 @@
     </div>
     <div class="map-key">
       <div class="scale" id="ocean-scale" aria-hidden="true"></div>
-      <div class="views ocean" id="ocean-views" role="group" aria-label="What the Pacific map shows"></div>
+      <div class="views" id="ocean-views" role="group" aria-label="What the Pacific map shows"></div>
     </div>
     <p class="muted" id="ocean-status" role="status"></p>
     <p class="muted" id="ocean-label"></p>
@@ -231,7 +231,7 @@ function showMap() {
     if (past) text.setAttribute("transform", `translate(${-past})`);
   }
   labels.children[focused]?.focus();
-  MAIN.marks.show(data.waves, view === "wind" ? layer.grid : null, layer.step, [...labels.querySelectorAll("text")].map(text => text.getBBox()));
+  MAIN.marks.show(data.waves, view === "wind" ? layer.grid : null, view === "wind" ? layer.step : layerAt("height", data, t).step, [...labels.querySelectorAll("text")].map(text => text.getBBox()));
   const problem = layer.step != null ? "" : data.pending.has(source) ? "Loading…" : data[source] ? `No ${model} model data for this time` : "No data available.";
   if (problem) labels.append(svg("text", { x: width / 2, y: 22, "text-anchor": "middle", class: "period" }, problem));
   tapped.show();
@@ -311,7 +311,7 @@ function showCoasts() {
 
 function show(latest) {
   data = latest;
-  if (!data.pending.has("waves") && !data.pending.has("wind_map")) mapsDone();
+  if (!["waves", "wind_map", "wave_power"].some(name => data.pending.has(name))) mapsDone();
   document.querySelector("main").classList.remove("waiting");
   const names = SHORE_LIST.map(({ key }) => `${key}_warnings`), loaded = SHORE_LIST.filter(({ key }) => data[`${key}_warnings`]);
   if (!names.some(name => data.pending.has(name)))

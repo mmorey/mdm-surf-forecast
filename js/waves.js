@@ -38,8 +38,10 @@ export const windSpeedAt = (grid, step, lon, lat) => valueAt(grid, grid.speeds, 
 
 // The power depends on the average period of the energy, which is about 0.9 of the period at the peak.
 export const ENERGY_PERIOD_SHARE = 0.9;
+// It is longer than the average period of the nearshore model, in which short waves count more. Chosen on buoy readings from July 2026, and checked on October and December.
+export const ENERGY_TO_AVERAGE = 1.2;
 /** The power in kilowatts that waves in deep water carry past each metre of their crest. */
-export const powerKw = (metres, peakPeriod) => SEAWATER_DENSITY * GRAVITY ** 2 / (64 * Math.PI) * metres ** 2 * ENERGY_PERIOD_SHARE * peakPeriod / 1000;
+export const powerKw = (metres, period, share = ENERGY_PERIOD_SHARE) => SEAWATER_DENSITY * GRAVITY ** 2 / (64 * Math.PI) * metres ** 2 * share * period / 1000;
 
 /** The place itself, or for a place outside the model, the nearest one inside it. */
 export function insideModel({ lats, lons }, lon, lat) {
@@ -48,6 +50,15 @@ export function insideModel({ lats, lons }, lon, lat) {
     return Math.min(high - edge, Math.max(low + edge, value));
   };
   return [clamp(lons, lon), clamp(lats, lat)];
+}
+
+/** The power at each point of `waves`. `average` holds the average periods, at fewer points and not always at the same times. */
+export function powersOf({ times, lats, lons, heights }, average) {
+  const steps = times.map(t => average.times.indexOf(t)), places = lats.flatMap(lat => lons.map(lon => insideModel(average, lon, lat)));
+  return heights.map((metres, k) => {
+    const step = steps[Math.floor(k / places.length)], period = metres >= 0 && step >= 0 ? valueAt(average, average.periods, step, ...places[k % places.length]) : null;
+    return period ? powerKw(metres, period.value, ENERGY_TO_AVERAGE) : NaN;
+  });
 }
 
 /** The value at the nearest model point, or null on land. */
@@ -100,10 +111,12 @@ function aroundSpot({ lats, lons }, values, step, lon, lat) {
   }));
   return found;
 }
+const averageOf = values => values.length ? values.reduce((total, value) => total + value, 0) / values.length : null;
 export function spotFeet(grid, step, lon, lat) {
-  const metres = aroundSpot(grid, grid.heights, step, lon, lat);
-  return metres.length ? metres.reduce((total, m) => total + m, 0) / metres.length * FEET : null;
+  const metres = averageOf(aroundSpot(grid, grid.heights, step, lon, lat));
+  return metres == null ? null : metres * FEET;
 }
+export const spotPower = (grid, step, lon, lat) => averageOf(aroundSpot(grid, grid.powers, step, lon, lat));
 /** The middle one of the periods around the spot, because the average of two swells is the period of neither. */
 export function spotPeriod(grid, step, lon, lat) {
   const periods = aroundSpot(grid, grid.periods, step, lon, lat).sort((a, b) => a - b);

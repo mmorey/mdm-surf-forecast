@@ -1,7 +1,7 @@
-import { BREEZE, COAST, PERIOD } from "./bands.js";
+import { BREEZE, COAST, COAST_POWER, PERIOD } from "./bands.js";
 import { compass, el, point, sec, svg } from "./page.js";
-import { aboutAMile, heightText, speedText } from "./units.js";
-import { directionAt, heightAt, insideModel, periodAt, spotFeet, spotPeriod, stepAt, windSpeedAt } from "./waves.js";
+import { aboutAMile, heightText, powerText, speedText } from "./units.js";
+import { directionAt, heightAt, insideModel, periodAt, powerAt, spotFeet, spotPeriod, spotPower, stepAt, windSpeedAt } from "./waves.js";
 
 const LINES_NOTE = "The curved lines move the way the strongest waves travel.";
 const atSpots = () => `Each spot shows the waves ${aboutAMile()} offshore, not the size of breaking waves.`;
@@ -9,12 +9,13 @@ const atSpots = () => `Each spot shows the waves ${aboutAMile()} offshore, not t
 export const VIEWS = {
   height: { label: "Height", name: "Wave heights", source: "waves", model: "wave", scale: COAST, note: () => `The colors show the wave height. ${LINES_NOTE} ${atSpots()}` },
   period: { label: "Period", name: "Wave period", source: "waves", model: "wave", scale: PERIOD, note: () => `The colors show the period of the strongest waves. It jumps where another swell becomes the strongest. ${LINES_NOTE} ${atSpots()}` },
+  power: { label: "Power", name: "Wave power", source: "wave_power", model: "wave", scale: COAST_POWER, note: () => `The colors show the power of the waves, from their height and period together. It is the energy that arrives each second along each meter of a wave. Each color is twice the one before. ${LINES_NOTE} ${atSpots()}` },
   wind: { label: "Wind", name: "Wind", source: "wind_map", model: "wind", scale: BREEZE, note: () => "The colors and the arrows show the wind from a forecast model, so a weather station can measure something else. The arrows move the way the wind blows. Each spot shows its wind speed and where the wind comes from." },
 };
 
 /** The model values of a view and their step nearest to `t`. The step is null when there are none for that time. */
-export function layerAt(view, { waves, wind_map }, t) {
-  const layers = (view === "wind" ? [wind_map?.oahu, wind_map?.hawaii] : [waves]).filter(Boolean).map(grid => ({ grid, step: stepAt(grid, t) }));
+export function layerAt(view, { waves, wave_power, wind_map }, t) {
+  const layers = (view === "wind" ? [wind_map?.oahu, wind_map?.hawaii] : [view === "power" ? wave_power : waves]).filter(Boolean).map(grid => ({ grid, step: stepAt(grid, t) }));
   const away = ({ grid, step }) => step == null ? Infinity : Math.abs(grid.times[step] - t);
   return layers.reduce((best, layer) => best && away(best) <= away(layer) ? best : layer, null) ?? { grid: null, step: null };
 }
@@ -29,10 +30,14 @@ export function keptView() {
 }
 export function keepView(view) { try { localStorage.setItem(VIEW_KEY, view); } catch {} }
 
-/** The waves at a spot, the same for the height and the period, or its wind. */
+/** The waves at a spot, the same for the height and the period, or their power, or its wind. */
 export function spotText(view, { grid, step }, lon, lat) {
   if (step == null) return null;
   if (view === "wind") return `${speedText(windSpeedAt(grid, step, lon, lat))} ${point(directionAt(grid, step, lon, lat))}`;
+  if (view === "power") {
+    const kw = spotPower(grid, step, lon, lat);
+    return kw == null ? null : powerText(kw);
+  }
   const feet = spotFeet(grid, step, lon, lat), period = spotPeriod(grid, step, lon, lat);
   return feet == null || period == null ? null : `${heightText(feet)} ${sec(period)}`;
 }
@@ -103,12 +108,15 @@ export function tapPlaces(host, toPoint, toLonLat, read) {
 }
 
 const MIN_SEA = 0.5;
-/** The height, period and direction of the waves, and the wind, at a place on a map of Oahu. */
+/** The height, period, power and direction of the waves, and the wind, at a place on a map of Oahu. */
 export function valuesAt(data, t, lon, lat) {
-  const { grid, step } = layerAt("height", data, t), air = layerAt("wind", data, t), rows = [];
+  const { grid, step } = layerAt("height", data, t), air = layerAt("wind", data, t), power = layerAt("power", data, t), rows = [];
   if (step != null) {
     const place = insideModel(grid, lon, lat), water = heightAt(grid, step, ...place);
-    if (water?.sea >= MIN_SEA) rows.push(["Height", heightText(water.ft)], ["Period", sec(periodAt(grid, step, ...place))], ["Waves from", compass(directionAt(grid, step, ...place))]);
+    if (water?.sea >= MIN_SEA) {
+      const kw = power.step == null ? null : powerAt(power.grid, power.step, ...place);
+      rows.push(["Height", heightText(water.ft)], ["Period", sec(periodAt(grid, step, ...place))], ...kw == null ? [] : [["Power", powerText(kw)]], ["Waves from", compass(directionAt(grid, step, ...place))]);
+    }
   }
   if (air.step != null) rows.push(["Wind", speedText(windSpeedAt(air.grid, air.step, lon, lat))], ["Wind from", compass(directionAt(air.grid, air.step, lon, lat))]);
   return rows.length ? rows : [["No data", "for this time"]];

@@ -888,7 +888,7 @@ function showMap(t) {
   }
   const spots = drawPlaces(layer, map, taken, found);
   drawBuoy(layer, map, taken);
-  MAIN.marks.show(data.waves, model === "wind" ? found.grid : null, found.step, [...layer.querySelectorAll("text")].map(text => text.getBBox()));
+  MAIN.marks.show(data.waves, model === "wind" ? found.grid : null, model === "wind" ? found.step : layerAt("height", data, t).step, [...layer.querySelectorAll("text")].map(text => text.getBBox()));
   layer.setAttribute("aria-label", `${name}, ${shore.name}. ${problem || `${model === "wind" ? "Wind" : `Waves ${aboutAMile()} offshore`}: ${spots.join(", ")}`}.`);
   tapped.show();
 }

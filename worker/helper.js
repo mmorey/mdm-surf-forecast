@@ -6,12 +6,13 @@ import { readHealthDepartment } from "../js/water.js";
 
 const SITES = ["https://oahuswell.com", "https://www.oahuswell.com", "http://localhost:8051", "http://127.0.0.1:8051"];
 const MINUTE = 60, HOUR = 60 * MINUTE, HOUR_MS = 36e5;
+const BUOYS_TIMER = "25 * * * *";
 // Each run stores a quarter of the maps and tides, because all of them took up to 31 ms of processor time and the free plan gives 10.
 const MAPS_TIMER = "10,40 * * * *", MAPS_RUN_MS = HOUR_MS / 2, MAPS_RUNS = 4;
 const buoys = Object.values(SHORES).map(shore => shore.buoy), areas = [ISLAND, ...Object.values(SHORES).map(shore => shore.map.model)];
 
-async function request(url, headers = {}) {
-  const reply = await fetch(url, { headers, signal: AbortSignal.timeout(25000) });
+async function request(url, headers = {}, signal = AbortSignal.timeout(25000)) {
+  const reply = await fetch(url, { headers, signal });
   if (!reply.ok) throw Object.assign(new Error(`${reply.status} from ${url}`), { status: reply.status });
   return reply;
 }
@@ -30,12 +31,23 @@ async function spectra(id) {
   return JSON.stringify({ density, directions });
 }
 
+// The pages wait 10 seconds for a reply, and the kept copy must reach them in that time.
+const BUOY_PATIENCE_MS = 5000, COPY_KEEP = MINUTE;
+async function readings(cdip, part) {
+  const signal = AbortSignal.timeout(BUOY_PATIENCE_MS), reply = await buoyText(cdip, part, async url => (await request(url, {}, signal)).text());
+  if (!reply.startsWith("Dataset")) throw new Error("no buoy readings");
+  return reply;
+}
+/** The last readings of each buoy, for when CDIP does not answer. They are 3 hours apart to save space, and end with the newest. */
+const buoyCopies = new Map([...buoys.map(({ cdip }) => [cdip, THINNED]), [SAMOA.cdip, FROM_SAMOA]].map(([cdip, part]) =>
+  [helperPath.buoy(cdip, part), { store: 24 * HOUR, load: () => readings(cdip, part) }]));
+
 /** `keep` is how long Cloudflare's locations may repeat a reply. The timers put the routes with `store` in KEPT, for at most that long, because every location can read it.
- * The buoys are not stored, so that a reading is never more than a few minutes late. */
+ * The buoys are loaded on demand, so that a reading is never more than a few minutes late. Their `copy` is only for when CDIP does not answer. */
 const routes = new Map([
   ...OFFSHORE_BUOYS.map(({ id }) => [helperPath.offshore(id), { keep: 5 * MINUTE, load: () => spectra(id) }]),
-  ...buoys.flatMap(({ cdip }) => [LATEST, HISTORY, THINNED].map(part => [helperPath.buoy(cdip, part), { keep: 5 * MINUTE, load: () => buoyText(cdip, part, text) }])),
-  [helperPath.buoy(SAMOA.cdip, FROM_SAMOA), { keep: 30 * MINUTE, load: () => buoyText(SAMOA.cdip, FROM_SAMOA, text) }],
+  ...buoys.flatMap(({ cdip }) => [LATEST, HISTORY, THINNED].map(part => [helperPath.buoy(cdip, part), { keep: 5 * MINUTE, load: () => readings(cdip, part), copy: helperPath.buoy(cdip, THINNED) }])),
+  [helperPath.buoy(SAMOA.cdip, FROM_SAMOA), { keep: 30 * MINUTE, load: () => readings(SAMOA.cdip, FROM_SAMOA), copy: helperPath.buoy(SAMOA.cdip, FROM_SAMOA) }],
 ]);
 const forecasts = new Map(buoys.map(({ ndbc }) => [helperPath.forecast(ndbc), { keep: 10 * MINUTE, store: 6 * HOUR, load: () => bulletinText(ndbc, text, Date.now()) }]));
 // `at` tells the page how old the stored advisories are when the server of the Department of Health is down.
@@ -79,21 +91,23 @@ export default {
     const headers = { vary: "origin", ...(SITES.includes(origin) ? { "access-control-allow-origin": origin } : {}) };
     const route = request.method === "GET" ? routeOf(path) : null;
     if (!route) return new Response("Not found", { status: 404, headers });
+    const answer = (body, keep) => new Response(body, { headers: { ...headers,
+      // Cloudflare compresses text, but not unknown binary data.
+      "content-type": "text/plain",
+      "cache-control": "no-cache", "cdn-cache-control": `max-age=${keep}, stale-while-revalidate=${keep}` } });
     try {
-      const body = route.store && await env.KEPT.get(path, "stream") || await route.load();
-      return new Response(body, { headers: { ...headers,
-        // Cloudflare compresses text, but not unknown binary data.
-        "content-type": "text/plain",
-        "cache-control": "no-cache", "cdn-cache-control": `max-age=${route.keep}, stale-while-revalidate=${route.keep}` } });
+      return answer(route.store && await env.KEPT.get(path, "stream") || await route.load(), route.keep);
     } catch (error) {
       console.error(path, error);
+      const copy = route.copy && await env.KEPT.get(route.copy, "stream").catch(() => null);
+      if (copy) return answer(copy, COPY_KEEP);
       return new Response("The source did not answer", { status: 502, headers: { ...headers, "cache-control": "no-store" } });
     }
   },
   /** One request at a time, because the PacIOOS server is small. A source that fails keeps its last stored reply. */
   async scheduled({ cron, scheduledTime }, env) {
-    for (const path of cron === MAPS_TIMER ? mapPaths(scheduledTime) : [...forecasts.keys(), ...advisories.keys()]) {
-      const { load, store } = routeOf(path);
+    const due = cron === BUOYS_TIMER ? [...buoyCopies] : (cron === MAPS_TIMER ? mapPaths(scheduledTime) : [...forecasts.keys(), ...advisories.keys()]).map(path => [path, routeOf(path)]);
+    for (const [path, { load, store }] of due) {
       try {
         await env.KEPT.put(path, await load(), { expirationTtl: store });
       } catch (error) {

@@ -942,7 +942,6 @@ function show(latest) {
   document.querySelector("main").classList.remove("waiting");
   const problems = [...problemsOf(data)], { station, buoy, forecast } = data;
   if (buoy) {
-    if (Date.now() - Date.parse(buoy.time) > 3 * 36e5) problems.push("The latest buoy reading is more than 3 hours old.");
     showSwells(buoy);
   } else {
     $("swells").replaceChildren(el("p", { class: "muted" }, `All swells: ${missing("buoy").toLowerCase()}`));

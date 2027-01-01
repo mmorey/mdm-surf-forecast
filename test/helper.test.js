@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { chainUrl, ISLAND, OCEAN_SETS, oceanStart, wavesUrl } from "../js/origins.js";
+import { SAMOA } from "../js/offshore.js";
+import { chainUrl, FROM_SAMOA, helperPath, HISTORY, ISLAND, LATEST, OCEAN_SETS, oceanStart, THINNED, wavesUrl } from "../js/origins.js";
+import { MOMENTS } from "../js/parse.js";
 import { SHORES } from "../js/shores.js";
 import { chainSources, overviewSources, sourcesFor, timeSources } from "../js/sources.js";
 import worker from "../worker/helper.js";
@@ -53,7 +55,7 @@ test("the pages ask the helper only for paths that it has, and then the source i
   assert.ok(["thredds.cdip.ucsd.edu", "noaa-gfs-bdp-pds.s3.amazonaws.com", "pae-paha.pacioos.hawaii.edu"].every(host => direct.has(host)));
 });
 
-const [forecastTimer, mapsTimer] = readFileSync(new URL("../worker/wrangler.toml", import.meta.url), "utf8").match(/crons = \[(.*)\]/)[1].split(", ").map(c => JSON.parse(c));
+const [forecastTimer, mapsTimer, buoysTimer] = readFileSync(new URL("../worker/wrangler.toml", import.meta.url), "utf8").match(/crons = \[(.*)\]/)[1].split(", ").map(c => JSON.parse(c));
 /** The last four runs of the maps timer, because each one stores a quarter of the maps. */
 const storeMaps = async box => { for (let run = 3; run >= 0; run--) await worker.scheduled({ cron: mapsTimer, scheduledTime: Date.now() - run * HOUR / 2 }, box); };
 const TIDES = '{"predictions":[{"t":"2026-12-31 11:14","v":"1.854","type":"H"}]}';
@@ -90,6 +92,72 @@ test("the helper keeps its copy of the tides when NOAA is down or answers with a
   }
   store.clear();
   assert.equal((await tides()).status, 502);
+});
+
+test("the helper gives the last buoy readings when CDIP is down, slow or answers with an error", async t => {
+  t.mock.method(console, "error", () => {});
+  const store = new Map(), lasting = [], box = { KEPT: { get: async path => store.get(path) ?? null, put: async (path, body, { expirationTtl }) => { store.set(path, body); lasting.push(expirationTtl); } } };
+  const contents = "Dataset {\n waveTime[waveTime = 200] sstTime[sstTime = 200]", { cdip } = SHORES.north.buoy, buoy = part => worker.fetch(new Request(`https://helper.test${helperPath.buoy(cdip, part)}`), box);
+  const source = t.mock.method(globalThis, "fetch", async url => new Response(url.endsWith(".dds") ? contents : `Dataset ${url}`));
+  await worker.scheduled({ cron: buoysTimer }, box);
+  assert.deepEqual([...store.keys()], [...Object.values(SHORES).map(s => helperPath.buoy(s.buoy.cdip, THINNED)), helperPath.buoy(SAMOA.cdip, FROM_SAMOA)]);
+  assert.deepEqual(lasting, Array(5).fill(24 * 3600));
+  const copy = store.get(helperPath.buoy(cdip, THINNED)), fresh = await buoy(HISTORY);
+  assert.match(await fresh.text(), /waveTime\[103:1:199\]/);
+  assert.match(fresh.headers.get("cdn-cache-control"), /max-age=300/);
+
+  const signals = [];
+  t.mock.method(AbortSignal, "timeout", ms => { signals.push(ms); return new AbortController().signal; });
+  for (const fail of [() => new Response("", { status: 403 }), () => new Response("Error {\n code = 500;"), () => { throw new DOMException("too slow", "TimeoutError"); }]) {
+    source.mock.mockImplementation(async () => fail());
+    await worker.scheduled({ cron: buoysTimer }, box);
+    for (const part of [LATEST, HISTORY, THINNED]) {
+      const reply = await buoy(part);
+      assert.equal(reply.status, 200);
+      assert.equal(await reply.text(), copy);
+      assert.match(reply.headers.get("cdn-cache-control"), /max-age=60,/);
+    }
+  }
+  assert.ok(signals.length && signals.every(ms => ms < 10000), "the pages wait 10 seconds");
+  store.clear();
+  assert.equal((await buoy(LATEST)).status, 502);
+});
+
+test("a page asks CDIP itself when the helper has only old readings", async t => {
+  t.mock.method(console, "warn", () => {});
+  const readings = hoursOld => {
+    const time = Date.now() / 1000 - hoursOld * 3600, rows = (name, ...values) => `${name}\n${values.join("\n")}\n`;
+    return `Dataset {}\n-----\n${rows("waveTime[1]", time)}\n${rows("waveFlagPrimary[1]", 1)}\n${rows("waveFrequency[2]", "0.08, 0.1")}\n${["waveEnergyDensity", ...MOMENTS].map(name => rows(`${name}.${name}[1][2]`, `[0], ${name === "waveEnergyDensity" ? "2, 1" : "0.5, 0.5"}`)).join("\n")}`;
+  };
+  const load = async (helper, own) => {
+    let direct = 0;
+    t.mock.method(globalThis, "fetch", async url => {
+      if (url.includes("workers.dev")) return new Response(readings(helper));
+      direct++;
+      if (own == null) return new Response("", { status: 503 });
+      return new Response(url.endsWith(".dds") ? "waveTime[waveTime = 200]" : readings(own));
+    });
+    const { time } = await sourcesFor(SHORES.north).buoy();
+    return [Math.round((Date.now() - Date.parse(time)) / HOUR), direct];
+  };
+  assert.deepEqual(await load(1, 0), [1, 0]);
+  assert.deepEqual(await load(5, 1), [1, 2]);
+  assert.deepEqual(await load(5, 9), [5, 2]);
+  assert.deepEqual(await load(5, null), [5, 1]);
+});
+
+test("the timers stay within the free writes", async t => {
+  let writes = 0;
+  const begin = Date.parse("2026-12-31T00:00:00Z"), box = { KEPT: { put: async () => { writes++; } } };
+  t.mock.timers.enable({ apis: ["Date"], now: begin });
+  t.mock.method(globalThis, "fetch", async url => new Response(url.includes("doh.hawaii.gov") ? '{"list":[]}' : url.includes("tidesandcurrents") ? TIDES : "Dataset waveTime[waveTime = 200]"));
+  for (const cron of [forecastTimer, mapsTimer, buoysTimer]) for (let minute = 0; minute < 24 * 60; minute++) {
+    const [minutes] = cron.split(" "), every = minutes.match(/^\*\/(\d+)$/)?.[1];
+    if (every ? minute % every : !minutes.split(",").includes(String(minute % 60))) continue;
+    t.mock.timers.setTime(begin + minute * 6e4);
+    await worker.scheduled({ cron, scheduledTime: Date.now() }, box);
+  }
+  assert.ok(writes > 700 && writes <= 888, `${writes} writes`);
 });
 
 test("four small runs keep every map and tide ready, and stay within the free plan", async t => {

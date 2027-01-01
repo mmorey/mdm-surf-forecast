@@ -129,12 +129,24 @@ export function whenNear(host, ready, start) {
   }, { rootMargin: "300px" }).observe(host);
 }
 
-const WATER_STALE_MS = 2 * 36e5;
+const WATER_STALE_MS = 2 * 36e5, BUOY_STALE_MS = 2 * 36e5;
+/** One sentence for each time of the newest readings that are old, with the shores that it is for. A shore page has only its own `buoy`. */
+function oldReadings(data, moment) {
+  const shoresAt = new Map();
+  for (const [name, buoy] of Object.entries(data)) {
+    const found = name.match(/^(?:(\w+)_)?buoy$/), t = Date.parse(buoy?.time);
+    if (!found || data.pending.has(name) || !(Date.now() - t > BUOY_STALE_MS)) continue;
+    shoresAt.set(moment(t), [...shoresAt.get(moment(t)) ?? [], ...found[1] ? [found[1]] : []]);
+  }
+  return [...shoresAt].map(([from, shores]) => `The newest buoy reading${shores.length ? ` for the ${new Intl.ListFormat("en-GB").format(shores)} shore${shores.length > 1 ? "s" : ""}` : ""} is from ${from}.`);
+}
 /** What the reader must know about `data` that is missing or old. */
-export function problemsOf({ reached, pending, errors, savedAt, brown_water }) {
+export function problemsOf(data) {
+  const { reached, pending, errors, savedAt, brown_water } = data;
   const moment = t => `${local(t, { weekday: "short" })} ${clock(t)}`.replaceAll(" ", "\u00a0"), from = savedAt && moment(savedAt);
   if (reached) return [...errors, ...savedAt && Date.now() - savedAt > 36e5 ? [`Some of the data is from ${from}.`] : [],
-    ...brown_water && Date.now() - brown_water.at > WATER_STALE_MS ? [`The Department of Health has not answered since ${moment(brown_water.at)}, so brown water advisories can be missing or out of date.`] : []];
+    ...brown_water && Date.now() - brown_water.at > WATER_STALE_MS ? [`The Department of Health has not answered since ${moment(brown_water.at)}, so brown water advisories can be missing or out of date.`] : [],
+    ...oldReadings(data, moment)];
   if (pending.size) return savedAt ? [`Still waiting for new data. Until then, this is the report from ${from}.`] : [];
   if (!errors.length) return [];
   return [savedAt ? `No connection. This is the report from ${from}.` : "No connection. Try again when you have a signal."];

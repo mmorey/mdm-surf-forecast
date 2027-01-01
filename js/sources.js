@@ -23,7 +23,7 @@ async function request(url, patience = 45000) {
   return response;
 }
 const fetchJson = async url => (await request(url)).json();
-const fetchText = async url => (await request(url)).text();
+const fetchText = async (url, patience) => (await request(url, patience)).text();
 const fetchBytes = async url => (await request(url)).arrayBuffer();
 
 const HELPER_PATIENCE_MS = 10000, HELPER_REST_MS = 10 * 60 * 1000;
@@ -41,7 +41,22 @@ async function helped(path, how, understand, direct) {
 }
 
 export const loadBuoy = async ({ cdip }, read = fetchText, part = HISTORY) => parseBuoy(await buoyText(cdip, part, read));
-const loadBuoyFast = ({ cdip }, part) => helped(helperPath.buoy(cdip, part), "text", parseBuoy, () => buoyText(cdip, part, fetchText));
+// A reading normally reaches us 30 to 90 minutes after the buoy took it.
+const BUOY_LATE_MS = 2 * HOUR;
+const LATE_PATIENCE_MS = 5000;
+const newestOf = ({ records }) => Date.parse(records.at(-1).time);
+async function loadBuoyFast({ cdip }, part) {
+  const buoy = await helped(helperPath.buoy(cdip, part), "text", parseBuoy, () => buoyText(cdip, part, fetchText));
+  if (Date.now() - newestOf(buoy) <= BUOY_LATE_MS) return buoy;
+  // The helper gives its last copy when CDIP does not answer it, but CDIP can still answer the browser.
+  try {
+    const own = parseBuoy(await buoyText(cdip, part, url => fetchText(url, LATE_PATIENCE_MS)));
+    return newestOf(own) >= newestOf(buoy) ? own : buoy;
+  } catch (error) {
+    console.warn("buoy", cdip, error);
+    return buoy;
+  }
+}
 
 const loadHeights = async ({ cdip }, hours) => parseHeights(await heightsText(cdip, hours, fetchText));
 

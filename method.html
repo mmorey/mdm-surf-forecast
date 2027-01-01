@@ -31,7 +31,7 @@
     <div class="top"><p class="muted"><a href="./" id="back">Back to the swell report</a></p><button type="button" id="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="3" stroke-dasharray="3.53 3.54"/><circle cx="12" cy="12" r="6" stroke-width="3.5"/></svg></button></div>
     <h1>How Oahu Swell works</h1>
     <p class="muted">This page uses feet, miles and mph. The report can also show metric units, which you choose in its settings. Text from the National Weather Service always stays in feet.</p>
-    <p class="muted">Last updated <time datetime="2026-12-31">December 31, 2026</time></p>
+    <p class="muted">Last updated <time datetime="2027-01-01">January 1, 2027</time></p>
   </header>
 
   <nav class="contents" aria-labelledby="contents-title">
@@ -329,7 +329,7 @@
       <li>Twice the period gives twice the power.</li>
       <li>Twice the height gives four times the power.</li>
     </ul>
-    <p><strong>Power is not the energy in the swell lists.</strong> The lists show the energy in one whole wave, in kilojoules (kJ). There, the period counts twice.</p>
+    <p><strong>Do not compare the power with the kJ in the swell lists.</strong> The lists on the shore pages show the energy that one wave holds, in kilojoules (kJ). The power shows how much energy all the waves bring each second, in kW/m. With a longer period, each wave holds much more energy, but fewer waves arrive. So twice the period gives four times the kJ, but only twice the kW/m.</p>
     <h3>Power of one swell</h3>
     <p>This table gives the power in kW/m for some heights in open water and periods. The colors are those of the maps of Oahu.</p>
     <div class="scroll">
@@ -473,6 +473,21 @@
   <section id="surf">
     <h2>Surf height and warnings</h2>
     <p>Swell height and surf height are different numbers. Swell height is for open water at the buoy. Surf height is the face of a breaking wave, from trough to crest, and it is often much larger.</p>
+    <svg class="diagram" viewBox="0 0 360 200" role="img" aria-label="The same waves in two places. At the buoy in open water, the swell is 4 ft from trough to crest. Near the beach, the sea gets shallow, and the wave rises and breaks with a face of about 7 ft.">
+      <path d="M0 105.6L5 102.2L10 98.6L15 95.1L20 92.0L25 89.7L30 88.3L35 88.0L40 88.8L45 90.6L50 93.2L55 96.4L60 100.0L65 103.6L70 106.8L75 109.4L80 111.2L85 112.0L90 111.7L95 110.3L100 108.0L105 104.9L110 101.4L115 97.8L120 94.4L125 91.5L130 89.4L135 88.2L140 88.1L145 89.1L150 91.0L155 93.8L160 97.1L165 100.7L170 104.3L175 107.4L180 109.9L185 111.5L190 112.0C210 112 222 66 244 66C256 66 265 71 267 80C259 75 251 78 250 89C249 101 258 108 272 108C290 108 300 105 322 104C306 112 286 138 262 142C210 156 120 160 0 160Z" fill="var(--main)" fill-opacity="0.12"/>
+      <path d="M0 160C120 160 210 156 262 142C286 138 306 112 322 104L360 84V178H0Z" fill="var(--land)"/>
+      <path d="M0 105.6L5 102.2L10 98.6L15 95.1L20 92.0L25 89.7L30 88.3L35 88.0L40 88.8L45 90.6L50 93.2L55 96.4L60 100.0L65 103.6L70 106.8L75 109.4L80 111.2L85 112.0L90 111.7L95 110.3L100 108.0L105 104.9L110 101.4L115 97.8L120 94.4L125 91.5L130 89.4L135 88.2L140 88.1L145 89.1L150 91.0L155 93.8L160 97.1L165 100.7L170 104.3L175 107.4L180 109.9L185 111.5L190 112.0C210 112 222 66 244 66C256 66 265 71 267 80C259 75 251 78 250 89C249 101 258 108 272 108C290 108 300 105 322 104" fill="none" stroke="var(--main)" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M26 86A8 8 0 0 1 42 86Z" fill="var(--wind)"/><path d="M34 78V66" stroke="var(--wind)" stroke-width="2"/>
+      <path d="M42 88H96M248 66H304M274 108H304" fill="none" stroke="var(--ink-2)" stroke-dasharray="3 3"/>
+      <path d="M86 91V109M82 96l4 -5l4 5M82 104l4 5l4 -5M298 69V105M294 74l4 -5l4 5M294 100l4 5l4 -5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="86" y="26" class="ink" text-anchor="middle" font-weight="600">Swell height</text>
+      <text x="86" y="44" class="ink" text-anchor="middle">4 ft at 14 seconds</text>
+      <text x="278" y="26" class="ink" text-anchor="middle" font-weight="600">Surf height</text>
+      <text x="278" y="44" class="ink" text-anchor="middle">About 7 ft</text>
+      <text x="4" y="195">At the buoy, in open water</text>
+      <text x="356" y="195" text-anchor="end">Near the beach</text>
+    </svg>
+    <p>The sea gets shallow near the beach. There the waves slow down and get closer together, so they rise until they break. Waves with a longer period rise more. The picture is not to scale. Its surf height comes from <a href="#power">a formula for a straight, even beach</a>, and a reef or a point can make the waves larger or smaller.</p>
     <p>Forecasters at the National Weather Service in Honolulu write the surf height forecast. There is one range for all the north-facing shores of Oahu, and one each for south, west and east, so a single beach can be smaller or larger. They say that waves larger than the range arrive from time to time. We show their numbers without any change.</p>
     <p>The warnings at the top of the report include every active alert for the land around the beach in the table, so some can be about floods or wind.</p>
     <p>Brown water advisories come from the Hawaii Department of Health. Rain washes dirt, sewage and other pollution into the sea, and the department posts an advisory for the places it affects.</p>
@@ -1419,7 +1434,7 @@
     <details>
       <summary>How the data reaches your browser, and how old it can be</summary>
       <p>Your browser does the calculations itself. It loads the wind, surf heights and surf warnings straight from these sources. For the buoys, the swell forecast, the tide, the maps and the brown water advisories, a small helper of ours on Cloudflare keeps a recent copy of the data, with the same values, so that the page opens faster.</p>
-      <p>A new buoy reading can show up to 10 minutes later that way, a new forecast or brown water advisory up to an hour later, and a new map a few hours later. The copy of the tide can be up to a week old when NOAA's server is down. NOAA calculates the tide far ahead, so an older copy is still right. When the helper does not answer, your browser asks the source itself.</p>
+      <p>A new buoy reading can show up to 10 minutes later that way, a new forecast or brown water advisory up to an hour later, and a new map a few hours later. The copy of the tide can be up to a week old when NOAA's server is down. NOAA calculates the tide far ahead, so an older copy is still right. The helper also keeps the last readings of each buoy for up to 24 hours, for when the buoy server does not answer. Those readings are 3 hours apart, so the lines in the charts have fewer points. When the newest reading is more than 2 hours old, the page tells you its time. When the helper does not answer, your browser asks the source itself.</p>
       <p>NOAA does not let other websites read the files of the two buoys northwest of Kauai, so those come only through the helper.</p>
       <p>The page checks for new data every 10 minutes, and when you pull down to refresh. The browser keeps the maps for 2 hours. When you open a page again within an hour, it shows the values from your last visit until the new ones arrive. Surf warnings always load fresh.</p>
       <p>The Oahu page also loads the data for the four shores, so that they open faster. That is about 0.9 MB, at most every 30 minutes. It does not do this when your browser tells us that you want to save data. Safari and other browsers on an iPhone do not tell us.</p>

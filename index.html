@@ -45,9 +45,10 @@
   </details>
   <div>
   <section>
-    <div class="titled"><h2>Waves around the island</h2><a class="how" href="method.html#maps" aria-label="How this works: Waves around the island" title="How this works">?</a></div>
+    <div class="titled"><h2 id="map-title">Waves around the island</h2><a class="how" href="method.html#maps" aria-label="How this works: Waves around the island" title="How this works">?</a></div>
     <div class="map-frame">
       <div class="map island" id="map"></div>
+      <div class="areas" id="areas" role="group" aria-label="Area of the map"><button type="button" value="oahu" aria-pressed="true">Oahu</button><button type="button" value="islands" aria-pressed="false">All islands</button></div>
     </div>
     <div class="map-key">
       <div class="scale" id="scale" aria-hidden="true"></div>
@@ -158,18 +159,31 @@ const HEIGHT_SHARE = SPAN / ((EAST - WEST) * Math.PI / 180);
 
 // Open ocean on each side of the photo, as a share of the map. The wave model stops at the edge of the photo.
 const MARGIN = 0.08, PHOTO = 1 - 2 * MARGIN;
-const toMap = (lon, lat) => [(MARGIN + PHOTO * (lon - WEST) / (EAST - WEST)) * width, (MARGIN + PHOTO * (TOP - mercator(lat)) / SPAN) * height];
-const toLonLat = (x, y) => [WEST + (x / width - MARGIN) / PHOTO * (EAST - WEST), latitude(TOP - (y / height - MARGIN) / PHOTO * SPAN)];
+const OAHU = { west: WEST - MARGIN / PHOTO * (EAST - WEST), across: (EAST - WEST) / PHOTO, top: TOP + MARGIN / PHOTO * SPAN };
+// All islands come from js/chain.js, which loads when the reader chooses them.
+let area = OAHU, chain = null, chainData = null;
+const spanOf = ({ across }) => across * Math.PI / 180 * HEIGHT_SHARE;
+const toMap = (lon, lat) => [(lon - area.west) / area.across * width, (area.top - mercator(lat)) / spanOf(area) * height];
+const toLonLat = (x, y) => [area.west + x / width * area.across, latitude(area.top - y / height * spanOf(area))];
+const NOTHING_YET = { pending: new Set(["waves", "wave_power", "wind_map"]) };
+const shownData = () => (area === OAHU ? data : chainData) ?? NOTHING_YET;
 
 let width = 0, height = 0;
 /** One picture of the island. The page has four: the map and a small one for each view. Only the map has room for moving marks. */
 function islandPicture(host, moving = false) {
   const colors = el("canvas", { "aria-hidden": "true" }), lines = el("canvas", { "aria-hidden": "true" });
-  host.append(colors, el("img", { src: "photos/oahu.webp", alt: "", style: `inset: ${MARGIN * 100}%; width: ${PHOTO * 100}%; height: ${PHOTO * 100}%` }), ...moving ? [lines] : []);
+  const photo = el("img", { src: "photos/oahu.webp", alt: "", style: `inset: ${MARGIN * 100}%; width: ${PHOTO * 100}%; height: ${PHOTO * 100}%` }), land = svg("svg", { class: "land", "aria-hidden": "true" });
+  host.append(colors, photo, land, ...moving ? [lines] : []);
   let w = 0, h = 0, painted = [];
   const place = (x, y) => toLonLat(x * width / w, y * height / h);
   return {
     marks: moving && moveMarks(lines, place),
+    /** Show the outline `path` on a map of the width and height `size`, or the photo of Oahu when it is null. */
+    draw(path, size) {
+      photo.hidden = !!path;
+      land.replaceChildren(...path ? [svg("path", { d: path })] : []);
+      land.setAttribute("viewBox", `0 0 ${size.join(" ")}`);
+    },
     resize(newWidth, newHeight) {
       [w, h] = [newWidth, newHeight];
       if (moving) this.marks.resize(w, h);
@@ -185,7 +199,7 @@ function islandPicture(host, moving = false) {
 const MAIN = islandPicture($("map"), true);
 const labels = svg("svg", { role: "group" });
 $("map").append(labels);
-const tapped = tapPlaces($("map"), toMap, toLonLat, (...place) => valuesAt(data, picked ?? Date.now(), ...place));
+const tapped = tapPlaces($("map"), toMap, toLonLat, (...place) => valuesAt(shownData(), picked ?? Date.now(), ...place));
 
 let view = keptView();
 const SMALL = viewBoxes($("views"), VIEWS, map => islandPicture(map), picked => {
@@ -204,8 +218,39 @@ function showView() {
   const { name, note, scale, model } = VIEWS[view];
   showScale($("scale"), scale);
   SMALL.mark(view);
-  labels.setAttribute("aria-label", `${name} around the island, with the ${model === "wind" ? "wind" : "waves"} at each spot`);
-  $("map-note").textContent = `${note()} Select a spot to open its shore.`;
+  labels.setAttribute("aria-label", area === OAHU ? `${name} around the island, with the ${model === "wind" ? "wind" : "waves"} at each spot` : `${name} around all islands`);
+  $("map-note").textContent = area === OAHU ? `${note()} Select a spot to open its shore.` : chain.NOTES[view];
+}
+
+async function loadChain() {
+  await loadAll(null, chainData, latest => {
+    chainData = latest;
+    if (area !== OAHU) showMap();
+    showNotice();
+  }, { sources: chain.sources(), page: "islands" });
+}
+
+async function chooseArea(wanted) {
+  if (wanted === "islands") try {
+    chain ??= await import("./js/chain.js");
+  } catch (error) {
+    console.warn("all islands", error);
+    $("map-note").textContent = "The map of all islands could not be loaded. Try again in a few minutes.";
+    return;
+  }
+  area = OAHU;
+  if (wanted === "islands") {
+    area = { west: chain.WEST, across: chain.EAST - chain.WEST };
+    area.top = mercator(chain.MIDDLE) + spanOf(area) / 2;
+  }
+  for (const button of $("areas").children) button.setAttribute("aria-pressed", button.value === wanted);
+  $("map-title").textContent = area === OAHU ? "Waves around the island" : chain.TITLE;
+  const path = area === OAHU ? null : chain.landPath(toMap);
+  for (const picture of [MAIN, ...SMALL.boxes.map(box => box.picture)]) picture.draw(path, [width, height]);
+  tapped.close?.();
+  showView();
+  showMap();
+  if (area !== OAHU && !chainData) loadChain();
 }
 
 let data, picked = null;
@@ -213,7 +258,7 @@ let data, picked = null;
 let times = null, timesAsked = false;
 
 function showMap() {
-  const wide = Math.max($("map").clientWidth, 280);
+  const data = shownData(), wide = Math.max($("map").clientWidth, 280);
   if (wide !== width) {
     [width, height] = [wide, Math.round(wide * HEIGHT_SHARE)];
     MAIN.resize(width, height);
@@ -226,9 +271,9 @@ function showMap() {
   MAIN.show(view, layer);
   for (const box of SMALL.boxes) box.picture.show(box.view, layerAt(box.view, data, t));
   // Drawing the links again would take the focus from the one a keyboard is on.
-  const focused = [...labels.children].indexOf(document.activeElement);
+  const focused = area === OAHU ? [...labels.children].indexOf(document.activeElement) : -1;
   const close = width >= ROOM_FOR_SOME, narrow = width < 600;
-  labels.replaceChildren(...spotsFor(width).map(({ name, at: [lon, lat], shore, side = "right", phoneSide = side, drop = 0 }) => {
+  labels.replaceChildren(...area !== OAHU ? chain.labelsOf(view, layer, toMap, width, LABEL_AT) : spotsFor(width).map(({ name, at: [lon, lat], shore, side = "right", phoneSide = side, drop = 0 }) => {
     const [x, y] = toMap(lon, lat), found = spotText(view, layer, lon, lat);
     const text = spotLabel(narrow ? name.replace(/ Beach$/, "") : name, found, x, y + (narrow ? drop : 0), LABEL_AT[narrow ? phoneSide : side], narrow);
     const link = svg("a", { href: `shore.html?shore=${shore}` });
@@ -240,9 +285,9 @@ function showMap() {
     if (past) text.setAttribute("transform", `translate(${-past})`);
   }
   labels.children[focused]?.focus();
-  MAIN.marks.show(data.waves, view === "wind" ? layer.grid : null, view === "wind" ? layer.step : layerAt("height", data, t).step, [...labels.querySelectorAll("text")].map(text => text.getBBox()));
+  MAIN.marks.show(data.waves ?? null, view === "wind" ? layer.grid : null, view === "wind" ? layer.step : layerAt("height", data, t).step, [...labels.querySelectorAll("text")].map(text => text.getBBox()));
   const problem = layer.step != null ? "" : data.pending.has(source) ? "Loading…" : data[source] ? `No ${model} model data for this time` : "No data available.";
-  if (problem) labels.append(svg("text", { x: width / 2, y: 22, "text-anchor": "middle", class: "period" }, problem));
+  if (problem) labels.append(svg("text", { x: width / 2, y: height - 12, "text-anchor": "middle", class: "period" }, problem));
   tapped.show();
 }
 
@@ -345,7 +390,7 @@ function show(latest) {
   showNotice();
 }
 
-const showNotice = () => { $("notice").textContent = [...new Set([...problemsOf(data), ...times ? problemsOf(times) : []])].join(" "); };
+const showNotice = () => { $("notice").textContent = [...new Set([...problemsOf(data), ...times ? problemsOf(times) : [], ...chainData ? problemsOf({ ...chainData, reached: true, errors: [] }) : []])].join(" "); };
 
 function loadTimes() {
   timesAsked = true;
@@ -364,6 +409,7 @@ function pick(t) {
 holdWarnings();
 placeTimeline();
 showView();
+$("areas").addEventListener("click", ({ target }) => { if (target.value) chooseArea(target.value); });
 addEventListener("viewchange", ({ detail }) => chooseView(detail));
 addEventListener("unitschange", () => {
   showView();
@@ -383,6 +429,7 @@ keepFresh(() => {
   // The page's own data goes first, but one slow source must not hold up the shores.
   Promise.race([loaded, new Promise(resolve => setTimeout(resolve, PRELOAD_AFTER_MS))]).then(() => preloadShores(SHORES));
   if (timesAsked) loaded.then(loadTimes);
+  if (chainData) loaded.then(loadChain);
   return loaded;
 });
 startPacific(ready, () => { if (data) showTime(); });

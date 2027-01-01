@@ -104,7 +104,7 @@ export function placeBox(host, toPoint, read) {
   // A tap on the box must not choose the place below it.
   box.addEventListener("click", event => event.stopPropagation());
   addEventListener("keydown", event => { if (event.key === "Escape") shut(); });
-  return { show, open(lon, lat) { at = [lon, lat]; show(); } };
+  return { show, close: shut, open(lon, lat) { at = [lon, lat]; show(); } };
 }
 
 /** Let the reader tap a map of Oahu. The names of the spots on the Oahu page are links, so they keep their own tap. */

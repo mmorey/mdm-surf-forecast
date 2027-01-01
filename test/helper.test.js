@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ISLAND, OCEAN_SETS, oceanStart, wavesUrl } from "../js/origins.js";
+import { chainUrl, ISLAND, OCEAN_SETS, oceanStart, wavesUrl } from "../js/origins.js";
 import { SHORES } from "../js/shores.js";
-import { overviewSources, sourcesFor, timeSources } from "../js/sources.js";
+import { chainSources, overviewSources, sourcesFor, timeSources } from "../js/sources.js";
 import worker from "../worker/helper.js";
 
 const SITE = "https://oahuswell.com", HOUR = 36e5;
@@ -46,9 +46,9 @@ test("the pages ask the helper only for paths that it has, and then the source i
     if (host.endsWith("workers.dev")) paths.add(pathname); else direct.add(host);
     return new Response("", { status: 502 });
   });
-  const pages = [...Object.values(SHORES).map(sourcesFor), overviewSources(SHORES), timeSources(SHORES)];
+  const pages = [...Object.values(SHORES).map(sourcesFor), overviewSources(SHORES), timeSources(SHORES), chainSources()];
   for (const sources of pages) for (const [name, load] of Object.entries(sources)) if (/buoy|forecast$|waves|wave_power|wind_map|offshore|samoa|brown/.test(name)) await assert.rejects(load());
-  assert.equal(paths.size, 2 + 4 * 3 + 1 + 4 + 5 + 2 + 1);
+  assert.equal(paths.size, 2 + 4 * 3 + 1 + 4 + 5 + 2 + 1 + 3);
   for (const path of paths) assert.equal((await ask(path)).status, 502, path);
   assert.ok(["thredds.cdip.ucsd.edu", "noaa-gfs-bdp-pds.s3.amazonaws.com", "pae-paha.pacioos.hawaii.edu"].every(host => direct.has(host)));
 });
@@ -61,7 +61,7 @@ test("the timers store the maps and the forecasts, and a source that fails keeps
   assert.deepEqual([...kept.keys()], [...Object.values(SHORES).map(s => `/forecast/${s.buoy.ndbc}`), "/brown-water"]);
   await worker.scheduled({ cron: mapsTimer }, env);
   const start = oceanStart(Date.now()) / HOUR;
-  for (const path of ["/waves/-158.35,21.2,-157.605,21.75", "/average-period/-158.35,21.2,-157.605,21.75", "/wind/oahu", "/wind/hawaii", `/pacific/heights/${start}`, `/pacific/directions/${start}`, `/pacific/periods/${start}`, `/pacific/power/${start}`, `/pacific/storms/${start}`]) assert.ok(kept.has(path), path);
+  for (const path of ["/waves/-158.35,21.2,-157.605,21.75", "/average-period/-158.35,21.2,-157.605,21.75", "/wind/oahu", "/wind/hawaii", "/islands/waves", "/islands/wind", "/islands/power", `/pacific/heights/${start}`, `/pacific/directions/${start}`, `/pacific/periods/${start}`, `/pacific/power/${start}`, `/pacific/storms/${start}`]) assert.ok(kept.has(path), path);
   for (let set = 0; set < OCEAN_SETS; set++) assert.ok(kept.has(`/pacific/heights/${start + 3 * set}`), `set ${set}`);
   source.mock.mockImplementation(async () => new Response("", { status: 503 }));
   await worker.scheduled({ cron: forecastTimer }, env);
@@ -82,4 +82,5 @@ test("the wave maps have the same hours at any time of download", () => {
   const start = hour => wavesUrl(ISLAND, ["shgt"], Date.parse(`2026-12-30T${hour}:10:00Z`)).match(/\[\((.*?)Z\)/)[1];
   assert.deepEqual(["21", "22", "23"].map(start), Array(3).fill("2026-12-28T21:00:00"));
   assert.equal(start("18"), "2026-12-28T18:00:00");
+  for (const fields of ["waves", "wind", "power"]) assert.match(chainUrl(fields, Date.parse("2026-12-30T22:10:00Z")), /\[\(2026-12-28T21:00:00Z\):3:\(last\)\]/, fields);
 });

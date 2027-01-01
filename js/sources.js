@@ -1,7 +1,7 @@
 import { DAYS_BEFORE } from "./check.js";
 import { expectedFromSamoa, OFFSHORE_BUOYS, OLDEST_HOURS, SAMOA, SAMOA_OLDEST_HOURS, shareFrom, swellsOnTheirWay } from "./offshore.js";
 import { powerKw, powersOf } from "./waves.js";
-import { averagePeriodUrl, buoyText, bulletinText, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl, WIND_MODELS, windUrl } from "./origins.js";
+import { averagePeriodUrl, buoyText, bulletinText, chainUrl, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl, WIND_MODELS, windUrl } from "./origins.js";
 import { parseBulletin, parseBuoy, parseGrids, parseHeights, parseSpectra, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import { cached, recall, recallEntry, remember } from "./store.js";
 import * as swells from "./swells.js";
@@ -131,7 +131,14 @@ function readStorms({ ugrd10m, vgrd10m, prmslmsl }) {
     ...windOf(east, north) };
 }
 
-const oceanFast = (fields, start, read) => helped(helperPath.ocean(fields, start), "arrayBuffer", bytes => read(parseGrids(bytes)), () => fetchBytes(oceanUrl(fields, start)));
+let lastTurn = Promise.resolve();
+/** The maps that load when the reader asks for them take turns, because the server of PacIOOS gets one request at a time. */
+function inTurn(load) {
+  const turn = lastTurn.then(load);
+  lastTurn = turn.catch(() => {});
+  return turn;
+}
+const oceanFast = (fields, start, read) => inTurn(() => helped(helperPath.ocean(fields, start), "arrayBuffer", bytes => read(parseGrids(bytes)), () => fetchBytes(oceanUrl(fields, start))));
 
 const keep = (key, load) => cached(key, WAVES_KEEP_MS, () => withRetries(load, RETRY_WAITS));
 const orSaved = (load, key) => load().catch(async error => await recall(key, SAVED_MS) ?? Promise.reject(error));
@@ -161,6 +168,19 @@ function readPacificPower({ shgt, sper, whgt, wper }) {
   return { lats: shgt.latitude, lons: shgt.longitude, powers };
 }
 export const pacificPower = alongside("pacific power", "power", readPacificPower);
+
+const readChain = {
+  waves: ({ Thgt, Tdir, Tper }) => readWaves({ shgt: Thgt, pdir: Tdir, pper: Tper }),
+  wind: grids => ({ hawaii: readWindMap(grids) }),
+  power: grids => {
+    const { lons, ...power } = readPacificPower(grids);
+    return { ...power, times: grids.shgt.time.map(t => t * 1000), lons: lons.map(lon => lon - 360) };
+  },
+};
+const loadChain = fields => keptMap(`islands ${fields}`, () => inTurn(() => helped(helperPath.chain(fields), "arrayBuffer", bytes => readChain[fields](parseGrids(bytes)), () => fetchBytes(chainUrl(fields, Date.now())))));
+/** The waves, wind and power around all islands, with the same names and shapes as on the map of Oahu. */
+export const chainSources = () => ({ waves: loadChain("waves"), wind_map: loadChain("wind"), wave_power: loadChain("power") });
+
 export const pacificStorms = alongside("pacific storms", "storms", readStorms);
 
 /** What the buoy measured in the last 5 days, and the forecasts from 1, 3 and 5 days ago. */

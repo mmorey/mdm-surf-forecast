@@ -26,7 +26,7 @@ const ON_ITS_WAY = {
 
 // Each name is the part of the method page that the "?" links to, so the link also works on its own.
 const HELP = {
-  maps: () => ({ text: mapText(), link: mapLink() }),
+  maps: () => ({ text: [...mapText(), ...document.getElementById("areas") ? ['"All islands" shows how the islands block and bend the waves. It uses a coarser model, so its values near Oahu can differ a little.'] : []], link: mapLink() }),
   words: () => ({
     text: ["Surf is the height of breaking waves, from the National Weather Service. Swell is the strongest swell in open water, at the buoy of each shore. Waves grow in shallow water before they break, so the surf can be much higher.",
       "Power combines the height and the period of all waves at the buoy.",

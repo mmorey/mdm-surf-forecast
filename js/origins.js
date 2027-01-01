@@ -5,6 +5,7 @@ const CDIP = "https://thredds.cdip.ucsd.edu/thredds/dodsC/cdip/realtime";
 const WAVE_MODEL = "https://noaa-gfs-bdp-pds.s3.amazonaws.com";
 const OCEAN_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ww3_global.dods";
 const WEATHER_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ncep_global.dods";
+const ISLANDS_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/ww3_hawaii.dods";
 const NEARSHORE_MODEL = "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/swan_oahu.dods";
 /** The open advisories of the Department of Health for all islands. It does not allow browser requests. */
 export const HEALTH_DEPARTMENT = "https://eha-cloud.doh.hawaii.gov/cwb/api/json/reply/GetEvents?status=Open";
@@ -89,6 +90,17 @@ export function windUrl(model, now) {
   return `https://pae-paha.pacioos.hawaii.edu/erddap/griddap/${id}.dods?${["Uwind", "Vwind"].map(name => name + rows)}`;
 }
 
+/** All main islands: west, south, east, north. */
+const CHAIN = [-161, 18, -154, 23];
+/** The wave model of all islands has a point every 0.05 degrees, and the wind model about every 0.06. */
+export const CHAIN_FIELDS = { waves: { names: ["Thgt", "Tdir", "Tper"], every: 2 }, wind: { names: ["Uwind", "Vwind"], every: 3 }, power: { names: ["shgt", "sper", "whgt", "wper"], every: 3 } };
+export function chainUrl(fields, now) {
+  const { names, every } = CHAIN_FIELDS[fields], [west, south, east, north] = CHAIN, time = `[(${toSecond(stepsFrom(now))}Z):${STEP_HOURS}:(last)]`;
+  const [model, rows] = fields === "wind" ? [`https://pae-paha.pacioos.hawaii.edu/erddap/griddap/${WIND_MODELS.hawaii.id}.dods`, `${time}[(${south}):${every}:(${north})][(${west}):${every}:(${east})]`]
+    : [ISLANDS_MODEL, `${time}[(0.0)][(${south}):${every}:(${north})][(${360 + west}):${every}:(${360 + east})]`];
+  return `${model}?${names.map(name => name + rows)}`;
+}
+
 /** The first time on the Pacific map. Readers in the same 3 hours ask for the same times, so one kept reply serves them all. The steps from here include the one nearest to `now`, which the map of Oahu shows too. */
 export const oceanStart = now => stepsFrom(now + STEP_HOURS / 2 * HOUR);
 
@@ -114,6 +126,7 @@ export const helperPath = {
   waves: area => `/waves/${area}`,
   averagePeriod: area => `/average-period/${area}`,
   wind: model => `/wind/${model}`,
+  chain: fields => `/islands/${fields}`,
   ocean: (fields, start) => `/pacific/${fields}/${start / HOUR}`,
   offshore: id => `/${id}`,
   brownWater: "/brown-water",

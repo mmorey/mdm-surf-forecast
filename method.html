@@ -130,7 +130,7 @@
     <p>On a shore page, the slider moves the map, the compass and the swell, wind and tide charts together. It shows buoy readings for the past and the model for the future. Every time uses the same energy scale on this compass, so its rows can be shorter than those in "Right now", and a swell grows and fades as you move the slider.</p>
     <p>Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach.</p>
     <h3>The maps</h3>
-    <p>Each map has several views, and a small map below it for each view. The Oahu map and the shore maps show the height, the period or the power of the waves, or the wind. The Pacific map shows the height, the period, the power, or the wind and pressure. The report remembers the view you used last, for all maps together. On the Oahu page, a new view on one map also changes the other one. The colors of the period are the same on both maps. For the height, the power and the wind, the same color is a larger number on the Pacific map, so look at the scale below each one. <a href="#power">What wave power means</a> explains the power.</p>
+    <p>Each map has several views, and a small map below it for each view. On the Oahu page, the buttons on the first map switch between Oahu and <a href="#all-islands">all islands</a>. The Oahu map and the shore maps show the height, the period or the power of the waves, or the wind. The Pacific map shows the height, the period, the power, or the wind and pressure. The report remembers the view you used last, for all maps together. On the Oahu page, a new view on one map also changes the other one. The colors of the period are the same on both maps. For the height, the power and the wind, the same color is a larger number on the Pacific map, so look at the scale below each one. <a href="#power">What wave power means</a> explains the power.</p>
     <p><strong>Tap a map</strong> to see the values at that place. A box shows the height, period and power of the waves, where they come from, the wind speed, and where the wind comes from. It follows the time slider.</p>
     <p>These are the values of the models at that place itself. The numbers next to a spot are the average of the points farther out, so a tap close to the beach can give another number. On land, the box shows only the wind. On the Pacific map, the box also shows the pressure, and the wind and pressure can be from a time up to a few hours from the waves.</p>
     <h3>The charts</h3>
@@ -1065,6 +1065,10 @@
       </table>
     </div>
     <p>We left out some days in October, because the model had almost no waves on them. We did not test the periods on the map, or how much the error grows for the days ahead.</p>
+    <h3 id="all-islands">All islands</h3>
+    <p>On the Oahu page, "All islands" shows the sea from Niihau to the Big Island. Use it to see the calmer water behind each island, and how much of a swell passes between Kauai and Oahu. The report does not cover the surf on the other islands.</p>
+    <p>PacIOOS runs WaveWatch III for this area, with a point every 0.05 degrees, about 3.5 miles. We use every second point, and every third one for the power. The white dots are places at sea, and the number is the value of the model there. The wind is from the forecast for all of Hawaii, with a point about every 11 miles.</p>
+    <p>The views, the colors and the tap box work as on the map of Oahu. But this model is coarser, so the two maps can show different values near Oahu. Use the map of Oahu for the spots. The power adds the swell and the waves from the local wind, as on <a href="#pacific">the Pacific map</a>. The browser loads this map, about 1.5 MB, only when you choose it.</p>
   </section>
 
   <section id="map-wind">
@@ -1300,6 +1304,7 @@
       <li>The surf heights of the National Weather Service.</li>
       <li>The tide against a gauge. We show NOAA's predictions.</li>
       <li>The periods on the maps of Oahu.</li>
+      <li>The map of all islands.</li>
       <li>The South Pacific part of the Pacific map: its arrival times and its power.</li>
       <li>The West Side in summer and fall, for the maps and the forecast peaks. We had buoy readings only from December 11.</li>
     </ul>
@@ -1397,6 +1402,7 @@
           <tr><td>7-day forecast</td><td>NOAA GFS wave model, the station bulletin for each buoy, from <a href="https://registry.opendata.aws/noaa-gfs-bdp-pds/">NOAA's public files on Amazon S3</a></td><td>Every 6 hours</td></tr>
           <tr><td>Moving waves, heights, periods and power on the maps of Oahu</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-oahu/">PacIOOS nearshore wave model for Oahu</a></td><td>Once a day, at about 1:30 PM</td></tr>
           <tr><td>Wind on the maps of Oahu</td><td>WRF wind forecasts of the University of Hawaii, through PacIOOS: <a href="https://www.pacioos.hawaii.edu/weather/model-wind-oahu/">Oahu</a>, then <a href="https://www.pacioos.hawaii.edu/weather/model-wind-hawaii/">Hawaii</a></td><td>Once a day</td></tr>
+          <tr><td>Waves and power on the map of all islands</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-hawaii/">PacIOOS wave model for Hawaii</a> (WaveWatch III)</td><td>Once a day</td></tr>
           <tr><td>Wave heights, periods and power on the Pacific map</td><td><a href="https://www.pacioos.hawaii.edu/waves/model-global/">PacIOOS global wave model</a> (WaveWatch III)</td><td>Once a day, at about 1:30 PM</td></tr>
           <tr><td>Wind and pressure on the Pacific map</td><td>NOAA's weather model, the Global Forecast System (GFS), through <a href="https://pae-paha.pacioos.hawaii.edu/erddap/info/ncep_global/index.html">PacIOOS</a></td><td>Several times a day</td></tr>
           <tr><td>Wind now</td><td>Two weather stations on land for each shore, from the National Weather Service</td><td>Every 6 minutes to every hour</td></tr>

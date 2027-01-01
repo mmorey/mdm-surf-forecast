@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ISLAND } from "../js/origins.js";
-import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWavePower, loadWaves, pacificWaves, preloadShores, readBuoy, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWavePower, loadWaves, chainSources, pacificWaves, preloadShores, readBuoy, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
 import { readHealthDepartment, readSafeToSwim, shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { shareFrom } from "../js/offshore.js";
@@ -468,6 +468,20 @@ test("the steps between on the Pacific load once for each start time and model r
   assert.equal(await pacificWaves({ from, ends: from + 7 * day + 9 * HOUR }), first);
   await pacificWaves({ from, ends: from + 8 * day });
   assert.deepEqual(asked, Array(2).fill(`/pacific/heights/${from / HOUR}`));
+});
+
+test("the map of all islands has the same shape of data as the map of Oahu", async t => {
+  const now = Date.now(), times = [now - 3 * HOUR, now + 3 * HOUR], sea = { Thgt: 2, Tdir: 320, Tper: 14, Uwind: -3, Vwind: 0, shgt: 2, sper: 14, whgt: 1, wper: 7 };
+  t.mock.method(globalThis, "fetch", async url => {
+    const path = new URL(url).pathname, names = { waves: ["Thgt", "Tdir", "Tper"], wind: ["Uwind", "Vwind"], power: ["shgt", "sper", "whgt", "wper"] }[path.split("/").at(-1)];
+    return new Response(toArrayBuffer(gridReply(names, times, [18, 23], path.endsWith("wind") ? [-161, -154] : [199, 206], name => sea[name])));
+  });
+  const { waves, wind_map, wave_power } = chainSources(), data = { waves: await waves(), wind_map: await wind_map(), wave_power: await wave_power() };
+  assert.deepEqual([data.waves, data.wind_map.hawaii, data.wave_power].map(grid => stepAt(grid, now + 3 * HOUR)), [1, 1, 1]);
+  assert.equal(heightAt(data.waves, 1, -158, 20).ft.toFixed(1), "6.6");
+  assert.equal(windSpeedAt(data.wind_map.hawaii, 1, -158, 20).toFixed(1), "6.7");
+  assert.equal(powerAt(data.wave_power, 1, -158, 20).toFixed(1), (powerKw(2, 14) + powerKw(1, 7)).toFixed(1));
+  assert.deepEqual([data.waves, data.wind_map.hawaii, data.wave_power].map(grid => grid.lons), Array(3).fill([-161, -154]));
 });
 
 test("the Pacific power adds the swell and the wind waves, and works with only one of them", async () => {

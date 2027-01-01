@@ -1,7 +1,7 @@
 import { DAYS_BEFORE } from "./check.js";
 import { expectedFromSamoa, OFFSHORE_BUOYS, OLDEST_HOURS, SAMOA, SAMOA_OLDEST_HOURS, shareFrom, swellsOnTheirWay } from "./offshore.js";
 import { powerKw, powersOf } from "./waves.js";
-import { averagePeriodUrl, buoyText, bulletinText, chainUrl, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, WAVE_NAMES, wavesUrl, WIND_MODELS, windUrl } from "./origins.js";
+import { averagePeriodUrl, buoyText, bulletinText, chainUrl, FROM_SAMOA, heightsText, helperPath, HISTORY, HISTORY_HOURS, ISLAND, LATEST, oceanStart, oceanUrl, THINNED, tideUrl, WAVE_NAMES, wavesUrl, WIND_MODELS, windUrl } from "./origins.js";
 import { parseBulletin, parseBuoy, parseGrids, parseHeights, parseSpectra, parseSurfForecast, parseWarning, stamp } from "./parse.js";
 import { cached, recall, recallEntry, remember } from "./store.js";
 import * as swells from "./swells.js";
@@ -12,7 +12,7 @@ const SAFE_TO_SWIM = "https://safetoswimhawaii.com/.netlify/functions/api";
 // Our own helper on Cloudflare (worker/helper.js) keeps the slow sources ready, and passes on the offshore buoys of NDBC.
 const HELPER = "https://ndbc.matthew-morey.workers.dev";
 const MPH_PER_KMH = 0.621371;
-const HOUR = 36e5;
+const HOUR = 36e5, DAY = 24 * HOUR;
 export const MIN_HEIGHT_FT = 0.3;
 
 const mph = kmh => kmh == null ? null : kmh * MPH_PER_KMH;
@@ -298,11 +298,15 @@ const loadBrownWater = () => helped(helperPath.brownWater, "json", water => wate
 
 export const readSurf = ({ issuanceTime, productText }, facing) => ({ issued: stamp(issuanceTime), ...parseSurfForecast(productText, facing) });
 
-function tideUrl({ id }) {
-  const day = offset => new Date(Date.now() + offset * 24 * HOUR).toISOString().slice(0, 10).replaceAll("-", "");
-  return "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?" + new URLSearchParams({ product: "predictions", interval: "hilo",
-    datum: "MLLW", units: "english", time_zone: "gmt", format: "json", station: id, begin_date: day(-4), end_date: day(9) });
+const TIDE_DAYS = [-4, 10];
+/** The tides of a station from 4 days ago to 9 days ahead. A kept reply covers more days, and the charts take their scale from all turns. */
+export function readTidesNow(reply, now = Date.now()) {
+  const [from, to] = TIDE_DAYS.map(days => (Math.floor(now / DAY) + days) * DAY), { turns } = readTides(reply), within = turns.filter(({ time }) => Date.parse(time) >= from && Date.parse(time) < to);
+  // A reply that ends too early sends the page to NOAA, without a rest for the helper.
+  if (!turns.some(({ time }) => Date.parse(time) >= to - DAY)) throw Object.assign(new Error("the tides end too early"), { status: 502 });
+  return { turns: within };
 }
+const loadTides = ({ id }) => helped(helperPath.tide(id), "json", reply => readTidesNow(reply), () => fetchJson(tideUrl(id, Date.now())));
 
 const loadWind = async ({ id, rows }) => readObservations(await fetchJson(`https://api.weather.gov/stations/${id}/observations?limit=${rows}`));
 
@@ -312,7 +316,7 @@ export const sourcesFor = ({ buoy, beach, winds, tide, facing, map, offshore_sha
   wind: () => loadWind(winds[0]),
   second_wind: () => loadWind(winds[1]),
   wind_forecast: async () => readWindForecast(await fetchJson(`https://api.weather.gov/gridpoints/${beach.wind_grid}`)),
-  tide: async () => readTides(await fetchJson(tideUrl(tide))),
+  tide: () => loadTides(tide),
   surf_warnings: async () => readWarnings(await fetchJson(`https://api.weather.gov/alerts/active?point=${beach.point}`)),
   surf_heights: async () => readSurf(await fetchJson("https://api.weather.gov/products/types/SRF/locations/HFO/latest"), facing),
   brown_water: loadBrownWater,

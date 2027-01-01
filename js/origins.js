@@ -50,6 +50,14 @@ export async function heightsText(cdip, hours, read) {
   return read(`${file}.ascii?${["waveTime", "waveFlagPrimary", "waveHs"].map(name => name + rows)}`);
 }
 
+/** The high and low tides at a station. They cover 7 days more than a page shows, so that a kept reply of a week ago is still enough. */
+export const TIDES_KEPT_DAYS = 7;
+export function tideUrl(id, now) {
+  const day = offset => new Date(now + offset * 24 * HOUR).toISOString().slice(0, 10).replaceAll("-", "");
+  return "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?" + new URLSearchParams({ product: "predictions", interval: "hilo",
+    datum: "MLLW", units: "english", time_zone: "gmt", format: "json", station: id, begin_date: day(-4), end_date: day(9 + TIDES_KEPT_DAYS) });
+}
+
 /** The newest forecast bulletin at `now`. `read` must throw an error with the `status` of the reply. */
 export async function bulletinText(ndbc, read, now) {
   const run = 6 * HOUR;
@@ -122,6 +130,7 @@ export function oceanUrl(fields, start) {
 /** The addresses at our helper. */
 export const helperPath = {
   buoy: (cdip, { hours, every }) => `/buoy/${cdip}/${hours}/${every}`,
+  tide: id => `/tide/${id}`,
   forecast: ndbc => `/forecast/${ndbc}`,
   waves: area => `/waves/${area}`,
   averagePeriod: area => `/average-period/${area}`,

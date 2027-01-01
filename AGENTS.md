@@ -46,11 +46,11 @@ The site must work without the Worker, so a new source must allow requests from 
 
 ### The Cloudflare Worker
 
-- `worker/helper.js` keeps the slow sources ready, and passes on two NDBC buoys, because NDBC does not allow browser requests. Its timers (`worker/wrangler.toml`) put the forecast bulletins, the brown water advisories and the PacIOOS grids in Workers KV. The buoys are loaded on demand, so that they stay fresh.
+- `worker/helper.js` keeps the slow sources ready, and passes on two NDBC buoys, because NDBC does not allow browser requests. Its timers (`worker/wrangler.toml`) put the forecast bulletins, the brown water advisories, the tides and the PacIOOS grids in Workers KV. A copy of the tides stays for 7 days, because NOAA predicts them far ahead and its server can be down for hours. It covers more days than a page shows, and `readTidesNow` cuts it to those. The buoys are loaded on demand, so that they stay fresh.
 - Cloudflare's cache in front of the Worker repeats each reply for some minutes (`keep`). A timer cannot fill that cache for all locations: we tried, and Honolulu did not see the copies.
 - `js/origins.js` holds the addresses of these sources and the paths of the Worker. The browser and the Worker both import it. `helped` in `js/sources.js` asks the Worker first, and the source itself when that fails.
 - The Worker answers only a fixed list of paths, made from `js/shores.js`. After a change to a buoy, a map area or `js/origins.js`, deploy the Worker before you push. Until then the pages get a 404 and use the source itself.
-- The free plan allows 100,000 requests a day, also for replies from the cache, 1,000 KV writes a day (the timers use at most 720) and 10 ms of processor time for each request. So the Worker must not change the grids. To see the time, run `npx wrangler tail --format json` in `worker/`.
+- The free plan allows 100,000 requests a day, also for replies from the cache, 1,000 KV writes a day (the timers use at most 768) and 10 ms of processor time for each request. So the Worker must not change the grids. To see the time, run `npx wrangler tail --format json` in `worker/`.
 - It needs no secrets, and gives the CORS header only to the sites in its `SITES` list. Its address is `HELPER` in `js/sources.js`, and `npm start` uses the live Worker too.
 - When you change a reply of the Worker, deploy it so that the old pages still work, because readers can have an older copy of the site.
 - `wrangler` in `package.json` is only for this deploy. The site must not import packages.

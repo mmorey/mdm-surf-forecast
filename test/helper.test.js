@@ -47,16 +47,17 @@ test("the pages ask the helper only for paths that it has, and then the source i
     return new Response("", { status: 502 });
   });
   const pages = [...Object.values(SHORES).map(sourcesFor), overviewSources(SHORES), timeSources(SHORES), chainSources()];
-  for (const sources of pages) for (const [name, load] of Object.entries(sources)) if (/buoy|forecast$|waves|wave_power|wind_map|offshore|samoa|brown/.test(name)) await assert.rejects(load());
-  assert.equal(paths.size, 2 + 4 * 3 + 1 + 4 + 5 + 2 + 1 + 3);
+  for (const sources of pages) for (const [name, load] of Object.entries(sources)) if (/buoy|forecast$|waves|wave_power|wind_map|offshore|samoa|brown|tide/.test(name)) await assert.rejects(load());
+  assert.equal(paths.size, 2 + 4 * 3 + 1 + 4 + 5 + 2 + 1 + 3 + 4);
   for (const path of paths) assert.equal((await ask(path)).status, 502, path);
   assert.ok(["thredds.cdip.ucsd.edu", "noaa-gfs-bdp-pds.s3.amazonaws.com", "pae-paha.pacioos.hawaii.edu"].every(host => direct.has(host)));
 });
 
+const TIDES = '{"predictions":[{"t":"2026-12-31 11:14","v":"1.854","type":"H"}]}';
 test("the timers store the maps and the forecasts, and a source that fails keeps its last reply", async t => {
   t.mock.method(console, "error", () => {});
   const [forecastTimer, mapsTimer] = readFileSync(new URL("../worker/wrangler.toml", import.meta.url), "utf8").match(/crons = \[(.*)\]/)[1].split(", ").map(c => JSON.parse(c));
-  const source = t.mock.method(globalThis, "fetch", async url => new Response(url.includes("doh.hawaii.gov") ? '{"list":[]}' : "first"));
+  const source = t.mock.method(globalThis, "fetch", async url => new Response(url.includes("doh.hawaii.gov") ? '{"list":[]}' : url.includes("tidesandcurrents") ? TIDES : "first"));
   await worker.scheduled({ cron: forecastTimer }, env);
   assert.deepEqual([...kept.keys()], [...Object.values(SHORES).map(s => `/forecast/${s.buoy.ndbc}`), "/brown-water"]);
   await worker.scheduled({ cron: mapsTimer }, env);
@@ -71,6 +72,22 @@ test("the timers store the maps and the forecasts, and a source that fails keeps
   const water = await (await ask("/brown-water")).json();
   assert.deepEqual(water.list, []);
   assert.ok(Date.now() - water.at < HOUR);
+});
+
+test("the helper keeps its copy of the tides when NOAA is down or answers with an error", async t => {
+  t.mock.method(console, "error", () => {});
+  const store = new Map(), lasting = [], box = { KEPT: { get: async path => store.get(path) ?? null, put: async (path, body, { expirationTtl }) => { store.set(path, await new Response(body).text()); if (path.startsWith("/tide/")) lasting.push(expirationTtl); } } };
+  const timer = "10 */2 * * *", path = `/tide/${SHORES.north.tide.id}`, tides = () => worker.fetch(new Request(`https://helper.test${path}`), box);
+  const noaa = t.mock.method(globalThis, "fetch", async () => new Response(TIDES));
+  await worker.scheduled({ cron: timer }, box);
+  assert.deepEqual(lasting, Array(4).fill(7 * 24 * 3600));
+  for (const reply of [() => new Response("", { status: 504 }), () => new Response('{"error":{"message":"No Predictions data was found."}}')]) {
+    noaa.mock.mockImplementation(async () => reply());
+    await worker.scheduled({ cron: timer }, box);
+    assert.equal(await (await tides()).text(), TIDES);
+  }
+  store.clear();
+  assert.equal((await tides()).status, 502);
 });
 
 test("the Pacific starts 48 hours before the step nearest to now, as on the maps of Oahu", () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ISLAND } from "../js/origins.js";
-import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWavePower, loadWaves, chainSources, pacificWaves, preloadShores, readBuoy, readForecast, readObservations, readSurf, readTides, readWarnings, readWindForecast } from "../js/sources.js";
+import { ISLAND, tideUrl } from "../js/origins.js";
+import { joinWarnings, loadAll, loadBuoy, loadForecast, loadPacific, loadPacificDirections, loadPacificPower, loadStorms, loadWavePower, loadWaves, chainSources, pacificWaves, preloadShores, readBuoy, readForecast, readObservations, readSurf, readTides, readTidesNow, readWarnings, readWindForecast } from "../js/sources.js";
 import { readHealthDepartment, readSafeToSwim, shoresOf, waterWarnings } from "../js/water.js";
 import { SHORES } from "../js/shores.js";
 import { shareFrom } from "../js/offshore.js";
@@ -164,6 +164,18 @@ test("trade wind swell is lower at the south shore, and south swell keeps its he
 test("reads high and low tides", () => {
   assert.deepEqual(readTides({ predictions: [{ t: "2026-12-21 11:14", v: "1.854", type: "H" }, { t: "2026-12-22 03:12", v: "-0.270", type: "L" }] }).turns, [
     { time: "2026-12-21T11:14Z", height: 1.854, high: true }, { time: "2026-12-22T03:12Z", height: -0.27, high: false }]);
+});
+
+test("a kept reply of the tides gives the days of the page, for as long as it covers them", () => {
+  const made = Date.parse("2026-12-31T20:00:00Z"), days = new URL(tideUrl("1612668", made)).searchParams, day = name => Date.parse(days.get(name).replace(/(....)(..)(..)/, "$1-$2-$3"));
+  const times = Array.from({ length: (day("end_date") - day("begin_date")) / HOUR / 6 + 4 }, (_, i) => day("begin_date") + i * 6 * HOUR);
+  const reply = { predictions: times.map((t, i) => ({ t: new Date(t).toISOString().slice(0, 16).replace("T", " "), v: "1", type: i % 2 ? "H" : "L" })) };
+  for (const age of [0, 3, 7]) {
+    const now = made + age * 24 * HOUR, { turns } = readTidesNow(reply, now);
+    assert.ok(Date.parse(turns[0].time) <= now - 72 * HOUR, `past, ${age} days`);
+    assert.equal(turns.at(-1).time, new Date(Date.UTC(2027, 0, 9 + age, 18)).toISOString().slice(0, 16) + "Z");
+  }
+  assert.throws(() => readTidesNow(reply, made + 8 * 24 * HOUR), { status: 502 });
 });
 
 test("error reply is not read as tides", () => {

@@ -154,7 +154,7 @@ function shareBetweenDirections({ lo, hi }, freqs, density, energy, moments) {
 }
 
 /**
- * Return swells, most energy first.
+ * Return swells, most power first.
  *
  * freqs in Hz ascending, density in m2/Hz, dirs in degrees the waves come from
  * (null where missing). `lo` and `hi` index the bands each swell covers.
@@ -205,7 +205,9 @@ export function longPeriodHeight(freqs, density) {
   return heightFt(sum(freqs.map((f, k) => 1 / f >= MAIN_FROM_S ? density[k] * widths[k] : 0)));
 }
 
-export const rank = swells => [...swells].sort((a, b) => energyKj(b.height, b.period) - energyKj(a.height, a.period));
+/** Most power first. Power grows with height² × period, which also sets the height of breaking waves. */
+const strength = ({ height, period }) => height ** 2 * period;
+export const rank = swells => [...swells].sort((a, b) => strength(b) - strength(a));
 
 export const strongestMain = swells => rank(swells).find(s => s.kind === "main") ?? null;
 

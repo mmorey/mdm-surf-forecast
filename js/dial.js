@@ -54,7 +54,7 @@ export function pointer(x, y, direction, reach) {
 
 /**
  * Draws Oahu in the middle, the degrees around it, and lines that roll in from each swell.
- * `swells` are { s, share }, where `share` is the energy as a part of the strongest swell.
+ * `swells` are { s, share }, where `share` is the power as a part of the strongest swell.
  * `wind` is where the wind comes from, in degrees.
  */
 export function drawDial(root, swells, wind, windColor = "air") {

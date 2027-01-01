@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { MIN_HEIGHT_FT } from "../js/sources.js";
 import * as swells from "../js/swells.js";
+import { powerText } from "../js/units.js";
+import { powerKw } from "../js/waves.js";
 
 const FREQS = Array.from({ length: 30 }, (_, k) => 0.04 + 0.01 * k);
 const bump = (center, height, width = 0.012) => FREQS.map(f => height * Math.exp(-(((f - center) / width) ** 2)));
@@ -70,6 +72,13 @@ test("energy matches a published reading", () => {
   near(swells.energyKj(4.2, 1 / 0.110), 263.8, 7);
 });
 
+test("the swell with the most power comes first, also when one with a longer period holds more energy in each wave", () => {
+  const tall = { height: 6, period: 10, kind: "main" }, long = { height: 4, period: 18, kind: "main" };
+  assert.ok(swells.energyKj(long.height, long.period) > swells.energyKj(tall.height, tall.period));
+  assert.deepEqual(swells.rank([long, tall]), [tall, long]);
+  assert.equal(swells.strongestMain([long, tall]), tall);
+});
+
 test("strongest main skips shorter swells", () => {
   const wind = { height: 9, period: 9, kind: "wind" }, small = { height: 2, period: 11, kind: "main" }, big = { height: 2, period: 18, kind: "main" };
   assert.equal(swells.strongestMain([wind, small, big]), big);
@@ -110,7 +119,7 @@ test("method page example matches the code", async () => {
   const { freqs, density, directions } = JSON.parse(await readFile(new URL("fixtures/waimea-2026-12-23T23.json", import.meta.url), "utf8"));
   const found = swells.split(freqs, density, directions);
   for (const swell of found.filter(s => s.kind !== "chop")) {
-    const cells = [`${swell.height.toFixed(1)} ft`, `${swell.period.toFixed(0)} s`, `${swell.direction.toFixed(0)}°`, `${Math.round(swell.energy).toLocaleString("en-US")} kJ`];
+    const cells = [`${swell.height.toFixed(1)} ft`, `${swell.period.toFixed(0)} s`, `${swell.direction.toFixed(0)}°`, powerText(powerKw(swell.height / swells.FEET, swell.period), 1).replace("\u00a0", " ")];
     assert.match(page.replaceAll("&nbsp;", " "), new RegExp(cells.join(".*")));
   }
   const chop = swells.combine(found.filter(s => s.kind === "chop").map(s => s.height));

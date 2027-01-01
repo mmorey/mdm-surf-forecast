@@ -44,7 +44,7 @@ const HELP = {
   }),
   arrival: () => ({ text: ["Choose a place, and we draw the shortest way to Oahu. A swell with a longer period travels faster: 15 seconds means about 26 mph.", "A real storm moves and sends waves for days, so use the time as a guide."], link: more("arrival") }),
   swells: () => ({
-    text: ["The buoy measures all waves together, and we split them into swells. A longer row with thicker lines has more energy.",
+    text: ["The buoy measures all waves together, and we split them into swells. A longer row with thicker lines has more power.",
       "Blue is groundswell, 10 seconds or longer. Orange is wind swell, 6 to 10 seconds. Chop is under 6 seconds.",
       `The arrow at the edge is the wind. ${windColors()}`,
       "Surf is the height of breaking waves. Swell is in open water at the buoy, so the two numbers differ.",

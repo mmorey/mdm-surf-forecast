@@ -39,7 +39,7 @@ test("the readings stay inside the rim", () => {
   for (const { x, y } of placeReadings([wedge(90, 99), { direction: 95, from: RIM - 20, to: RIM - 20 }], [])) assert.ok(Math.hypot(x, y) < RIM);
 });
 
-test("a swell with more energy starts farther out, inside the rim", () => {
+test("a swell with more power starts farther out, inside the rim", () => {
   assert.ok(reachOf(0.05) < reachOf(0.5) && reachOf(0.5) < reachOf(1) && reachOf(1) < RIM);
 });
 

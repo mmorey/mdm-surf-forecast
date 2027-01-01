@@ -107,6 +107,7 @@ import { coastPowerColor, paintBands, showScale } from "./js/bands.js";
 import { moveMarks } from "./js/crests.js";
 import { pacificTimes, refreshPacific, showPacificAt, startPacific } from "./js/pacific.js";
 import { SHORES } from "./js/shores.js";
+import { rank } from "./js/swells.js";
 import "./js/settings.js";
 import "./js/help.js";
 import { ISLAND } from "./js/origins.js";
@@ -343,7 +344,7 @@ function showCoasts() {
   const swellCell = key => {
     const swells = wavesOf(key)?.swells;
     if (!swells) return noWaves("Swell", key);
-    const swell = swells.filter(s => s.kind !== "chop").reduce((a, b) => !a || b.energy > a.energy ? b : a, null);
+    const [swell] = rank(swells.filter(s => s.kind !== "chop"));
     if (!swell) return cell("Swell", "", ["Flat", "No swell, only chop"], ["Flat", ""]);
     return cell("Swell", arrow(swell.direction, swell.kind), [`${heightText(swell.height)} at ${sec(swell.period)}`, swellName(swell)],
       [heightText(swell.height), `${sec(swell.period)}${swell.direction == null ? "" : ` ${point(swell.direction)}`}`]);

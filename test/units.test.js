@@ -7,6 +7,11 @@ const STEP = { ft: 2, m: 0.6 };
 const plain = text => text.replaceAll("\u00a0", " ");
 afterEach(() => units.setMetric(false));
 
+test("weak swells show one decimal of their power, and strong ones none", () => {
+  assert.deepEqual([40.4, 9.96, 4.84, 1, 0.84, 0.05, 0.02].map(kw => plain(units.powerText(kw, 1))), ["40 kW/m", "10 kW/m", "4.8 kW/m", "1 kW/m", "0.8 kW/m", "0.1 kW/m", "<0.1 kW/m"]);
+  assert.equal(plain(units.powerText(4.84)), "5 kW/m");
+});
+
 test("standard units are feet, miles and mph", () => {
   assert.equal(plain(units.heightText(7.94)), "7.9 ft");
   assert.equal(plain(units.heightText(-0.04)), "0.0 ft");

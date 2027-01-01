@@ -267,6 +267,7 @@ div#offshore { display: grid; align-content: start; gap: 8px; min-height: 108px;
 .rows-ahead .row { grid-template-columns: subgrid; column-gap: inherit; min-height: 28px; }
 .rows-ahead .row > :not(:last-child) { white-space: nowrap; }
 @media (max-width: 560px) { .rows-ahead { column-gap: 7px; font-size: 14px; } }
+@media (max-width: 414px) { .rows-ahead { column-gap: 5px; font-size: 13px; } }
 .rows-ahead .arrow { width: 18px; height: 18px; }
 .rows-ahead .row > :nth-child(5):last-child { grid-column: 5 / -1; }
 .rows-ahead .row > :last-child { font-weight: 600; }

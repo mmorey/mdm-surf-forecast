@@ -80,7 +80,7 @@
 
   <section id="short">
     <h2>The short version</h2>
-    <p>A buoy off each shore measures how much wave energy arrives at each period. We split that energy into separate swells, and give each one a height, a period, a direction and an energy.</p>
+    <p>A buoy off each shore measures how much wave energy arrives at each period. We split that energy into separate swells, and give each one a height, a period, a direction and a power.</p>
     <svg class="diagram" viewBox="0 0 360 140" role="img" aria-label="Three steps. The buoy measures the energy at each period. We split the curve into swells. Each swell gets a height, a period and a direction: here 7.7 ft at 17 seconds from the northwest, 3.6 ft at 9 seconds from the north-northeast, and 2.9 ft of chop.">
       <text x="4" y="14" class="ink" font-weight="600">1. The buoy</text>
       <path d="M4 95.9L6 95.8L8 95.4L10 94.4L12 92.7L14 90.2L16 87.3L18 84.9L20 84.0L22 84.9L24 87.3L26 90.2L28 92.6L30 94.0L32 94.3L34 93.5L36 91.3L38 87.9L40 83.5L42 78.9L44 75.3L46 74.0L48 75.3L50 78.9L52 83.5L54 87.9L56 91.3L58 93.3L60 94.0L62 93.4L64 91.2L66 87.2L68 80.9L70 72.4L72 62.7L74 53.3L76 46.5L78 44.0L80 46.5L82 53.3L84 62.7L86 72.4L88 80.9L90 87.2L92 91.4L94 93.8L96 95.0L98 95.6L100 95.9L102 96.0L104 96.0" fill="none" stroke="var(--ink-2)" stroke-width="1.5"/>
@@ -122,12 +122,12 @@
     <p>A "?" at the top of a box opens a short explanation, with a link to the part of this page that says more.</p>
     <h3 id="compasses">The swell compasses</h3>
     <p>Each shore page has two swell compasses, for the swells at the buoy. One is in "Right now", and one follows the slider. Oahu is in the middle, and north is up. Lines roll in from where each swell comes from, and a colored mark on the rim shows its direction in degrees.</p>
-    <p>A longer row with thicker lines is a swell with more energy, and wider gaps are a longer period. The length grows with the square root of the energy, so that a weak swell still shows. The arrow at the edge points the way the wind blows, and its color shows the <a href="#wind">side of the wind</a>. The movement only shows the direction: it is much faster than the real swells.</p>
+    <p>A longer row with thicker lines is a swell with more <a href="#power">power</a>, and wider gaps are a longer period. The length grows with the square root of the power, so that a weak swell still shows. The arrow at the edge points the way the wind blows, and its color shows the <a href="#wind">side of the wind</a>. The movement only shows the direction: it is much faster than the real swells.</p>
     <p>Both compasses also show the height and period of each swell, where there is room, and the speed of the wind near its arrow. In "Right now", the longest row is always the strongest swell at that time, so do not compare its size between days or shores.</p>
     <p>The lines go to the middle of the island on every shore page, because the compass shows directions and not places. The text below the compass in "Right now" says if the wind is offshore or onshore at the beach in the table.</p>
     <h3>The time slider</h3>
     <p>On the Oahu page, one slider moves the island map, the table of shores and the Pacific map. Every map has a step every 3 hours. The Pacific map loads some steps only when the slider reaches them, and until then it shows the nearest one that it has. It always names its time. The surf height covers only the first two days.</p>
-    <p>On a shore page, the slider moves the map, the compass and the swell, wind and tide charts together. It shows buoy readings for the past and the model for the future. Every time uses the same energy scale on this compass, so its rows can be shorter than those in "Right now", and a swell grows and fades as you move the slider.</p>
+    <p>On a shore page, the slider moves the map, the compass and the swell, wind and tide charts together. It shows buoy readings for the past and the model for the future. Every time uses the same power scale on this compass, so its rows can be shorter than those in "Right now", and a swell grows and fades as you move the slider.</p>
     <p>Swells can jump where the readings end and the model begins, because the model does not match the buoy exactly. Past wind is from the first wind station in the table, and future wind is the forecast for the beach.</p>
     <h3>The maps</h3>
     <p>Each map has several views, and a small map below it for each view. On the Oahu page, the buttons on the first map switch between Oahu and <a href="#all-islands">all islands</a>. The Oahu map and the shore maps show the height, the period or the power of the waves, or the wind. The Pacific map shows the height, the period, the power, or the wind and pressure. The report remembers the view you used last, for all maps together. On the Oahu page, a new view on one map also changes the other one. The colors of the period are the same on both maps. For the height, the power and the wind, the same color is a larger number on the Pacific map, so look at the scale below each one. <a href="#power">What wave power means</a> explains the power.</p>
@@ -135,12 +135,12 @@
     <p>These are the values of the models at that place itself. The numbers next to a spot are the average of the points farther out, so a tap close to the beach can give another number. On land, the box shows only the wind. On the Pacific map, the box also shows the pressure, and the wind and pressure can be from a time up to a few hours from the waves.</p>
     <h3>The charts</h3>
     <p>In the chart, the buoy's groundswell line counts all energy at 10 seconds or longer. The forecast line adds up the model's swells of 10 seconds or longer. The two lines may not meet exactly where the forecast starts.</p>
-    <p>The arrows under the swell chart show one swell only: the groundswell with the most energy at that time. When a different swell becomes the strongest, the direction can jump.</p>
+    <p>The arrows under the swell chart show one swell only: the groundswell with the most power at that time. When a different swell becomes the strongest, the direction can jump.</p>
     <h3>The next 7 days</h3>
     <p>The next 7 days show the forecast for three times: 7 AM, 1 PM and 5 PM. Today, the morning stays until noon, the afternoon until 5 PM and the evening until 8 PM. The number on each day is its biggest single swell at the buoy, at those times. "Only chop" means that every swell is under 6 seconds. The surf height is there only for the first two days, because the National Weather Service gives no numbers after that.</p>
     <p>The last line of each part of the day is the weather at the beach: the sky, the air temperature and the chance of rain. It comes from the same National Weather Service forecast as the wind. The sky is "Sunny" with up to 25% clouds, "Mostly sunny" up to 50%, "Partly sunny" up to 69%, "Mostly cloudy" up to 87%, and "Cloudy" above that. "Rain 20%" means a 20% chance of rain. It is for a period of 6 or 12 hours around that time, to the nearest 5%.</p>
     <h3>The Oahu page</h3>
-    <p>The page for all of Oahu shows the swell with the most energy at each buoy, the surf height for the present half of the day and the wind at the first station for each shore.</p>
+    <p>The page for all of Oahu shows the swell with the most power at each buoy, the surf height for the present half of the day and the wind at the first station for each shore.</p>
     <p>It also shows the power of all waves at the buoy, not only of that swell. When several swells arrive together, the power shows it and the one swell does not. The small text gives the part that comes from groundswell, the waves of 10 seconds or longer. The dot has the color of the whole power on the Power map. On a phone, only the whole power fits. "Right now" on the page of each shore gives the same two numbers for the latest reading. Read <a href="#power">what wave power means</a>.</p>
   </section>
 
@@ -329,7 +329,8 @@
       <li>Twice the period gives twice the power.</li>
       <li>Twice the height gives four times the power.</li>
     </ul>
-    <p><strong>Do not compare the power with the kJ in the swell lists.</strong> The lists on the shore pages show the energy that one wave holds, in kilojoules (kJ). The power shows how much energy all the waves bring each second, in kW/m. With a longer period, each wave holds much more energy, but fewer waves arrive. So twice the period gives four times the kJ, but only twice the kW/m.</p>
+    <p><strong>The swell lists show the power of each swell,</strong> so you can see how much of the whole power it brings. Below 10 kW/m they show one decimal, because many swells are weak. Together they have less power than the number in "Right now", mostly because that number also counts the chop.</p>
+    <p><strong>The kilojoules (kJ) are another number.</strong> They show how much energy one wave holds, and you see them when you point at the chart "Energy by period". With a longer period, each wave holds much more energy, but fewer waves arrive. So twice the period gives four times the kJ, but only twice the kW/m.</p>
     <h3>Power of one swell</h3>
     <p>This table gives the power in kW/m for some heights in open water and periods. The colors are those of the maps of Oahu.</p>
     <div class="scroll">
@@ -394,6 +395,7 @@
     <details>
       <summary>How we calculate the power for each shore</summary>
       <p>Up to now, the power comes from the buoy. The buoy measures the energy in each band of periods, so we calculate the power of each band with its own period and add them all. This includes the chop. For later times, we calculate the power of each swell in NOAA's forecast and add them, after we remove the swells that Oahu blocks. The part from groundswell counts only the bands, or the forecast swells, of 10 seconds or longer.</p>
+      <p>For each swell in the lists, we use its height and the period at its peak. We count 0.9 of that period, as on the Pacific map. We checked this on 1,836 readings of the four buoys, from up to 44 days before January 1, 2027. The swells and the chop together typically had 0.9 times the power of all waves, and in 90% of the readings between 0.8 and 1.0 times. The lists leave out the chop. Without it, the swells typically had 0.86 times the power of all waves on the North Shore, 0.88 on the West Side and 0.81 on the East Side, but only 0.57 on the South Shore, where more of the power was chop.</p>
       <p>Two shores with a similar power can have very different surf. The surf height depends mostly on the largest swell and on how it meets the shore. On December 31, 2026 at 6:30 AM, the North Shore buoy had 52 kW/m and the East Side buoy 30, but the surf forecast was 18 to 22 ft and 5 to 7 ft. The strongest swell on the North Shore had about 4 times the power of the strongest groundswell on the East Side, where the rest was smaller swells and chop.</p>
       <p>This is not the power on the map. The map uses a model about a mile offshore, and the buoy is at another place. A lot of power is also not always good surf: on the East Side, much of it is trade wind swell and chop.</p>
       <h3>How we tested this: the forecast is mostly lower than the buoy</h3>
@@ -407,7 +409,7 @@
       <p>On the North, West and East Sides, the power was typically 0.9 times the power at the buoy, and in 80% of the readings between 0.7 and 1.3 times. At most it was 3.6 times. On the South Shore it was typically only 0.6 times: 0.7 in July, 0.95 in October and 0.4 in December. So it is closer in summer, when the South Shore gets most of its swell, but it still reads low.</p>
       <p>Almost all of this error comes from the height, which counts twice in the power: a height that is 20% too low gives a power that is 36% too low. The formula is for deep water, so do not trust the colors close to the beach.</p>
       <h3>Why the maps show no energy in kilojoules</h3>
-      <p>The maps of Oahu do not show energy in kilojoules. The period counts twice there, so one period for several swells goes much more wrong. In 2 days of readings from December 2026, the result was typically 1.2 to 1.8 times the energy at the buoys, and at times more than 4 times. For the energy, use the swell lists on the shore pages.</p>
+      <p>The maps of Oahu do not show energy in kilojoules. The period counts twice there, so one period for several swells goes much more wrong. In 2 days of readings from December 2026, the result was typically 1.2 to 1.8 times the energy at the buoys, and at times more than 4 times.</p>
     </details>
     <details>
       <summary>How we calculate the power on the Pacific map</summary>
@@ -542,7 +544,8 @@
         <ul>
           <li>Height is 4 × √(energy in that part of the curve), converted to feet.</li>
           <li>Period is the period at the peak.</li>
-          <li>Energy is ⅛ × water density × gravity × height² × wavelength, in kilojoules (kJ). It is the energy in one wave, for each meter along its crest. Wavelength in meters is 1.56 × period². When you point at one period in the energy chart, its kJ is its share of the swell's total. The share is its height² divided by the swell's height².</li>
+          <li>Power is 0.44 × height² × period, in kilowatts per meter (kW/m), with the height in meters. See <a href="#power">what wave power means</a>.</li>
+          <li>Energy is ⅛ × water density × gravity × height² × wavelength, in kilojoules (kJ). It is the energy in one wave, for each meter along its crest. Wavelength in meters is 1.56 × period². Only the energy chart shows it. When you point at one period in the energy chart, its kJ is its share of the swell's total. The share is its height² divided by the swell's height².</li>
           <li>Direction is where the swell comes from, averaged so that stronger periods count more. The average works correctly across north.</li>
         </ul>
       </li>
@@ -627,7 +630,7 @@
       <li><strong>Chop:</strong> under 6 seconds. It is rarely worth surfing, but it makes the water messy, so we show it as one combined height.</li>
     </ul>
     <p>We name each swell by the direction it comes from, such as "NW groundswell". Two swells can share a name, so check the height and period to tell them apart.</p>
-    <p>Within each group, the swell with the most energy comes first. Energy grows with height² × period², so a long-period swell can rank above a taller, shorter one. Swells smaller than 0.3 ft are hidden.</p>
+    <p>Within each group, the swell with the most power comes first. Power grows with height² × period, so a long-period swell can rank above a taller, shorter one. Swells smaller than 0.3 ft are hidden.</p>
     <p>Heights do not add up directly, because it is energy that adds. A 3 ft swell and a 4 ft swell together make 5 ft: √(3² + 4²).</p>
   </section>
 
@@ -786,20 +789,20 @@
         <li>4 × 0.586 = 2.34 m. Four times that distance is the standard definition of wave height at a buoy. It is close to the average of the highest third of the waves.</li>
         <li>2.344 × 3.281 = <strong>7.7 ft</strong>.</li>
       </ol>
-      <h3>5. Period, direction and energy</h3>
+      <h3>5. Period, direction and power</h3>
       <ul>
         <li><strong>Period:</strong> the strongest band is 16.7 s, so the report shows 17 s.</li>
         <li><strong>Direction:</strong> the average over the 13 bands, weighted by energy, is 317°, which is northwest.</li>
-        <li><strong>Energy:</strong> the wavelength is 1.56 × 16.67² = 434 m. Then ⅛ × 1,025 × 9.81 × 2.344² × 434 is about 3,000 kJ.</li>
+        <li><strong>Power:</strong> 0.44 × 2.344² × 16.67 is about 40 kW/m.</li>
       </ul>
     </details>
     <h3>The result</h3>
     <div class="scroll">
       <table>
-        <thead><tr><th>Swell</th><th>Height</th><th>Period</th><th>From</th><th>Energy</th></tr></thead>
+        <thead><tr><th>Swell</th><th>Height</th><th>Period</th><th>From</th><th>Power</th></tr></thead>
         <tbody>
-          <tr><td>Groundswell</td><td>7.7 ft</td><td>17&nbsp;s</td><td>317° NW</td><td>2,996 kJ</td></tr>
-          <tr><td>Wind swell</td><td>3.6 ft</td><td>9&nbsp;s</td><td>32° NNE</td><td>199 kJ</td></tr>
+          <tr><td>Groundswell</td><td>7.7 ft</td><td>17&nbsp;s</td><td>317° NW</td><td>40 kW/m</td></tr>
+          <tr><td>Wind swell</td><td>3.6 ft</td><td>9&nbsp;s</td><td>32° NNE</td><td>4.9 kW/m</td></tr>
           <tr><td>Chop</td><td>2.9 ft</td><td>under 6 s</td><td></td><td></td></tr>
         </tbody>
       </table>
@@ -985,7 +988,7 @@
     <p>The small map shows the way from the offshore buoy to the shore, and about where each swell is now. A curved blue line is the front of the swell, and it bends toward the way it travels. The place comes from the time when the swell passed the buoy and the time when we expect it here.</p>
     <p>These buoys are only hours away and we show what they measure now, so the lines stay near the buoy. Swell from American Samoa takes days, so its lines can be anywhere on the way. Swells that are close together on the map share a label.</p>
     <p>A real swell is hundreds of miles wide, and the line shows only a small part of it. The faint lines that move show the way ahead, not where a swell is now. They are much faster than the real swells, but a longer period moves faster there too, as it does in deep water.</p>
-    <p>For the North Shore, the heights are for the open ocean at the offshore buoy. At Waimea Bay they are about the same on average. For the West Side and the East Side, they are the heights that we expect at the buoy near the shore. The energy of each swell follows from the height and the period in its row.</p>
+    <p>For the North Shore, the heights are for the open ocean at the offshore buoy. At Waimea Bay they are about the same on average. For the West Side and the East Side, they are the heights that we expect at the buoy near the shore. The power of each swell follows from the height and the period in its row.</p>
     <h3 id="wrap">The East Side, around the end of Oahu</h3>
     <p>A northwest swell reaches the East Side only by bending around the north end of Oahu. It loses height on the way, and comes to the Mokapu Point buoy from about 350°. So the page for the East Side shows the height that we expect at that buoy, not the height at 51101, and leaves out swells under 1 ft there. The part that arrives depends on the direction at 51101:</p>
     <div class="scroll">
@@ -1150,7 +1153,7 @@
         </tbody>
       </table>
     </div>
-    <p>The height and the energy include all waves. For the energy, we calculate the kJ of each period band with its own period, and add them. So the total differs from the sum of the swells on the list, which use the period at their peak. A long period adds much more to the energy than to the height, so the two lines can differ.</p>
+    <p>The height and the energy include all waves. For the energy, we calculate the kJ of each period band with its own period, and add them. A long period adds much more to the energy than to the height, so the two lines can differ.</p>
     <p>The South and West buoys have less than 10 years of readings, so one unusual season counts for more there. The lists do not update by themselves. The script that makes them is <a href="https://github.com/mmorey/mdm-surf-forecast/blob/main/tools/normals.mjs">in the code</a>.</p>
     <h3>Big waves an hour</h3>
     <p>This is an estimate of how many single waves at the buoy are higher than a fixed height, from trough to crest. The North Shore counts waves over 6 ft, the West Side over 4 ft and the South Shore over 3 ft, all with periods of 10 seconds or longer. The East Side counts waves over 6 ft from 6 seconds, because its surf is mostly wind swell.</p>
@@ -1303,6 +1306,7 @@
           <tr><td><a href="#map-heights">Heights on the maps of Oahu</a></td><td>0.6 to 0.7 ft off on average, mostly too low</td><td>1,334 readings in July, October and December 2026</td></tr>
           <tr><td><a href="#power">Power on the maps of Oahu</a></td><td>Typically 0.9 times the power at the buoy, and 0.6 times on the South Shore</td><td>The same readings</td></tr>
           <tr><td><a href="#power">Power for each shore in the forecast</a></td><td>Typically 0.75 times the power at the buoy on the North Shore, 0.7 West, 0.8 East and 1.15 South</td><td>About 240 forecasts for each buoy, May to December 2026</td></tr>
+          <tr><td><a href="#power">Power of the swells in the lists</a></td><td>With the chop, together typically 0.9 times the power of all waves at the buoy</td><td>1,836 readings of four buoys, November 2026 to January 2027</td></tr>
           <tr><td><a href="#power">Power on the Pacific map</a></td><td>Typically 1.1 times the power at the buoy</td><td>514 readings, December 2026</td></tr>
           <tr><td><a href="#offshore">"On its way", North Shore</a></td><td>All 7 swells that it would have marked as new arrived</td><td>45 days to December 27, 2026</td></tr>
           <tr><td><a href="#wrap">"On its way", East and West Sides</a></td><td>0.6 ft off on average</td><td>East 4,167 hours, West 5,854 hours, 2024 to 2025</td></tr>
@@ -1486,6 +1490,7 @@
         <li><strong>Height</strong> = 4 × √(sum of the energy of its bands).</li>
         <li><strong>Wavelength</strong> = gravity × period² ÷ 2π, which is 1.56 × period² in meters.</li>
         <li><strong>Energy in one wave</strong> = ⅛ × density of seawater × gravity × height² × wavelength.</li>
+        <li><strong>Power of a swell</strong> = water density × gravity² × height² × 0.9 × period at the peak ÷ 64π. In kilowatts per meter, that is 0.44 × height² × period, with the height in meters.</li>
         <li><strong>Several heights together</strong> = √(sum of height²).</li>
         <li><strong>How strongly the waves agree on a direction</strong> = √(a1² + b1²), after we average a1 and b1 over the bands, weighted by energy.</li>
       </ul>

@@ -7,7 +7,7 @@ export const turn = (from, to) => (to - from + 540) % 360 - 180;
 /** Each swell is a row of lines this many degrees to each side. They end at the island. */
 export const LINE_HALF_DEG = 6.2, NEAREST_LINE = 22;
 const SHORTEST = 40, LONGEST = 94, GAP_FOR_SECOND = 1.05;
-/** How far out the lines of a swell start. `share` is its energy as a part of the strongest swell. */
+/** How far out the lines of a swell start. `share` is its power as a part of the strongest swell. */
 export const reachOf = share => SHORTEST + (LONGEST - SHORTEST) * Math.sqrt(share);
 /** The distance of each line from the center. While `phase` goes from 0 to 1, each line moves in to the place of the next one. */
 export const lineDistances = (period, reach, phase) => {

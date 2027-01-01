@@ -110,7 +110,7 @@
     <p class="muted" id="map-note"></p>
     <div class="linked">
       <div class="titled"><h3>Swell compass</h3><a class="how" href="method.html#compasses" aria-label="How this works: Swell compass" title="How this works">?</a></div>
-      <p class="muted">The lines roll in from where each swell comes from. Longer rows and thicker lines have more energy, and wider gaps are longer periods. The arrow at the edge points the way the wind blows: green is offshore, red is onshore. Swells are at the buoy.</p>
+      <p class="muted">The lines roll in from where each swell comes from. Longer rows and thicker lines have more power, and wider gaps are longer periods. The arrow at the edge points the way the wind blows: green is offshore, red is onshore. Swells are at the buoy.</p>
       <div class="compass">
         <svg class="dial" id="compass" viewBox="-160 -162 320 324" role="img"></svg>
         <div id="compass-list"></div>
@@ -167,7 +167,8 @@ import { shoreWind, windColor, windSide } from "./js/breeze.js";
 import { keepView, keptView, layerAt, spotLabel, spotText, tapPlaces, valuesAt, viewBoxes, VIEWS } from "./js/views.js";
 import { forecastCheck, loadAll } from "./js/sources.js";
 import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
-import { energyKj, shareOf, totalEnergy, wavesPerHour } from "./js/swells.js";
+import { FEET, shareOf, totalEnergy, wavesPerHour } from "./js/swells.js";
+import { powerKw } from "./js/waves.js";
 import { describeNormal, higherThan, roughCount, sinceYear } from "./js/normal.js";
 import { paintBands, showScale } from "./js/bands.js";
 import { EVENT_MIN_HEIGHT_FT, describeEvent, swellEvents } from "./js/outlook.js";
@@ -246,9 +247,11 @@ function tideCurve(turns, now) {
   return root;
 }
 
-/** Both compasses use this, so that they look the same. `strongest` is the energy that gets the longest row. */
+const swellKw = ({ height, period }) => powerKw(height / FEET, period), swellPower = s => powerText(swellKw(s), 1);
+
+/** Both compasses use this, so that they look the same. `strongest` is the power that gets the longest row. */
 function showDial(root, swells, strongest, breeze) {
-  const wind = breeze?.direction, color = breeze ? windColor(breeze, shore.beach.faces) : "air", parts = swells.map(s => ({ s, share: s.energy / strongest }));
+  const wind = breeze?.direction, color = breeze ? windColor(breeze, shore.beach.faces) : "air", parts = swells.map(s => ({ s, share: swellKw(s) / strongest }));
   drawDial(root, parts, wind, color);
   const marks = parts.map(({ s, share }) => ({ s, direction: s.direction, from: 0, to: reachOf(share) }));
   if (wind != null) marks.push({ direction: wind, from: RIM - 20, to: RIM - 20 });
@@ -264,7 +267,7 @@ function showDial(root, swells, strongest, breeze) {
 
 function showNowCompass(buoy, breeze) {
   const root = $("now-compass"), { faces } = shore.beach, swells = onMap(buoy?.swells ?? []), wind = breeze?.direction;
-  showDial(root, swells, Math.max(...swells.map(s => s.energy)), breeze);
+  showDial(root, swells, Math.max(...swells.map(swellKw)), breeze);
   if (!swells.length) root.append(dialText(0, 60, buoy ? "No swell of 6 seconds or longer" : missing("buoy")));
 
   $("now-wind").replaceChildren(...!breeze ? [`Wind: ${missing("wind", "wind_forecast").toLowerCase()}`]
@@ -276,7 +279,7 @@ function showNowCompass(buoy, breeze) {
 
 function showSwells({ swells, chop, height, water }) {
   const rows = swells.filter(s => s.kind !== "chop").map(s => el("div", { class: "row" }, arrow(s.direction, s.kind),
-    ...[heightText(s.height), sec(s.period), compass(s.direction), kj(s.energy)].map(text => el("span", {}, text))));
+    ...[heightText(s.height), sec(s.period), compass(s.direction), swellPower(s)].map(text => el("span", {}, text))));
   $("swells").replaceChildren(
     el("div", {}, el("p", { class: "muted" }, "All swells"), ...(rows.length ? rows : [el("p", {}, "No swell of 6 seconds or longer")])),
     el("div", { class: "readout muted" }, ...[["Chop", heightText(chop)], ["All waves", heightText(height)], ...(water == null ? [] : [["Water", temperatureText(water)]])]
@@ -313,7 +316,7 @@ function showSamoa({ samoa, buoy }) {
   if (!samoa) return $("offshore").replaceChildren(el("p", { class: "muted" }, missing("samoa")));
   const ahead = samoa.peaks.filter(p => p.arrives > Date.now()), fresh = buoy ? ahead.filter(p => isNew(p, buoy.spectrum, 1)) : [];
   const rows = ahead.map(p => el("div", { class: "row" }, arrow(samoa.direction, "main"),
-    ...[heightText(p.height), sec(p.period), kj(energyKj(p.height, p.period)), dayPart(p.arrives)].map(text => el("span", {}, text))));
+    ...[heightText(p.height), sec(p.period), swellPower(p), dayPart(p.arrives)].map(text => el("span", {}, text))));
   $("offshore").replaceChildren(
     el("p", { class: "muted" }, `South swell that passed the buoy at American Samoa, ${offshoreMiles(samoa.miles)} away, in the last 5 days. The newest reading is from ${clock(samoa.time)}.`),
     el("div", { class: "rows-ahead" }, ...(rows.length ? rows : [el("p", {}, `No south swell of ${heightText(MIN_EXPECTED_FT)} or more is due to peak here in the next ${SAMOA_DAYS_AHEAD} days.`)])),
@@ -328,7 +331,7 @@ function showOffshore({ offshore, buoy }) {
   const { id, miles, time } = offshore, { wrap } = shore, swells = swellsFrom(offshore);
   const fresh = buoy ? swells.filter(s => wrap ? isNew({ ...s, height: s.offshore.height }, buoy.spectrum, s.height / s.offshore.height) : isNew(s, buoy.spectrum, shore.offshore_share)) : [];
   const rows = swells.map(s => el("div", { class: "row" }, arrow(s.direction, s.kind),
-    ...[heightText(s.height), sec(s.period), compass(s.direction), kj(energyKj(s.height, s.period)), arrivalText(s.arrives)].map(text => el("span", {}, text))));
+    ...[heightText(s.height), sec(s.period), compass(s.direction), swellPower(s), arrivalText(s.arrives)].map(text => el("span", {}, text))));
   $("offshore").replaceChildren(
     el("p", { class: "muted" }, wrap ? `Northwest swell loses height on its way around Oahu. These are the heights that we expect at the ${shore.buoy.name}, from the ${clock(time)} reading at buoy ${id}, ${offshoreMiles(miles)} northwest.`
       : `Groundswell at buoy ${id}, ${offshoreMiles(miles)} northwest, at ${clock(time)}. The times show about when each swell reaches the ${shore.buoy.name}.`),
@@ -744,7 +747,7 @@ function showMoment() {
   if (moment?.t === latest) moment = null;
   const swells = onMap(moment ? moment.swells : data.buoy?.swells ?? []);
   // One scale for every time lets a swell grow and fade as the slider moves.
-  const strongest = Math.max(...all.flatMap(h => onMap(h.swells)).map(s => s.energy));
+  const strongest = Math.max(...all.flatMap(h => onMap(h.swells)).map(swellKw));
   showMap(moment?.t ?? Date.now());
   showCompass(swells, strongest, moment ? windAt(data, moment.t) : windNow(data));
 
@@ -882,7 +885,7 @@ function showCompass(swells, strongest, breeze) {
   const row = (kind, ...cells) => el("div", { class: "row" }, el("i", { style: `background:var(--${kind})` }), ...cells.map(text => el("span", {}, text)));
   const noSwell = data.buoy || data.forecast ? "No swell of 6 seconds or longer" : missing("buoy", "forecast");
   list.replaceChildren(
-    el("div", { class: "rows" }, ...(swells.length ? swells.map(s => row(s.kind, heightText(s.height), sec(s.period), compass(s.direction), kj(s.energy))) : [el("p", { class: "muted" }, noSwell)])),
+    el("div", { class: "rows" }, ...(swells.length ? swells.map(s => row(s.kind, heightText(s.height), sec(s.period), compass(s.direction), swellPower(s))) : [el("p", { class: "muted" }, noSwell)])),
     breeze ? el("div", { class: "row breeze" }, el("i", { style: `background:var(--${color})` }), el("span", {}, speedText(breeze.speed)),
       el("span", {}, ...breeze.direction == null ? [breeze.source] : [`${compass(breeze.direction)}, `, windSide(breeze, faces), `, ${breeze.source}`]))
       : el("p", { class: "muted" }, `Wind: ${missing("wind", "wind_forecast").toLowerCase()}`));

@@ -48,8 +48,9 @@ const HELP = {
       "Blue is groundswell, 10 seconds or longer. Orange is wind swell, 6 to 10 seconds. Chop is under 6 seconds.",
       `The arrow at the edge is the wind. ${windColors()}`,
       "Surf is the height of breaking waves. Swell is in open water at the buoy, so the two numbers differ.",
-      "Power combines the height and the period of all waves at the buoy."],
-    link: [...more("swells"), ...more("power", "What is power?")],
+      "Power combines the height and the period of all waves at the buoy. Its curve shows the past 24 hours, and the small text compares it with the last high or low.",
+      "Big waves is an estimate of how many waves an hour are over that height at the buoy."],
+    link: [...more("swells"), ...more("power", "What is power?"), ...more("normal", "Big waves and normal")],
   }),
   offshore: () => ON_ITS_WAY[shore.key],
   outlook: () => ({
@@ -60,6 +61,13 @@ const HELP = {
   read: () => ({
     text: ["The charts show measurements for the past and a forecast for the future, so a line can jump at the present time. The tide is always a prediction.", ...mapText()],
     link: [...more("read", "How to read the report"), ...mapLink()],
+  }),
+  power: () => ({
+    text: ["Power combines the height and the period of the waves at the buoy. It changes more than the height: a wave half as high has a quarter of the power. So a swell that builds or fades is easy to see.",
+      "The gray line is all waves, and the blue line is only groundswell, 10 seconds or longer.",
+      "The forecast is often lower than the buoy, and on the South Shore often higher. So a step at the present time is not always a change in the waves. Compare the past with the past, and the forecast with the forecast.",
+      'The trend below the power in "Right now" uses only the buoy.'],
+    link: [...more("trend", "How we calculate the trend"), ...more("power", "What is power?")],
   }),
   compasses: () => ({ text: ["Oahu is in the middle, and north is up. The colored mark on the rim shows where each swell comes from, in degrees.", "Every time uses the same scale, so a swell grows and fades as you move the slider. The lines move much faster than the real swells.", `The arrow at the edge is the wind: green is offshore, red is onshore, and purple is cross-shore or under ${speedText(LIGHT_WIND_MPH)}.`], link: more("compasses") }),
   check: () => ({ text: ["NOAA keeps its earlier forecasts. We compare those from 1, 3 and 5 days ago with the wave height that the buoy measured.", "One day is a small sample, so a good or bad day does not tell you how good the next forecast is."], link: more("check") }),

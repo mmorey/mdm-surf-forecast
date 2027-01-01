@@ -60,8 +60,10 @@
         <svg class="dial" id="now-compass" viewBox="-160 -162 320 324" role="img"></svg>
         <p class="muted" id="now-wind"></p>
       </div>
+      <div id="now-power"></div>
+      <div id="now-big"></div>
     </div>
-    <div id="compared"></div>
+    <p class="muted" id="compared"></p>
     <details id="all-readings">
       <summary>All readings and energy chart</summary>
       <div class="readings">
@@ -123,6 +125,12 @@
       <div class="plot" id="timeline" role="img" aria-label="Height of all waves and of all groundswell, with the direction of the strongest groundswell."></div>
     </div>
     <div class="linked">
+      <div class="titled"><h3>Power</h3><a class="how" href="method.html#power" aria-label="How this works: Power" title="How this works">?</a></div>
+      <p class="muted">Height and period of the waves at the buoy in one number. The forecast can start higher or lower than the buoy, so a step there is not always a change in the waves.</p>
+      <div class="readout" id="power-timeline-readout"></div>
+      <div class="plot" id="power-timeline" role="img" aria-label="Power of all waves and of all groundswell."></div>
+    </div>
+    <div class="linked">
       <h3>Wind</h3>
       <p class="muted" id="wind-note"></p>
       <div class="readout" id="wind-timeline-readout"></div>
@@ -168,6 +176,7 @@ import { keepView, keptView, layerAt, spotLabel, spotText, tapPlaces, valuesAt, 
 import { forecastCheck, loadAll } from "./js/sources.js";
 import { DAYS_BEFORE, checkRows, lastDay } from "./js/check.js";
 import { FEET, shareOf, totalEnergy, wavesPerHour } from "./js/swells.js";
+import { pastDay, powerTrend } from "./js/trend.js";
 import { powerKw } from "./js/waves.js";
 import { describeNormal, higherThan, roughCount, sinceYear } from "./js/normal.js";
 import { paintBands, showScale } from "./js/bands.js";
@@ -188,6 +197,7 @@ const LINES = {
   height: { label: "All waves", color: "var(--ink-2)" },
   main: { label: "All groundswell", color: "var(--main)" },
 };
+const POWER_LINES = { power: { label: "all waves", color: "var(--ink-2)" }, main_power: { label: "all groundswell", color: "var(--main)" } };
 const WIND_LINES = {
   gust: { label: "Gusts", color: "var(--ink-2)", forecastOnly: true },
   speed: { label: "Wind speed", color: "var(--air)" },
@@ -220,28 +230,48 @@ function showNow({ buoy, surf_heights: surf, tide }) {
   if (level) fill("now-tide", "Tide", [tideText(level.height), tideCurve(turns, now)], `${level.rising ? "High" : "Low"} ${tideText(level.next[0].height)} at ${clock(level.next[0].t)}`);
   else fill("now-tide", "Tide", ["–"], missing("tide"));
   showNowCompass(buoy, windNow(data));
+  showPower(buoy, fill);
   showCompared(buoy);
   $("right-now-note").textContent = `Surf is for all ${shore.facing.toLowerCase()}-facing shores, from trough to crest.${surf ? ` Issued ${dayAndTime(surf.issued)}.` : ""} Swell is in open water at the ${shore.buoy.name} (${shore.buoy.ndbc})${buoy ? `, ${clock(Date.parse(buoy.time))}` : ""}. The comparison uses its readings since ${sinceYear(shore.buoy.cdip)}, and big waves are counted there too.`;
 }
 
+function showPower(buoy, fill) {
+  if (!buoy) {
+    fill("now-power", "Power", ["–"], missing("buoy"));
+    return fill("now-big", "Big waves", ["–"], missing("buoy"));
+  }
+  const { feet, from } = shore.big_wave, past = pastDay(timed(buoy.history)), trend = powerTrend(past), [value, unit] = powerText(buoy.history.at(-1).power).split("\u00a0");
+  const since = trend && local(trend.t, { weekday: "short", hour: "numeric" }).replaceAll(" ", "\u00a0");
+  fill("now-power", "Power", [value, el("small", {}, `\u00a0${unit}`), powerCurve(past)], trend ? `${trend.up ? "Up" : "Down"} from ${powerText(trend.from).split("\u00a0")[0]}, ${since}` : "Steady for a day");
+  const count = roughCount(wavesPerHour(buoy.spectrum, feet, from));
+  fill("now-big", "Big waves", [count.replace("About ", "").replace("Fewer than ", "<"), el("small", {}, "\u00a0an\u00a0hour")], `Over ${roughHeight(feet)}`);
+}
+
 function showCompared(buoy) {
-  const { cdip } = shore.buoy, { feet, from } = shore.big_wave, t = buoy ? Date.parse(buoy.time) : Date.now(), month = Number(local(t, { month: "numeric" })) - 1, monthName = local(t, { month: "long" });
-  const normal = (name, value) => describeNormal(higherThan(cdip, name, month, value), monthName);
-  const { power, main_power } = buoy?.history.at(-1) ?? {};
-  const facts = [
-    ["Wave height", buoy && normal("height", buoy.height)],
-    ["Power", power != null && `${powerText(power)}, ${main_power < 0.5 ? "<1" : powerText(main_power).split("\u00a0")[0]} from groundswell`],
-    ["Energy", buoy && normal("energy", totalEnergy(buoy.spectrum))],
-    ["Big waves", buoy && `${roughCount(wavesPerHour(buoy.spectrum, feet, from))} an hour over ${roughHeight(feet)}`],
-  ];
-  $("compared").replaceChildren(...facts.map(([label, value]) => el("p", {}, `${label} `, el("b", {}, value || missing("buoy")))));
+  if (!buoy) return $("compared").replaceChildren(missing("buoy"));
+  const { cdip } = shore.buoy, t = Date.parse(buoy.time), month = Number(local(t, { month: "numeric" })) - 1, monthName = local(t, { month: "long" });
+  const normal = (name, value) => { const text = describeNormal(higherThan(cdip, name, month, value), monthName); return text[0].toLowerCase() + text.slice(1); };
+  const height = normal("height", buoy.height), energy = normal("energy", totalEnergy(buoy.spectrum)), { main_power } = buoy.history.at(-1);
+  const readings = ` of ${monthName} readings`, normalMonth = ` for ${monthName}`, [first, second] = [height, energy].map(text => text.replace(normalMonth, ""));
+  const both = height === energy ? `Height and energy ${height}` : `Height ${energy.endsWith(readings) ? first.replace(readings, "") : first}, energy ${second}`;
+  $("compared").replaceChildren(`Groundswell ${main_power < 0.5 ? "<1\u00a0kW/m" : powerText(main_power)}. ${both}.`);
+}
+
+/** The power in the past day. Its least range is twice the change that counts as a trend, so that a steady day does not look wild. */
+function powerCurve(past) {
+  const values = past.map(r => r.power), high = Math.max(...values), low = Math.min(...values), span = Math.max(high - low, 0.6 * high, 4);
+  const now = past.at(-1), x = t => 44 - (now.t - t) / 864e5 * 40, y = kw => 14 - (kw - (high + low) / 2) / span * 20;
+  const root = svg("svg", { class: "small-curve", viewBox: "0 0 48 28", "aria-hidden": "true" });
+  root.append(svg("path", { d: past.map((r, i) => `${i ? "L" : "M"}${x(r.t).toFixed(1)} ${y(r.power).toFixed(1)}`).join(""), fill: "none", stroke: "var(--main)", "stroke-width": 2.5, "stroke-linejoin": "round" }),
+    svg("circle", { cx: x(now.t), cy: y(now.power), r: 4, fill: "var(--main)", stroke: "var(--ink)", "stroke-width": 1.5 }));
+  return root;
 }
 
 /** From the last high or low tide to the next one, with a dot for now. */
 function tideCurve(turns, now) {
   const next = turns.findIndex(h => h.t > now), [a, b] = [turns[next - 1], turns[next]];
   const y = share => 14 + (b.high ? 10 : -10) * Math.cos(Math.PI * share), share = (now - a.t) / (b.t - a.t);
-  const root = svg("svg", { class: "tide-curve", viewBox: "0 0 48 28", "aria-hidden": "true" });
+  const root = svg("svg", { class: "small-curve", viewBox: "0 0 48 28", "aria-hidden": "true" });
   root.append(svg("path", { d: Array.from({ length: 13 }, (_, i) => `${i ? "L" : "M"}${4 + i * 40 / 12} ${y(i / 12)}`).join(""), fill: "none", stroke: "var(--tide)", "stroke-width": 2.5 }),
     svg("circle", { cx: 4 + share * 40, cy: y(share), r: 4, fill: "var(--tide)", stroke: "var(--ink)", "stroke-width": 1.5 }));
   return root;
@@ -558,6 +588,15 @@ function showTimeline({ buoy, forecast }, span) {
     direction: h => h.strongest?.direction, color: "var(--main)",
     describe: h => [...Object.entries(LINES).map(([k, { label, color }]) => ({ value: heightText(h[k]), label: label.toLowerCase(), color, at: h[k] })),
       ...(h.strongest ? [{ value: compass(h.strongest.direction), label: `strongest, ${heightText(h.strongest.height)} at ${sec(h.strongest.period)}` }] : [])],
+  });
+}
+
+function showPowerTimeline({ buoy, forecast }, span) {
+  const past = timed(buoy?.history);
+  drawTimeline($("power-timeline"), {
+    sources: ["buoy", "forecast"],
+    past, next: after(timed(forecast?.hours), past), span, unit: "kW/m", scale: kw => kw, lines: POWER_LINES, pastLabel: "Buoy", height: 230, linked: true,
+    describe: h => Object.entries(POWER_LINES).map(([k, { label, color }]) => ({ value: powerText(h[k], 1), label, color, at: h[k] })),
   });
 }
 
@@ -935,6 +974,7 @@ function drawCharts() {
   showSpectrum(data);
   const span = chartSpan(data);
   showTimeline(data, span);
+  showPowerTimeline(data, span);
   showWindTimeline(data, span);
   showTideTimeline(data, span);
   showMoment();

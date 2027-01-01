@@ -6,7 +6,8 @@ import { readHealthDepartment } from "../js/water.js";
 
 const SITES = ["https://oahuswell.com", "https://www.oahuswell.com", "http://localhost:8051", "http://127.0.0.1:8051"];
 const MINUTE = 60, HOUR = 60 * MINUTE, HOUR_MS = 36e5;
-const MAPS_TIMER = "10 */2 * * *", MAPS_TIMER_MS = 2 * HOUR_MS;
+// Each run stores a quarter of the maps and tides, because all of them took up to 31 ms of processor time and the free plan gives 10.
+const MAPS_TIMER = "10,40 * * * *", MAPS_RUN_MS = HOUR_MS / 2, MAPS_RUNS = 4;
 const buoys = Object.values(SHORES).map(shore => shore.buoy), areas = [ISLAND, ...Object.values(SHORES).map(shore => shore.map.model)];
 
 async function request(url, headers = {}) {
@@ -46,12 +47,13 @@ async function tideText(id) {
   if (!JSON.parse(reply).predictions?.length) throw new Error("no tide predictions");
   return reply;
 }
-const tides = new Map(Object.values(SHORES).map(({ tide: { id } }) => [helperPath.tide(id), { keep: 6 * HOUR, store: TIDES_KEPT_DAYS * 24 * HOUR, load: () => tideText(id) }]));
-const mapOf = url => ({ keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(url(Date.now())) });
-const maps = new Map([...areas.map(area => [helperPath.waves(area), mapOf(now => wavesUrl(area, WAVE_NAMES, now))]),
-  ...areas.map(area => [helperPath.averagePeriod(area), mapOf(now => averagePeriodUrl(area, now))]),
-  ...Object.keys(WIND_MODELS).map(model => [helperPath.wind(model), mapOf(now => windUrl(model, now))]),
-  ...Object.keys(CHAIN_FIELDS).map(fields => [helperPath.chain(fields), mapOf(now => chainUrl(fields, now))])]);
+const tides = new Map(Object.values(SHORES).map(({ tide: { id } }, i) => [helperPath.tide(id), { run: i, keep: 6 * HOUR, store: TIDES_KEPT_DAYS * 24 * HOUR, load: () => tideText(id) }]));
+// The waves and the average period of an area have the same run, because their power needs both for the same hours.
+const mapOf = (run, url) => ({ run: run % MAPS_RUNS, keep: 30 * MINUTE, store: 12 * HOUR, load: () => binary(url(Date.now())) });
+const maps = new Map([...areas.map((area, i) => [helperPath.waves(area), mapOf(i, now => wavesUrl(area, WAVE_NAMES, now))]),
+  ...areas.map((area, i) => [helperPath.averagePeriod(area), mapOf(i, now => averagePeriodUrl(area, now))]),
+  ...Object.keys(WIND_MODELS).map((model, i) => [helperPath.wind(model), mapOf(i + 1, now => windUrl(model, now))]),
+  ...Object.keys(CHAIN_FIELDS).map((fields, i) => [helperPath.chain(fields), mapOf(i + 1, now => chainUrl(fields, now))])]);
 
 /** The Pacific paths hold a start time. Only the current one, its neighbors and the sets of steps that belong to them exist, so that nobody can ask for any other. */
 function oceanRoute(path) {
@@ -62,10 +64,13 @@ function oceanRoute(path) {
 }
 const routeOf = path => routes.get(path) ?? forecasts.get(path) ?? advisories.get(path) ?? tides.get(path) ?? maps.get(path) ?? oceanRoute(path);
 
-/** The next Pacific start time is ready before the first reader asks for it, and so are the sets of steps between. */
+/** The paths for the run at `now`. Each path always has the same run, so that its copy is never more than 2 hours old.
+ * The next Pacific start time is ready before the first reader asks for it, and so are the sets of steps between. */
 const mapPaths = now => {
-  const starts = new Set([now, now + MAPS_TIMER_MS].flatMap(t => Array.from({ length: OCEAN_SETS }, (_, i) => oceanStart(t) + 3 * i * HOUR_MS)));
-  return [...maps.keys(), ...[...starts].flatMap(start => Object.keys(OCEAN_FIELDS).map(fields => helperPath.ocean(fields, start)))];
+  const current = Math.floor(now / MAPS_RUN_MS) % MAPS_RUNS;
+  const starts = new Set([now, now + MAPS_RUNS * MAPS_RUN_MS].flatMap(t => Array.from({ length: OCEAN_SETS }, (_, i) => oceanStart(t) + 3 * i * HOUR_MS)));
+  return [...[...tides, ...maps].filter(([, { run }]) => run === current).map(([path]) => path),
+    ...[...starts].flatMap(start => Object.keys(OCEAN_FIELDS).filter((_, i) => (start / (3 * HOUR_MS) + i) % MAPS_RUNS === current).map(fields => helperPath.ocean(fields, start)))];
 };
 
 export default {
@@ -86,8 +91,8 @@ export default {
     }
   },
   /** One request at a time, because the PacIOOS server is small. A source that fails keeps its last stored reply. */
-  async scheduled({ cron }, env) {
-    for (const path of cron === MAPS_TIMER ? [...tides.keys(), ...mapPaths(Date.now())] : [...forecasts.keys(), ...advisories.keys()]) {
+  async scheduled({ cron, scheduledTime }, env) {
+    for (const path of cron === MAPS_TIMER ? mapPaths(scheduledTime) : [...forecasts.keys(), ...advisories.keys()]) {
       const { load, store } = routeOf(path);
       try {
         await env.KEPT.put(path, await load(), { expirationTtl: store });

@@ -285,7 +285,8 @@ div#swells b { color: var(--ink); font-weight: 600; }
 .tapped button { position: absolute; top: 0; right: 0; width: 30px; height: 30px; padding: 0; border: 0; background: none; color: inherit; font-size: 18px; line-height: 30px; cursor: pointer; }
 #map { cursor: crosshair; }
 .map-frame { position: relative; margin-top: 10px; }
-.areas { position: absolute; top: 8px; right: 8px; display: flex; border-radius: 10px; overflow: hidden; background: #0b1a30e6; box-shadow: 0 0 0 1px #ffffff40; }
+main:not(.pacific) .ocean-part, main.pacific .island-part { display: none; }
+.areas { position: absolute; z-index: 1; top: 8px; right: 8px; display: flex; border-radius: 10px; overflow: hidden; background: #0b1a30e6; box-shadow: 0 0 0 1px #ffffff40; }
 .areas button { min-height: 36px; padding: 0 12px; border: 0; background: none; color: #fff; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
 .areas [aria-pressed=true] { background: #fff; color: #0b1a30; font-weight: 700; }
 .areas button:focus-visible { outline: 3px solid var(--main); outline-offset: -3px; }
@@ -322,7 +323,6 @@ div#swells b { color: var(--ink); font-weight: 600; }
 .ocean .start { fill: none; stroke: #ffd166; stroke-width: 2.5px; }
 .ocean .front { fill: #ffd166; }
 .ocean .isobars { fill: none; stroke: rgb(255 255 255 / 0.55); stroke-width: 1px; stroke-linecap: round; }
-#ocean-track { margin: 14px 0; }
 #ocean-track[hidden] { display: none; }
 .picks, .picks span { display: flex; flex-wrap: wrap; gap: 8px; }
 .picks { margin: 10px 0; }
@@ -429,6 +429,10 @@ details p { margin-top: 10px; font-size: 15px; }
   .overview section, .overview #all-warnings { margin-bottom: 10px; }
   .overview section { padding: 10px; }
   .overview .map-frame { margin-top: 8px; }
+  /* On a small map, the buttons would cover the storms of the North Pacific. */
+  .areas { position: static; margin-bottom: 8px; background: var(--page); box-shadow: inset 0 0 0 1px var(--grid); }
+  .areas button { flex: 1; min-height: 40px; font-size: 14px; color: var(--ink-2); }
+  .areas [aria-pressed=true] { background: var(--grid); color: var(--ink); }
   .overview #all-warnings.warning, .overview p.warning { padding-block: 8px; }
   .stick, .stick.bar { top: auto; bottom: 8px; margin: 12px 0 0; padding: 6px 12px 4px; border: 1px solid var(--axis); border-radius: 14px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); }
   .stick.bar { margin-bottom: 10px; }

@@ -45,51 +45,51 @@
   </details>
   <div>
   <section>
-    <div class="titled"><h2 id="map-title">Waves around the island</h2><a class="how" href="method.html#maps" aria-label="How this works: Waves around the island" title="How this works">?</a></div>
+    <div class="titled island-part"><h2 id="map-title">Waves around the island</h2><a class="how" href="method.html#maps" aria-label="How this works: Waves around the island" title="How this works">?</a></div>
+    <div class="titled ocean-part"><h2 id="ocean-title">Waves across the Pacific</h2><a class="how" href="method.html#pacific" aria-label="How this works: the Pacific map" title="How this works">?</a></div>
     <div class="map-frame">
-      <div class="map island" id="map"></div>
-      <div class="areas" id="areas" role="group" aria-label="Area of the map"><button type="button" value="oahu" aria-pressed="true">Oahu</button><button type="button" value="islands" aria-pressed="false">All islands</button></div>
+      <div class="areas" id="areas" role="group" aria-label="Area of the map"><button type="button" value="oahu" aria-pressed="true">Oahu</button><button type="button" value="islands" aria-pressed="false">Islands</button><button type="button" value="pacific" aria-pressed="false">Pacific</button></div>
+      <div class="map island island-part" id="map"></div>
+      <div class="map ocean ocean-part" id="ocean"></div>
     </div>
-    <div class="map-key">
-      <div class="scale" id="scale" aria-hidden="true"></div>
-      <div class="views" id="views" role="group" aria-label="What the map shows"></div>
+    <div class="island-part">
+      <div class="map-key">
+        <div class="scale" id="scale" aria-hidden="true"></div>
+        <div class="views" id="views" role="group" aria-label="What the map shows"></div>
+      </div>
+      <p class="muted">Tap the map to see its values.</p>
+      <p class="muted" id="map-note"></p>
     </div>
-    <p class="muted">Tap the map to see its values.</p>
-    <p class="muted" id="map-note"></p>
+    <div class="ocean-part">
+      <div class="map-key">
+        <div class="scale" id="ocean-scale" aria-hidden="true"></div>
+        <div class="views" id="ocean-views" role="group" aria-label="What the map shows"></div>
+      </div>
+      <p class="muted" id="ocean-status" role="status"></p>
+      <p class="muted" id="ocean-label"></p>
+      <p class="muted" id="ocean-note"></p>
+    </div>
   </section>
     <div class="time stick bar" id="time" hidden>
       <div class="time-label"><strong id="time-label"></strong><button type="button" id="time-now" aria-label="Back to now">Now</button></div>
-      <input type="range" id="time-slider" step="10800000" aria-label="Time shown on both maps and for each shore">
+      <input type="range" id="time-slider" step="10800000" aria-label="Time shown on the map and for each shore">
       <svg id="time-days" height="20" aria-hidden="true"></svg>
     </div>
+  <section class="ocean-part" id="ocean-track" hidden>
+    <div class="titled"><h2>When could a swell reach Oahu?</h2><a class="how" href="method.html#arrival" aria-label="How this works: When could a swell reach Oahu?" title="How this works">?</a></div>
+    <p class="muted">Tap the map, or choose the highest waves. Then move the slider to follow the swell.</p>
+    <div class="picks"><span id="track-picks"></span><button type="button" id="track-clear" hidden>Clear</button></div>
+    <div id="track" role="status" hidden>
+      <strong id="track-title"></strong>
+      <div class="surf" id="track-times"></div>
+      <p id="track-note"></p>
+      <p class="muted" id="track-care">The highest waves often come within a day of this time. They are much smaller by then.</p>
+    </div>
+  </section>
   <div class="coasts-box">
     <div class="titled"><h2>The four shores</h2><a class="how" href="method.html#words" aria-label="How this works: The four shores" title="How this works">?</a></div>
     <div class="coasts" id="coasts"></div>
   </div>
-  <section>
-    <div class="titled"><h2 id="ocean-title">Waves across the Pacific</h2><a class="how" href="method.html#pacific" aria-label="How this works: the Pacific map" title="How this works">?</a></div>
-    <div class="map-frame">
-      <div class="map ocean" id="ocean"></div>
-    </div>
-    <div class="map-key">
-      <div class="scale" id="ocean-scale" aria-hidden="true"></div>
-      <div class="views" id="ocean-views" role="group" aria-label="What the Pacific map shows"></div>
-    </div>
-    <p class="muted" id="ocean-status" role="status"></p>
-    <p class="muted" id="ocean-label"></p>
-    <p class="muted" id="ocean-note">The curved lines move and bend the way the strongest waves travel. The white dots mark the highest waves.</p>
-    <div id="ocean-track" hidden>
-      <div class="titled"><h3>When could a swell reach Oahu?</h3><a class="how" href="method.html#arrival" aria-label="How this works: When could a swell reach Oahu?" title="How this works">?</a></div>
-      <p class="muted">Tap the map, or choose the highest waves. Then move the slider to follow the swell.</p>
-      <div class="picks"><span id="track-picks"></span><button type="button" id="track-clear" hidden>Clear</button></div>
-      <div id="track" role="status" hidden>
-        <strong id="track-title"></strong>
-        <div class="surf" id="track-times"></div>
-        <p id="track-note"></p>
-        <p class="muted" id="track-care">The highest waves often come within a day of this time. They are much smaller by then.</p>
-      </div>
-    </div>
-  </section>
   </div>
   <footer class="muted">
     <p><a href="method.html">How it works</a> · <a href="method.html#sources">Data sources</a></p>
@@ -105,7 +105,6 @@
 import { $, arrow, dayAndTime, el, halfDay, holdWarnings, hourOf, isStale, keepFresh, monthDay, nearest, placeTimeline, point, problemsOf, sec, showDays, showWarnings, svg, swellName } from "./js/page.js";
 import { coastPowerColor, paintBands, showScale } from "./js/bands.js";
 import { moveMarks } from "./js/crests.js";
-import { pacificTimes, refreshPacific, showPacificAt, startPacific } from "./js/pacific.js";
 import { SHORES } from "./js/shores.js";
 import { rank } from "./js/swells.js";
 import "./js/settings.js";
@@ -161,8 +160,9 @@ const HEIGHT_SHARE = SPAN / ((EAST - WEST) * Math.PI / 180);
 // Open ocean on each side of the photo, as a share of the map. The wave model stops at the edge of the photo.
 const MARGIN = 0.08, PHOTO = 1 - 2 * MARGIN;
 const OAHU = { west: WEST - MARGIN / PHOTO * (EAST - WEST), across: (EAST - WEST) / PHOTO, top: TOP + MARGIN / PHOTO * SPAN };
-// All islands come from js/chain.js, which loads when the reader chooses them.
-let area = OAHU, chain = null, chainData = null;
+// All islands come from js/chain.js and the Pacific from js/pacific.js, which load when the reader chooses them. The Pacific has its own map, in the place of this one.
+let area = OAHU, chain = null, chainData = null, ocean = null, oceanStarted = false, wantedArea = "oahu";
+const page = document.querySelector("main"), onPacific = () => page.classList.contains("pacific");
 const spanOf = ({ across }) => across * Math.PI / 180 * HEIGHT_SHARE;
 const toMap = (lon, lat) => [(lon - area.west) / area.across * width, (area.top - mercator(lat)) / spanOf(area) * height];
 const toLonLat = (x, y) => [area.west + x / width * area.across, latitude(area.top - y / height * spanOf(area))];
@@ -232,41 +232,62 @@ async function loadChain() {
 }
 
 async function chooseArea(wanted) {
-  if (wanted === "islands") try {
-    chain ??= await import("./js/chain.js");
+  wantedArea = wanted;
+  try {
+    if (wanted === "islands") chain ??= await import("./js/chain.js");
+    if (wanted === "pacific") ocean ??= await import("./js/pacific.js");
   } catch (error) {
-    console.warn("all islands", error);
-    $("map-note").textContent = "The map of all islands could not be loaded. Try again in a few minutes.";
+    console.warn("map area", wanted, error);
+    $("notice").textContent = "This map could not be loaded. Try again in a few minutes.";
     return;
   }
+  // The reader can choose another area while the code of this one loads.
+  if (wanted !== wantedArea) return;
+  for (const button of $("areas").children) button.setAttribute("aria-pressed", button.value === wanted);
+  page.classList.toggle("pacific", wanted === "pacific");
+  if (wanted === "pacific") return showPacific();
   area = OAHU;
   if (wanted === "islands") {
     area = { west: chain.WEST, across: chain.EAST - chain.WEST };
     area.top = mercator(chain.MIDDLE) + spanOf(area) / 2;
   }
-  for (const button of $("areas").children) button.setAttribute("aria-pressed", button.value === wanted);
   $("map-title").textContent = area === OAHU ? "Waves around the island" : chain.TITLE;
-  const path = area === OAHU ? null : chain.landPath(toMap);
-  for (const picture of [MAIN, ...SMALL.boxes.map(box => box.picture)]) picture.draw(path, [width, height]);
   tapped.close?.();
   showView();
+  // The map has no width while the Pacific map is in its place, so its size comes first.
+  fitMap();
+  const path = area === OAHU ? null : chain.landPath(toMap);
+  for (const picture of [MAIN, ...SMALL.boxes.map(box => box.picture)]) picture.draw(path, [width, height]);
   showMap();
   if (area !== OAHU && !chainData) loadChain();
+}
+
+function showPacific() {
+  if (oceanStarted) return ocean.returnToPacific?.();
+  oceanStarted = true;
+  ocean.showPacificAt(picked);
+  ocean.startPacific(ready, () => { if (data) showTime(); });
+  // Without storage, only this event tells the new map which view the reader chose.
+  keepView(view);
 }
 
 let data, picked = null;
 // The history and forecast of each shore. They load when the reader first moves the slider.
 let times = null, timesAsked = false;
 
+function fitMap() {
+  const wide = Math.max($("map").clientWidth, 280);
+  if (wide === width) return;
+  [width, height] = [wide, Math.round(wide * HEIGHT_SHARE)];
+  MAIN.resize(width, height);
+  const small = SMALL.fit(HEIGHT_SHARE);
+  for (const { picture } of SMALL.boxes) picture.resize(...small);
+}
+
 function showMap() {
-  const data = shownData(), wide = Math.max($("map").clientWidth, 280);
-  if (wide !== width) {
-    [width, height] = [wide, Math.round(wide * HEIGHT_SHARE)];
-    MAIN.resize(width, height);
-    const small = SMALL.fit(HEIGHT_SHARE);
-    for (const { picture } of SMALL.boxes) picture.resize(...small);
-  }
-  const t = picked ?? Date.now(), layer = layerAt(view, data, t), { source, model } = VIEWS[view];
+  if (onPacific()) return;
+  fitMap();
+  const data = shownData(), t = picked ?? Date.now(), layer = layerAt(view, data, t), { source, model } = VIEWS[view];
   $("map").style.height = `${height}px`;
   labels.setAttribute("viewBox", `0 0 ${width} ${height}`);
   MAIN.show(view, layer);
@@ -292,7 +313,7 @@ function showMap() {
   tapped.show();
 }
 
-const sliderTimes = () => data.waves?.times ?? pacificTimes();
+const sliderTimes = () => data.waves?.times ?? ocean?.pacificTimes();
 function showTime() {
   const steps = sliderTimes();
   $("time").hidden = !steps && !data.pending.has("waves");
@@ -380,7 +401,7 @@ function showCoasts() {
 function show(latest) {
   data = latest;
   if (!["waves", "wind_map", "wave_power"].some(name => data.pending.has(name))) mapsDone();
-  document.querySelector("main").classList.remove("waiting");
+  page.classList.remove("waiting");
   const names = SHORE_LIST.map(({ key }) => `${key}_warnings`), loaded = SHORE_LIST.filter(({ key }) => data[`${key}_warnings`]);
   if (!names.some(name => data.pending.has(name)))
     showWarnings(loaded.length === SHORE_LIST.length ? joinWarnings(loaded.map(({ key, name }) => [name.replace(", Oahu", ""), data[`${key}_warnings`]])) : null,
@@ -404,7 +425,7 @@ function pick(t) {
   showMap();
   showTime();
   showCoasts();
-  showPacificAt(t);
+  ocean?.showPacificAt(t);
 }
 
 holdWarnings();
@@ -426,14 +447,13 @@ let mapsDone;
 const ready = new Promise(resolve => { mapsDone = resolve; });
 keepFresh(() => {
   const loaded = loadAll(null, data, show, { sources: overviewSources(SHORES), page: "oahu" });
-  loaded.then(refreshPacific);
+  loaded.then(() => ocean?.refreshPacific());
   // The page's own data goes first, but one slow source must not hold up the shores.
   Promise.race([loaded, new Promise(resolve => setTimeout(resolve, PRELOAD_AFTER_MS))]).then(() => preloadShores(SHORES));
   if (timesAsked) loaded.then(loadTimes);
   if (chainData) loaded.then(loadChain);
   return loaded;
 });
-startPacific(ready, () => { if (data) showTime(); });
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import { OCEAN, paintBands, PERIOD, POWER, showScale, WIND } from "./bands.js";
-import { $, compass, dayAndTime, el, local, nearest, sec, svg, whenNear } from "./page.js";
+import { $, compass, dayAndTime, el, local, nearest, sec, svg } from "./page.js";
 import { PACIFIC } from "./origins.js";
 import { pacificDirections, pacificPeriods, pacificPower, pacificStorms, pacificWaves } from "./sources.js";
 import { centersIn, isobars } from "./storms.js";
@@ -8,9 +8,10 @@ import { distanceText, isMetric, powerText, roughHeight, speedText } from "./uni
 import { keepView, keptView, placeBox, viewBoxes } from "./views.js";
 import { directionAt, heightAt, highestIn, nearestValue, peaksIn, periodAt, powerAt, windSpeedAt } from "./waves.js";
 
-const [WEST, SOUTH, EAST, NORTH] = PACIFIC, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
+// The map leaves out 10 degrees on each side, so that it has the same shape as the map of Oahu and the page does not move when the reader changes the area.
+const [DATA_WEST, SOUTH, DATA_EAST, NORTH] = PACIFIC, WEST = DATA_WEST + 10, EAST = DATA_EAST - 10, HEIGHT_SHARE = (NORTH - SOUTH) / (EAST - WEST);
 // West, south, east, north. The areas leave out the Atlantic, the Arctic and the seas behind Asia.
-const OCEANS = [{ name: "North Pacific", area: [143, 20, 236, 59], at: [205, 32] }, { name: "South Pacific", area: [155, -57, 283, -12], at: [220, -24] }];
+const OCEANS = [{ name: "North Pacific", area: [143, 20, 236, 59], at: [205, 32] }, { name: "South Pacific", area: [155, -57, 280, -12], at: [220, -24] }];
 const OAHU = [202.03, 21.47];
 const ARROW = "M0 -8L4.5 -1H1.2V8H-1.2V-1H-4.5Z", CREST = "M-8 3.5Q0 -5.5 8 3.5", MARK_ROOM = 24, EDGE_ROOM = 12;
 // Seconds for one glide of a mark. The wind goes from the slow end, when calm, to the fast end at FASTEST_MPH.
@@ -37,6 +38,8 @@ const VIEWS = {
   wind: { label: "Wind & pressure", title: "Wind and pressure over the Pacific", scale: WIND, note: () => `The colors and arrows show the wind. The lines join places with the same air pressure, every ${linesEvery()} millibars. L is a low, usually a storm, and H is a high. Strong wind that blows toward Oahu sends the most swell.` },
 };
 
+const LAND_PLACE = `left: ${(DATA_WEST - WEST) / (EAST - WEST) * 100}%; width: ${(DATA_EAST - DATA_WEST) / (EAST - WEST) * 100}%`;
+
 let view = keptView(), failed = false, picked = null, shown = null, width = 0, height = 0;
 const LOADERS = { directions: pacificDirections, storms: pacificStorms, periods: pacificPeriods, power: pacificPower };
 const LAYER_OF = { height: "waves", period: "periods", power: "power", wind: "storms" };
@@ -56,7 +59,7 @@ const toLonLat = (x, y, w = width, h = height) => [WEST + x / w * (EAST - WEST),
 /** One picture of the Pacific. The page has five: the map and a small one for each view. */
 function oceanPicture(host) {
   const colors = el("canvas", { "aria-hidden": "true" }), lines = svg("svg", { "aria-hidden": "true" });
-  host.append(colors, lines, el("img", { src: "photos/pacific-land.svg", alt: "" }));
+  host.append(colors, lines, el("img", { src: "photos/pacific-land.svg", alt: "", style: LAND_PLACE }));
   let painted = null;
   return {
     show(shownView, t, w, h, every) {
@@ -267,7 +270,11 @@ function peakText({ lon, lat, feet }, step) {
   return periods ? `${roughHeight(feet)} ${sec(periodAt(periods, step, lon, lat))}` : roughHeight(feet);
 }
 
+/** The maps of Oahu and of all islands take the place of this one. */
+const hidden = () => !host.clientWidth;
+
 function draw() {
+  if (hidden()) return;
   drawMap();
   if (waves) tapped.show();
 }
@@ -319,7 +326,7 @@ function onScreen() {
 /** Show the step nearest to `t`, or to the current time when `t` is null. */
 export function showPacificAt(t) {
   picked = t;
-  if (!base) return;
+  if (!base || hidden()) return;
   clearTimeout(hiddenMap);
   const update = () => {
     if (wantedTime() !== shown) draw();
@@ -349,7 +356,7 @@ function nextToLoad() {
 async function loadMissing() {
   if (!base || loading) return;
   loading = true;
-  for (let next = nextToLoad(); next; next = nextToLoad()) {
+  for (let next = nextToLoad(); next && !hidden(); next = nextToLoad()) {
     const { set, name, load } = next;
     draw();
     try {
@@ -378,20 +385,14 @@ function showOcean(picked) {
 }
 
 function chooseView(picked) {
-  const boxes = $("ocean-views"), top = boxes.getBoundingClientRect().top, page = document.documentElement;
-  // The text below the Oahu map changes too, and its length must not move the button that the reader just tapped.
-  // Some browsers correct this themselves, but not all, and both corrections together would move it again.
-  page.style.overflowAnchor = "none";
   showOcean(picked);
   keepView(picked);
-  scrollBy({ top: boxes.getBoundingClientRect().top - top, behavior: "instant" });
-  requestAnimationFrame(() => requestAnimationFrame(() => { page.style.overflowAnchor = ""; }));
 }
 
-let near = false, loading = false, loaded = () => {};
-/** Load the ocean once the reader is near the map, or again when the kept reply is too old. */
+let mayLoad = false, loading = false, loaded = () => {};
+/** Load the ocean, or load it again when the kept reply is too old. */
 export async function refreshPacific() {
-  if (!near || loading) return;
+  if (!mayLoad || loading || hidden()) return;
   loading = true;
   try {
     const latest = await pacificWaves();
@@ -412,12 +413,19 @@ export async function refreshPacific() {
   await loadMissing();
 }
 
+/** Show the map again after another area. */
+export function returnToPacific() {
+  draw();
+  showOceanView();
+  refreshPacific();
+}
+
 /** `ready` settles when the page has its own maps, so that the small PacIOOS server gets one request at a time. `onLoad` runs after each load. */
 export function startPacific(ready, onLoad) {
   loaded = onLoad;
   draw();
   showOceanView();
-  whenNear(host, ready, () => { near = true; refreshPacific(); });
+  ready.then(() => { mayLoad = true; refreshPacific(); });
   host.addEventListener("click", pickPlace);
   $("track-picks").append(...OCEANS.map((_, i) => {
     const button = el("button", { type: "button" });

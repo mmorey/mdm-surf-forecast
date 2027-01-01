@@ -26,7 +26,7 @@ const ON_ITS_WAY = {
 
 // Each name is the part of the method page that the "?" links to, so the link also works on its own.
 const HELP = {
-  maps: () => ({ text: [...mapText(), ...document.getElementById("areas") ? ['"All islands" shows how the islands block and bend the waves. It uses a coarser model, so its values near Oahu can differ a little.'] : []], link: mapLink() }),
+  maps: () => ({ text: [...mapText(), ...document.getElementById("areas") ? ['"Islands" shows how the islands block and bend the waves. It uses a coarser model, so its values near Oahu can differ a little. "Pacific" shows the storms that can send swell to Oahu.'] : []], link: mapLink() }),
   words: () => ({
     text: ["Surf is the height of breaking waves, from the National Weather Service. Swell is the strongest swell in open water, at the buoy of each shore. Waves grow in shallow water before they break, so the surf can be much higher.",
       "Power combines the height and the period of all waves at the buoy.",
@@ -36,10 +36,10 @@ const HELP = {
   pacific: () => ({
     text: view === "wind"
       ? ["The wind and the pressure show the storms that make the swell. Both come from NOAA's weather model.",
-        "The same color is a larger number here than on the Oahu map, so look at the scale below each map."]
+        "The same color is a larger number here than on the map of Oahu, so look at the scale below the map."]
       : ["A wave model for the whole ocean shows the storms that can send swell to Oahu. The University of Hawaii runs it once a day, and this map has a step every 3 hours.",
         "The colors show all waves at that place, not the swell that will reach Oahu.",
-        ...(view === "period" ? [] : ["The same color is a larger number here than on the Oahu map, so look at the scale below each map."])],
+        ...(view === "period" ? [] : ["The same color is a larger number here than on the map of Oahu, so look at the scale below the map."])],
     link: [...more("pacific"), ...(view === "power" ? moreOn(view) : [])],
   }),
   arrival: () => ({ text: ["Choose a place, and we draw the shortest way to Oahu. A swell with a longer period travels faster: 15 seconds means about 26 mph.", "A real storm moves and sends waves for days, so use the time as a guide."], link: more("arrival") }),
